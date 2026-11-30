@@ -13,8 +13,13 @@ tasks.register("checkAndroidBuild") {
     dependsOn(":androidApp:lintDebug", ":androidApp:assembleDebug")
 }
 
+tasks.register("checkTests") {
+    group = "verification"
+    dependsOn(":androidApp:testDebugUnitTest")
+}
+
 tasks.register("checkAll") {
     group = "verification"
-    description = "Run portable quality checks, Android lint, and debug compilation."
-    dependsOn("checkTooling", "checkAndroidBuild")
+    description = "Run portable quality checks, Android lint, debug compilation, and tests."
+    dependsOn("checkTooling", "checkAndroidBuild", "checkTests")
 }
