@@ -1,10 +1,15 @@
 plugins {
     id("otus.android-app")
+    id("otus.screenshots")
 }
 
 dependencies {
     implementation(projects.shared)
     implementation(libs.androidx.activity.compose)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.androidx.compose.ui.test)
 }
 
 android {
