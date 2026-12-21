@@ -15,16 +15,16 @@ Everything here is decided. A picture name in `code` is a file in the design fol
 | Page | Opens from | Chevron | Pictures |
 | --- | --- | --- | --- |
 | Schedule, the first page | app start | opens the sidebar | `agenda`, `day`, `three-days`, `month-upcoming` |
-| Invitations | sidebar card | opens the sidebar | `invitations`, `invitation-accepted` |
-| Settings | gear in the sidebar | opens the sidebar | `settings` |
+| Invitations | sidebar card | back to Schedule | `invitations`, `invitation-accepted` |
+| Settings | gear in the sidebar | back to Schedule | `settings` |
 | Accounts, Appearance, Theme, Calendars, Calendar | Settings | back | `accounts`, `connect-account`, `calendars`, `calendar` |
 | Event | any event row or block | back | `event-details`, `event-details-overlap`, `invites-sent` |
 | Event form | New event, Edit, a held empty time | back | `new-event`, `edit-event` |
 | Invitation | a row of Invitations, a proposed event | back | `invitation` |
 | Invite people, with Availability inside it | the invite button of Event | back | `invite-people`, `availability-clash`, `availability-free` |
 
-System back from another sidebar page returns to Schedule. Pages slide, keep their state, and
-survive rotation and process death as in Mail.
+System back from Invitations and Settings returns to Schedule too, and a swipe opens the sidebar on
+all three. Pages slide, keep their state, and survive rotation and process death as in Mail.
 
 ### Schedule
 
