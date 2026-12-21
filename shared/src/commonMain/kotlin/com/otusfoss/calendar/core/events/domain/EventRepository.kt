@@ -1,0 +1,43 @@
+package com.otusfoss.calendar.core.events.domain
+
+import com.otusfoss.calendar.core.sync.domain.ChangeResult
+import com.otusfoss.calendar.core.sync.domain.HeldChange
+import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDateRange
+
+/**
+ * The events of every login, read from the device's copy, so they are there offline. Each flow
+ * emits again when an event, a calendar, or the device's time zone changes. A change shows in them
+ * at once, before its result is known; a refused one is taken back.
+ */
+interface EventRepository {
+    /**
+     * Every occurrence that touches [days] in a calendar that is shown, in [OccurrenceOrder].
+     * Declined and called-off events are left out; those that await an answer are not.
+     */
+    fun occurrences(days: LocalDateRange): Flow<List<Occurrence>>
+
+    /** One occurrence; null when it is gone. */
+    fun event(key: OccurrenceKey): Flow<EventDetails?>
+
+    /** What else keeps the user busy during [time], in every shown calendar, besides the event [except]. */
+    fun clashes(
+        time: EventTime,
+        except: EventKey? = null,
+    ): Flow<List<Occurrence>>
+
+    /**
+     * Creates or changes an event. [scope] says which occurrences of a series change; it means
+     * nothing for a single event. With people on the event, the server tells them.
+     */
+    suspend fun save(
+        draft: EventDraft,
+        scope: SeriesScope = SeriesScope.All,
+    ): ChangeResult
+
+    /** Deletes an event, or part of a series. It is gone from every flow, and can come back until it is sent. */
+    suspend fun delete(
+        key: OccurrenceKey,
+        scope: SeriesScope = SeriesScope.All,
+    ): HeldChange
+}

@@ -1,0 +1,19 @@
+package com.otusfoss.calendar.core.calendars.domain
+
+/** Every account's calendars in display order. */
+val List<CalendarAccount>.calendars: List<UserCalendar>
+    get() = flatMap { it.calendars }
+
+/** The calendar with [key]; null once it was removed. */
+fun List<CalendarAccount>.find(key: CalendarKey?): UserCalendar? = calendars.firstOrNull { it.key == key }
+
+/**
+ * Where a new event goes: the user's [choice] while it can still be written to, else the first
+ * account's default calendar, else the first calendar that takes events. Null when none does.
+ */
+fun List<CalendarAccount>.defaultCalendar(choice: CalendarKey?): UserCalendar? {
+    val writable = calendars.filter { it.access.editEvents }
+    return writable.firstOrNull { it.key == choice }
+        ?: writable.firstOrNull { it.accountDefault }
+        ?: writable.firstOrNull()
+}

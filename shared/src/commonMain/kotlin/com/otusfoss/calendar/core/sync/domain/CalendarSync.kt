@@ -1,0 +1,31 @@
+package com.otusfoss.calendar.core.sync.domain
+
+import kotlinx.coroutines.flow.StateFlow
+
+/** Keeps the device's copy of every login's calendars and events in step with its server. */
+interface CalendarSync {
+    val status: StateFlow<SyncStatus>
+
+    /** Sends the changes that wait, then fetches what changed. Returns when every login is done. */
+    suspend fun refresh()
+}
+
+/** How the last sync went. */
+data class SyncStatus(
+    val running: Boolean = false,
+    /** Whether a sync has finished since the first login was added, so an empty calendar is really empty. */
+    val loaded: Boolean = false,
+    val problem: SyncProblem? = null,
+)
+
+/** Why the device's copy may be behind. */
+enum class SyncProblem {
+    /** No server could be reached. */
+    Offline,
+
+    /** A server no longer accepts a saved login. */
+    SignIn,
+
+    /** A server answered with an error. */
+    Server,
+}
