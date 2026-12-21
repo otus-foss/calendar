@@ -1,0 +1,129 @@
+package com.otusfoss.calendar.core.events.presentation.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.otusfoss.calendar.core.events.domain.Repeat
+import com.otusfoss.calendar.core.events.presentation.formatRepeat
+import com.otusfoss.calendar.core.events.presentation.formatRepeatLine
+import com.otusfoss.core.designsystem.shared.rows.components.Collapsible
+import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
+import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
+import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
+import com.otusfoss.core.designsystem.shared.selection.components.SaveOnDone
+import com.otusfoss.core.designsystem.theme.colors.OtusColors
+import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
+import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+
+/**
+ * Picks how often an event that starts on [start] repeats. A weekly rule shows [weekdays] with the
+ * chosen days, which always keep the day of [start], and reads the rule back under them. A rule the
+ * app cannot make stands first under its own name and stays unless another row is picked. Done runs
+ * [onPick] when the rule changed.
+ */
+@Composable
+fun RepeatSheet(
+    repeat: Repeat,
+    start: LocalDate,
+    onPick: (Repeat) -> Unit,
+    onDismiss: () -> Unit,
+    weekdays: @Composable (chosen: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -> Unit) -> Unit,
+) {
+    val dates = LocalDateFormatter.current
+    val startDay = start.dayOfWeek
+    var days by rememberSaveable(stateSaver = DaysSaver) {
+        mutableStateOf((repeat as? Repeat.Weekly)?.days.orEmpty() + startDay)
+    }
+    // The sheet picks a row, not a rule, so choosing weekdays does not replace the weekly row.
+    val own = repeat.row
+    ChoiceSheet(
+        "Repeat",
+        ChoiceOptions(RepeatRow.entries.filter { it != RepeatRow.Custom || own == it }, own),
+        row = { ChoiceRow(dates.formatRepeat(it.rule(setOf(startDay), repeat))) },
+        onSelect = { row ->
+            val picked = row.rule(days, repeat)
+            if (picked != repeat) onPick(picked)
+        },
+        onDismiss = onDismiss,
+        saveOnDone =
+            SaveOnDone(
+                below = { row ->
+                    // The box stays when the days fold away, so the sheet's spacing never jumps.
+                    Box {
+                        Collapsible(row == RepeatRow.Weekly) {
+                            WeeklyDays(dates.formatRepeatLine(Repeat.Weekly(days), start)) {
+                                weekdays(days) { days = it + startDay }
+                            }
+                        }
+                    }
+                },
+            ),
+    )
+}
+
+/** The weekday picker under its label, and [line], the rule read back. */
+@Composable
+private fun WeeklyDays(
+    line: String,
+    picker: @Composable () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(SheetTokens.gap)) {
+        Caption("On")
+        picker()
+        Caption(line)
+    }
+}
+
+@Composable
+private fun Caption(text: String) {
+    Text(
+        text,
+        Modifier.padding(horizontal = Spacing.xs),
+        color = OtusColors.text2,
+        fontSize = SheetTokens.detailSize,
+    )
+}
+
+/** The rows of the sheet; [Custom] only shows for a rule the app cannot make. */
+private enum class RepeatRow { Custom, Never, Daily, Weekly, Monthly, Yearly }
+
+private val Repeat.row: RepeatRow
+    get() =
+        when (this) {
+            Repeat.Never -> RepeatRow.Never
+            Repeat.Daily -> RepeatRow.Daily
+            is Repeat.Weekly -> RepeatRow.Weekly
+            Repeat.Monthly -> RepeatRow.Monthly
+            Repeat.Yearly -> RepeatRow.Yearly
+            is Repeat.Custom -> RepeatRow.Custom
+        }
+
+/** The rule this row stands for, weekly on [days]; the custom row stands for [current]. */
+private fun RepeatRow.rule(
+    days: Set<DayOfWeek>,
+    current: Repeat,
+): Repeat =
+    when (this) {
+        RepeatRow.Custom -> current
+        RepeatRow.Never -> Repeat.Never
+        RepeatRow.Daily -> Repeat.Daily
+        RepeatRow.Weekly -> Repeat.Weekly(days)
+        RepeatRow.Monthly -> Repeat.Monthly
+        RepeatRow.Yearly -> Repeat.Yearly
+    }
+
+private val DaysSaver: Saver<Set<DayOfWeek>, Any> =
+    listSaver(save = { days -> days.map { it.name } }, restore = { names -> names.map(DayOfWeek::valueOf).toSet() })
