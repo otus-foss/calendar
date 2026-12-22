@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.offset
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -57,9 +59,8 @@ fun ScheduleScreen(
         Column {
             SchedulePanel(ui, controls, dates, room, search, strip, actions.openNavigation)
             ViewOrResults(search?.results, padding, Modifier.weight(1f).fillMaxWidth()) {
-                // The view keeps its height while the strip is away, so its scroll is never cut short.
                 val pinching = Modifier.pinchSteps(onSpread = controls::spread, onPinch = controls::pinch)
-                Box(Modifier.padding(bottom = strip.missing).then(pinching)) {
+                Box(Modifier.restingHeight(strip.missing).then(pinching)) {
                     ScheduleBody(ui, controls, actions, dates, padding)
                 }
             }
@@ -83,3 +84,14 @@ private fun ViewOrResults(
         if (results != null) results(padding) else kept.SaveableStateProvider("view") { view() }
     }
 }
+
+/**
+ * Keeps the view at its resting height while the week strip is away, [missing] that much, so its
+ * scroll is never cut short. With no height left, under search's open room, it is not drawn, or a
+ * sliver of it would show beside the bar.
+ */
+private fun Modifier.restingHeight(missing: Dp) =
+    layout { measurable, constraints ->
+        val view = measurable.measure(constraints.offset(vertical = -missing.roundToPx()))
+        layout(view.width, constraints.maxHeight) { if (view.height > 0) view.place(0, 0) }
+    }
