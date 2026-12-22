@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -131,8 +132,10 @@ class InvitePeopleScreenTest {
         tapDescribed("See times")
         compose.onNodeWithText("You and Eli are busy").assertIsDisplayed()
         compose.screenshot("availability-clash")
+        val times = compose.onNodeWithText("You").getUnclippedBoundsInRoot()
         tapDescribed("Next free time")
 
+        assertEquals("The times stay where they are", times, compose.onNodeWithText("You").getUnclippedBoundsInRoot())
         compose.onNodeWithText("10:15 to 11:15").assertIsDisplayed()
         compose.onNodeWithText("Everyone is free").assertIsDisplayed()
         compose.onNodeWithContentDescription("Next free time").assertDoesNotExist()

@@ -1,8 +1,12 @@
 package com.otusfoss.calendar.feature.invitations.presentation.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -27,6 +31,8 @@ import com.otusfoss.core.designsystem.shared.panels.elements.PanelNavigation
 import com.otusfoss.core.designsystem.shared.panels.elements.PanelTitle
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
+import com.otusfoss.core.designsystem.theme.motion.motionTween
+import com.otusfoss.core.designsystem.theme.tokens.core.Sizes
 import com.otusfoss.core.designsystem.theme.tokens.layout.PanelTokens
 
 /** The times of everyone on one day, under a header that says who is busy. It fills the page. */
@@ -48,18 +54,7 @@ internal fun TimesView(
             ContextPanel(placement = ChipPlacement.None, navigation = { PanelNavigation("Back", onBack) }) {
                 PanelTitle("Availability", Modifier.padding(start = PanelTokens.titleStart))
             }
-            // A row that is first in its parent draws no line above it, which would double the header's edge.
-            Box {
-                SettingRow(
-                    status.title,
-                    onClick = null,
-                    modifier = Modifier.saidAsItChanges(),
-                    description = status.detail,
-                    icon = Res.drawable.symbol_schedule,
-                ) {
-                    if (onNextFree != null) ValueButton("Next free time", "Next free time", onNextFree)
-                }
-            }
+            StatusRow(status, onNextFree)
             AvailabilityGrid(
                 day = shown.day,
                 columns = shown.columns,
@@ -68,6 +63,31 @@ internal fun TimesView(
                 outline = shown.outline,
                 contentPadding = padding,
             )
+        }
+    }
+}
+
+/** The event's time and who is busy then, and a way to a better one while there is any. */
+@Composable
+private fun StatusRow(
+    status: StatusLine,
+    onNextFree: (() -> Unit)?,
+) {
+    // A row that is first in its parent draws no line above it, which would double the header's edge.
+    Box {
+        SettingRow(
+            status.title,
+            onClick = null,
+            modifier = Modifier.saidAsItChanges(),
+            description = status.detail,
+            icon = Res.drawable.symbol_schedule,
+        ) {
+            // As tall without the button, so the times below stay where they are when it goes.
+            Box(Modifier.heightIn(min = Sizes.touchTarget)) {
+                AnimatedVisibility(onNextFree != null, enter = fadeIn(motionTween()), exit = fadeOut(motionTween())) {
+                    ValueButton("Next free time", "Next free time", onClick = { onNextFree?.invoke() })
+                }
+            }
         }
     }
 }
