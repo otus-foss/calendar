@@ -59,8 +59,8 @@ all three. Pages slide, keep their state, and survive rotation and process death
   An event the user can only look at has no menu.
 - **Pinching:** spreading two fingers goes Month → 3 days → Day, closing them goes back. Agenda takes
   no part. The switch in the bar moves with it.
-- **Day and 3 days open** scrolled to an hour before now when today shows, else to an hour before
-  the first event, else to 08:00. Paging keeps the scroll position.
+- **Day and 3 days open** on a full hour: the one before now when today shows, else the one before
+  the first event, else 08:00. Paging keeps the scroll position.
 - **Refresh:** pull down on Agenda and Month, as in Mail's inbox. The app also syncs at start and
   when it comes back on screen.
 - **Loading, offline, errors:** until the device's copy is read, nothing flashes. While the first

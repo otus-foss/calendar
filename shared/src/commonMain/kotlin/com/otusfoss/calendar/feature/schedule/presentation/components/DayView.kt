@@ -94,20 +94,19 @@ private fun Occurrence.block(
     )
 }
 
-/** Where the hours open: an hour before now when today shows, else before the first event, else at eight. */
+/**
+ * The full hour the grid opens on, so no line or title is cut at its top: the one before now when
+ * today shows, else before the first event, else eight.
+ */
 private fun opensAt(ui: ScheduleUi): LocalTime {
     val shown = ui.shownDays()
-    val hour =
-        if (ui.today in shown) {
-            ui.time.hour
-        } else {
-            shown
-                .flatMap { ui.days.on(it).orEmpty() }
-                .filterNot { it.time.allDay }
-                .minOfOrNull { it.time.start.hour } ?: MORNING
-        }
-    val minute = if (ui.today in shown && hour > 0) ui.time.minute else 0
-    return LocalTime((hour - 1).coerceAtLeast(0), minute)
+    val firstEvent =
+        shown
+            .flatMap { ui.days.on(it).orEmpty() }
+            .filterNot { it.time.allDay }
+            .minOfOrNull { it.time.start.hour }
+    val hour = if (ui.today in shown) ui.time.hour else firstEvent ?: MORNING
+    return LocalTime((hour - 1).coerceAtLeast(0), minute = 0)
 }
 
 /** The hour the grid opens before when no day it shows has a timed event. */
