@@ -79,6 +79,18 @@ immutable state, and `StoredEvents.events` is a map of every event by key with t
 laid over it. With no change waiting it is the server's map itself, so it is not rebuilt. A change
 of the state is saved first and shown after, and the two cannot be split by a canceled caller.
 
+## Events on screen
+
+`StoredEventRepository` and `StoredEventSearch` in `core/events/data` turn that map into what screens
+show. `EventReading` is the one place that reads a stored object. Each event's day span and search
+words are kept in memory and made again only when the event changes, so a month expands just the
+events that can touch it.
+
+- A change of an event's reminders alone is emitted, although an `Occurrence` does not carry them.
+- The device's zone is checked every five seconds.
+- An edit can give an occurrence a new key, as when a series moves or splits. `event` follows the old
+  key while the app runs.
+
 ## Sync
 
 A sync, a send, and each change to the state run on `Dispatchers.Default`, not on the caller's
