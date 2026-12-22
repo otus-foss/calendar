@@ -62,6 +62,8 @@ class CalendarServices(
     private val avatarStore: AvatarStore = EmptyAvatarStore,
     private val stores: CalendarDeviceStores = CalendarDeviceStores(),
     private val io: CoroutineContext = Dispatchers.IO,
+    /** Where sync and the change queue do their heavy work; tests keep it on their own thread. */
+    private val computing: CoroutineContext = Dispatchers.Default,
     /** The device's notifications and alarms; null where reminders are not built, such as on iOS. */
     private val reminderDevice: ReminderDevice? = null,
     /** What reminders and background work follow in place of the device's calendars, for tests. */
@@ -88,7 +90,7 @@ class CalendarServices(
 
     /** The device's copy of the calendars, its sync, and the queue of changes; see docs/storage.md. */
     private val deviceCalendars by lazy {
-        DeviceCalendars(connections, stores.cache, stores.sealed, work, io, wake = wakeSend)
+        DeviceCalendars(connections, stores.cache, stores.sealed, work, io, computing, wakeSend)
     }
 
     /** Whether a change waits to reach its server, for the app that leaves the screen. */
