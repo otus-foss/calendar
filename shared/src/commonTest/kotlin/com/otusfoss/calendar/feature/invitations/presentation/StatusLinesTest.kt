@@ -68,6 +68,10 @@ class StatusLinesTest {
             StatusLine("Eli is busy at 11:00", "Nina is free, times are unknown for Mara and Eli"),
             inviteLine(attendance(busy = listOf(eli), free = listOf(nina), unknown = listOf(mara, eli)), names),
         )
+        assertEquals(
+            StatusLine("Eli is free", "Times are unknown for Mara and Nina"),
+            inviteLine(attendance(free = listOf(eli), unknown = two), names),
+        )
     }
 
     @Test

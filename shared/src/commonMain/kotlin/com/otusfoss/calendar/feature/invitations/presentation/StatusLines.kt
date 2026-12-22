@@ -42,8 +42,7 @@ internal fun inviteLine(
             freeInvitees(attendance, names),
             unknownTimes(attendance.unknown, names),
         )
-    val line = inOneLine(said)
-    return line.firstOrNull()?.let { StatusLine(it, line.drop(1).joinToString().ifEmpty { null }) }
+    return said.firstOrNull()?.let { StatusLine(it, inOneLine(said.drop(1)).joinToString().ifEmpty { null }) }
 }
 
 /** The parts as they read on the line: past the first, "Times are unknown" drops its capital. Names keep theirs. */
