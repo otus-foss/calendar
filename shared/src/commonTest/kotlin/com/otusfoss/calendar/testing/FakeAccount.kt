@@ -13,8 +13,13 @@ class FakeAccount(
     var readOnly: Boolean = false,
     var mayCreateCalendar: Boolean = true,
     var addresses: List<String> = listOf(name),
-    var userName: String = "",
 ) {
+    /** The user's name at each of their [addresses] that has one. */
+    var names: Map<String, String> = emptyMap()
+
+    /** The address the user organizes with; the first one when null. */
+    var defaultAddress: String? = null
+
     val calendars = LinkedHashMap<String, JsonObject>()
     val events = LinkedHashMap<String, JsonObject>()
 

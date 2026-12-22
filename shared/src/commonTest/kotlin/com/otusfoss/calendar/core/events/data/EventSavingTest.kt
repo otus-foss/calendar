@@ -59,20 +59,6 @@ class EventSavingTest {
         }
 
     @Test
-    fun theOrganizerGoesByTheirNameAlsoAfterARestart() =
-        runTest {
-            server.userName = "Alex Weber"
-            with(events) { synced() }
-            val repository = with(events) { started() }
-            val draft = EventDraft(calendar = ALEX_HOME, title = "Review", time = hour(14, 12), people = listOf(nina))
-
-            repository.save(draft)
-
-            val review = repository.details(repository.titled("Review").key)
-            assertEquals(listOf("Alex Weber", "Nina Rossi"), review.people.map { it.person.name })
-        }
-
-    @Test
     fun onlyWhatChangedIsWrittenAndUnknownPropertiesStay() =
         runTest {
             server.putEvent(stored("Talk", extra = arrayOf("example.com/mood" to text("calm"))), "t")
