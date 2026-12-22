@@ -7,7 +7,7 @@ delete it here.
 Contents: [On screen, but not drawn](#on-screen-but-not-drawn) ·
 [Different from the drawings](#different-from-the-drawings) · [How it behaves](#how-it-behaves) ·
 [What Mail gets](#what-mail-gets) · [For the lead](#for-the-lead) · [Left out](#left-out) ·
-[Known gaps](#known-gaps)
+[Known gaps](#known-gaps) · [Smaller decisions](#smaller-decisions)
 
 ## On screen, but not drawn
 
@@ -141,6 +141,12 @@ Several shared parts still end in "…", such as the toast and the notice in a b
   could turn this on with one line.
 - The release build is not shrunk yet, and CI has no size check. Mail compares with its nightly build,
   and Calendar has none.
+- The data layer can move an event into another account, but no form offers it. Offer it, or delete
+  `EventChanges.across` and `DraftChange.reissued`.
+- Mail's `coverage` workflow refuses a run by hand for a pull request from a fork. Calendar's copy does
+  not have that check yet.
+- Two things seen in Mail: "Add another account" makes the end of its first run jump, and one slow
+  account holds up the whole first run.
 
 ## Left out
 
@@ -163,3 +169,70 @@ features. These are smaller:
 - A notification that was showing when its event was deleted does not come back with Undo.
 - A change made between a save and its Undo can overwrite what another device wrote in the same field.
 - A rule that repeats every second month or more on a day some months lack is not tested.
+- "This and future events" moved to before the previous date can show one date twice.
+- Deleting one date and then editing the whole series, while Undo still shows, can move that deletion
+  to the new date.
+- If one date of a series in a hidden calendar is deleted elsewhere while its form is open, Save can
+  make the series a second time.
+- A change to one date is refused when another device has just taken back that date's last change.
+- A reminder that is due while the copy cannot be read waits for the next sync or start.
+- A server limits how many people an event takes; Stalwart's limit is 20. The app does not check it, so
+  a save with more fails with the usual toast.
+
+## Smaller decisions
+
+For reference. None of these holds anything up.
+
+### Schedule and events
+
+- The spinner shows for a sync the user pulled, not for the one every 30 seconds.
+- A selection on today moves to the new day at midnight.
+- "No events" under Upcoming waits until today is read.
+- Coming back from an event keeps the month open. Over search results the month cannot be dragged open.
+- Narrow blocks in 3 days fade their titles early.
+- All-day events and events over several days have two date buttons.
+- An event without a length counts as 15 minutes. The hour that repeats in autumn is read as the
+  earlier one.
+- Save writes only what differs from the screen, so a field left alone keeps what another device wrote.
+- A weekly rule moves along when the start moves to another weekday.
+- On someone else's event the calendar cannot be changed.
+- People leaves out the user when they are the organizer.
+- Deleting the last date left of a series deletes the series.
+- When an event is deleted elsewhere while its form is open, Save makes it again without its guests.
+  One date of a series comes back alone. A calendar that is gone is replaced by the default one.
+- A series with a count and a rule the app cannot work out cannot be split.
+- A form that opens again after a refused save covers whichever page is open.
+- Several refused changes share one toast, such as "Couldn't save 2 events".
+- "Try again" does not show that it is working.
+
+### Invitations and people
+
+- "Send invites" is off until something changes, and for up to 5 seconds while the servers are asked.
+- Whole-day invitations always read "Send invites", also when someone is busy.
+- Going back from Availability drops the moved time.
+- People who were already invited count as free at the event's own time. The status lines use first names.
+- People invited elsewhere while the page is open stay invited, but "To" does not show them.
+- Blocks in Availability do not say where an event takes place.
+- Reminders are private, so changing them tells nobody. "This and future events" always tells the
+  guests, because it makes a new series.
+- Someone invited to a single date counts as a guest of the series.
+- An answer the server cannot match to a guest counts as refused.
+- Invitations come only from calendars the user may answer in. A shared calendar has to be subscribed.
+- Copies of an event in two accounts match by title, time, and place.
+- Contacts are read again after 5 minutes, a search finds up to 20 people, and answers about free time
+  are kept for a minute.
+
+### Search, settings, and reminders
+
+- A search starts 300 ms after the last letter. A filter over the results leads back to the filters.
+- A picked calendar that disappears leaves the search.
+- A new calendar takes no events until the server has it. If the app restarts before that, its page
+  closes.
+- When the server refuses a new default calendar, the one before comes back.
+- A refused change to a read-only account is dropped.
+- The time of the last sync is for all accounts together.
+- "Connect an account" in Calendars opens Accounts, and Back goes to Settings from there.
+- The app asks for notifications in the first run, and once more when the first reminder is saved.
+- Only a reminder that became due since the last check makes a sound. A tap opens its event over the
+  open page and takes the notification away.
+- The small schedule on the Theme page follows the theme in use.
