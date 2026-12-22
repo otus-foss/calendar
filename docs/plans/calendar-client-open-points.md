@@ -128,7 +128,7 @@ Mail uses the same parts, so five of its settings pictures change:
 - On the Theme page, a swipe on the phone scrolls once the phone cannot grow or shrink any further. In
   landscape the phone fills the screen, and nothing under it could be reached.
 - While the theme follows the device, the Theme row says "System". It named the theme chosen before.
-- A field with text in it puts the cursor at the end, so a rename no longer starts in front of the name.
+- Renaming starts with the cursor after the name. It started in front of it.
 - At large text the title of a sheet no longer runs into its button.
 
 Several shared parts still end in "…", such as the toast and the notice in a bar. They were left alone.
