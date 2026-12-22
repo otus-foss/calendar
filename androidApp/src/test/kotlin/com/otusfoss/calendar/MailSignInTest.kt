@@ -1,6 +1,9 @@
 package com.otusfoss.calendar
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -25,11 +28,33 @@ class MailSignInTest {
 
     @Test
     fun oneTapSignsInWithACopyOfMailsLogin() {
-        openSignIn(MailLogins("alex@studio.test", "nina@studio.test"))
-        compose.onNodeWithText("Continue as nina@studio.test").assertIsDisplayed()
+        openSignIn(MailLogins("alex@studio.test"))
         compose.onNodeWithText("Continue as alex@studio.test").performClick()
         compose.waitForNode(hasText("Pick a look"))
         assertEquals(listOf("alex@studio.test"), logins.logins().map { it.username })
+    }
+
+    @Test
+    fun severalAccountsAreAllPickedAndConnectTogether() {
+        openSignIn(MailLogins("alex@studio.test", "nina@studio.test"))
+        compose.onNodeWithText("alex@studio.test").assertIsOn()
+        compose.onNodeWithText("nina@studio.test").assertIsOn()
+        compose.onNodeWithText("Connect 2 Mail accounts").performClick()
+        compose.waitForNode(hasText("Pick a look"))
+        assertEquals(listOf("alex@studio.test", "nina@studio.test"), logins.logins().map { it.username })
+    }
+
+    @Test
+    fun onlyThePickedAccountsConnect() {
+        openSignIn(MailLogins("alex@studio.test", "nina@studio.test"))
+        compose.onNodeWithText("alex@studio.test").performClick()
+        compose.onNodeWithText("Connect 1 Mail account").assertIsEnabled()
+        compose.onNodeWithText("nina@studio.test").performClick()
+        compose.onNodeWithText("Select an account").assertIsNotEnabled()
+        compose.onNodeWithText("nina@studio.test").performClick()
+        compose.onNodeWithText("Connect 1 Mail account").performClick()
+        compose.waitForNode(hasText("Pick a look"))
+        assertEquals(listOf("nina@studio.test"), logins.logins().map { it.username })
     }
 
     @Test
@@ -41,8 +66,8 @@ class MailSignInTest {
     @Test
     fun accountsWithTheSameNameGoByTheirUsernames() {
         openSignIn(MailLogins("alex@studio.test", "alex@home.test", name = "Alex Moreau"))
-        compose.onNodeWithText("Continue as alex@studio.test").assertIsDisplayed()
-        compose.onNodeWithText("Continue as alex@home.test").assertIsDisplayed()
+        compose.onNodeWithText("alex@studio.test").assertIsDisplayed()
+        compose.onNodeWithText("alex@home.test").assertIsDisplayed()
     }
 
     @Test

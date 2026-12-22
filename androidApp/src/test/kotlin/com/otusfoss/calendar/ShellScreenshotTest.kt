@@ -32,6 +32,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** Wider than any date written after "Shown as", and short of the row's button. */
 private val DATE_LINE_WIDTH = 200.dp
@@ -80,6 +81,15 @@ class ShellScreenshotTest(
         compose.waitForNode(hasText("Connect an account"))
         compose.onNodeWithText("Connect an account").performClick()
         picture("first_run_connect_mail_two")
+    }
+
+    @Test
+    @Config(qualifiers = "w872dp-h340dp-land-420dpi")
+    fun firstRunWithTwoMailAccountsInLandscape() {
+        start(firstRunAhead(), mailLogins = MailLogins("alex@studio.test", "alex@home.test"))
+        compose.waitForNode(hasText("Connect an account"))
+        compose.onNodeWithText("Connect an account").performClick()
+        picture("first_run_connect_mail_landscape")
     }
 
     @Test
