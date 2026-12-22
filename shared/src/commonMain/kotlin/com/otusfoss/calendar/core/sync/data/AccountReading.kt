@@ -38,13 +38,14 @@ internal class AccountReading(
         val before = state.calendars.filterKeys { it.account == account }.values
         val reread = !known.own && readable(before) != readable(calendars)
         session.commit {
-            val now = copy.read().accounts + (account to known.copy(addresses = addresses))
+            // Other logins are read at the same time, so the map is only changed, never put back.
+            val updated = account to known.copy(addresses = addresses)
+            val next = copy.update { it.copy(accounts = it.accounts + updated).withCalendars(account, calendars) }
             cache.save(account.loginId) {
                 replaceCalendars(account.accountId, calendars)
-                putAccounts(now.filterKeys { it.loginId == account.loginId }.values.toList())
+                putAccounts(next.accountsOf(account.loginId))
                 if (reread) putValue(eventStateName(account.accountId), null)
             }
-            copy.update { it.copy(accounts = now).withCalendars(account, calendars) }
         }
         return reread
     }

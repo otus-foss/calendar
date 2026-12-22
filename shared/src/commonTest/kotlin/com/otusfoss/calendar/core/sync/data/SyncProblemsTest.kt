@@ -2,6 +2,7 @@ package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.cache.CacheKind
 import com.otusfoss.calendar.core.cache.CacheStorageException
+import com.otusfoss.calendar.core.cache.CacheWrite
 import com.otusfoss.calendar.core.cache.CalendarCache
 import com.otusfoss.calendar.core.cache.InMemoryCalendarCache
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
@@ -15,6 +16,7 @@ import com.otusfoss.calendar.testing.title
 import com.otusfoss.core.jmap.login.LoginLifecycleException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -108,6 +110,27 @@ class SyncProblemsTest {
         }
 
     @Test
+    fun loginsReadSideBySideKeepEachOthersAccounts() =
+        runTest {
+            val slow =
+                object : CalendarCache by InMemoryCalendarCache() {
+                    override suspend fun write(
+                        loginId: String,
+                        changes: CacheWrite.() -> Unit,
+                    ) = repeat(YIELDS) { yield() }
+                }
+            val device = TestDevice(ALEX, NINA, cache = slow)
+            val calendars = start(device)
+
+            calendars.sync.refresh()
+
+            val addresses =
+                calendars.copy.state.value.accounts.values
+                    .map { it.addresses }
+            assertEquals(listOf(listOf("alex@cal.test"), listOf("nina@home.test")), addresses.sortedBy { it.first() })
+        }
+
+    @Test
     fun aLoginRemovedWhileItSyncsLeavesNothing() =
         runTest {
             alex.putEvent(event("Lunch"))
@@ -149,4 +172,8 @@ class SyncProblemsTest {
 
             assertEquals(setOf("Lunch"), calendars.titles())
         }
+
+    private companion object {
+        const val YIELDS = 5
+    }
 }

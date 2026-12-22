@@ -7,6 +7,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
+/** The accounts [loginId] reaches. */
+internal fun CopyState.accountsOf(loginId: String): List<StoredAccount> =
+    accounts.filterKeys { it.loginId == loginId }.values.toList()
+
 /** With [now] as [loginId]'s accounts. What an account that is gone held goes too. */
 internal fun CopyState.withAccounts(
     loginId: String,
