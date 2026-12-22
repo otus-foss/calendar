@@ -46,7 +46,7 @@ class SearchScreenTest {
         show()
         compose.tap("Search events")
         compose.onNodeWithText("People").assertExists()
-        compose.onNodeWithContentDescription("Close search").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Clear filters").assertDoesNotExist()
         compose.screenshot("search-open")
     }
 

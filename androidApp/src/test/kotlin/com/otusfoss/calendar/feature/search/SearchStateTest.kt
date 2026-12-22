@@ -95,7 +95,7 @@ class SearchStateTest {
         }
 
     @Test
-    fun clearTakesTheTextFirstAndThenTheSearch() =
+    fun clearTakesTheTextFirstAndThenTheFilters() =
         runTest {
             val state = searching("gallery")
             state.clear()
@@ -106,8 +106,9 @@ class SearchStateTest {
             runCurrent()
             assertTrue(state.clearable)
             state.clear()
-            assertFalse(state.open)
+            assertTrue("The search only ends with Back", state.open)
             assertTrue(state.query.blank)
+            assertFalse(state.clearable)
         }
 
     @Test

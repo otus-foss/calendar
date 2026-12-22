@@ -152,10 +152,9 @@ class SearchState(
         if (query.blank) close() else showResults()
     }
 
-    /** What ✕ does: the text goes first and the field waits for another, and without one the search ends. */
+    /** What ✕ does: the text goes first and then the filters, and the field waits for more. */
     fun clear() {
-        if (query.text.isEmpty()) return close()
-        type("")
+        ask(if (query.text.isEmpty()) EventQuery() else query.copy(text = ""))
         wantsKeyboard = true
     }
 

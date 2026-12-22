@@ -99,7 +99,8 @@ Others follow from how the app works:
 - It looks through what is on the device, in the calendars that show. A series is one row. The Date pill
   reaches five years ahead.
 - Results open at today, with the past above.
-- ✕ clears the text and keeps the cursor in the field. It shows only when there is something to clear.
+- ✕ clears the text first and then the filters, and keeps the cursor in the field. It shows only when
+  there is something to clear, and never closes the search.
 
 ### Settings and reminders
 

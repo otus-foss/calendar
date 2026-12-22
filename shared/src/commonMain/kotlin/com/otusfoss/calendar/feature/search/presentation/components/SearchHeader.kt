@@ -61,7 +61,7 @@ fun SearchPanel.Header(
 
 private fun clearAction(panel: SearchPanel): UiAction? {
     val state = panel.state
-    val label = if (state.query.text.isEmpty()) "Close search" else "Clear search"
+    val label = if (state.query.text.isEmpty()) "Clear filters" else "Clear search"
     return UiAction(label, Res.drawable.symbol_close, onClick = state::clear).takeIf { state.clearable }
 }
 
