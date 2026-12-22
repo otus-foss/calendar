@@ -64,7 +64,7 @@ class StoredEventRepository(
                     .shown(time.days)
                     .map { it.occurrence() }
                     .sortedWith(ListOrder)
-                    .filter { it.busy && it.time.overlaps(time) && it.key.event != except }
+                    .filter { it.busy && it.time.clashesWith(time) && it.key.event != except }
                     .filterNot { uid != null && snapshot.events[it.key.event]?.uid == uid }
             }.distinctUntilChanged()
             .flowOn(work)

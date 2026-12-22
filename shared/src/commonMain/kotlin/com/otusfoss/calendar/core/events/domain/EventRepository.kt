@@ -20,7 +20,7 @@ interface EventRepository {
     /** One occurrence; null when it is gone. */
     fun event(key: OccurrenceKey): Flow<EventDetails?>
 
-    /** What else keeps the user busy during [time], in every shown calendar, besides the event [except]. */
+    /** What else keeps the user busy and [clashes][EventTime.clashesWith] with [time], besides the event [except]. */
     fun clashes(
         time: EventTime,
         except: EventKey? = null,

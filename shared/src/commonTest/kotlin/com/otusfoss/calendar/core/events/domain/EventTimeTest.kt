@@ -41,6 +41,15 @@ class EventTimeTest {
         assertTrue(morning.overlaps(EventTime(at(14, 9), at(14, 11))))
     }
 
+    @Test
+    fun wholeDaysClashOnlyWithWholeDays() {
+        val morning = EventTime(at(14, 9), at(14, 10))
+        val whole = EventTime.wholeDays(day)
+        assertFalse(morning.clashesWith(whole))
+        assertFalse(whole.clashesWith(morning))
+        assertTrue(whole.clashesWith(EventTime.wholeDays(day, next)))
+    }
+
     private fun at(
         day: Int,
         hour: Int,

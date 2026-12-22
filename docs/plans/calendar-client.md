@@ -82,8 +82,8 @@ all three. Pages slide, keep their state, and survive rotation and process death
   Time row, and several days read as a range.
 - Repeat and Reminder are buttons that open their sheet and save at once; for a repeating event the
   repeat sheet's change asks for the scope first. Without the right to edit they are plain text.
-- "Also at this time" lists what overlaps, when something does. "People" lists everyone with their
-  answer: "Organizer", "Accepted", "Maybe", "Declined", "Pending".
+- "Also at this time" lists what overlaps, when something does. Whole-day events stay out of a timed
+  event's list, and the other way round. "People" lists everyone with their answer: "Organizer", "Accepted", "Maybe", "Declined", "Pending".
 - Bar: Delete, Invite, and Edit. An event of someone else has the bar of the invitation page
   instead, with the current answer marked. An event of a read-only calendar has no bar.
 

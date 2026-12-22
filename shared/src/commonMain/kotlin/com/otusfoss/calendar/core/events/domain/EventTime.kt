@@ -26,6 +26,9 @@ data class EventTime(
     /** Whether it shares any time with [other]. Events that only meet, one ending as the other starts, do not. */
     fun overlaps(other: EventTime): Boolean = start < other.end && other.start < end
 
+    /** Whether the two compete for the same hours. A whole-day event fills no hours, so it only competes with another. */
+    fun clashesWith(other: EventTime): Boolean = allDay == other.allDay && overlaps(other)
+
     companion object {
         /** The whole days from [first] to [last]. */
         fun wholeDays(
