@@ -6,13 +6,13 @@ import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.people.domain.Availability
 import com.otusfoss.calendar.core.people.domain.Person
+import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.calendar.feature.invitations.domain.applyInviteChanges
 import com.otusfoss.calendar.feature.invitations.domain.attendance
 import com.otusfoss.calendar.feature.invitations.domain.freeTimes
 import com.otusfoss.calendar.feature.invitations.domain.ownBusyTimes
 import com.otusfoss.calendar.feature.invitations.domain.typedPeople
 import com.otusfoss.calendar.feature.invitations.domain.without
-import kotlinx.datetime.LocalDateTime
 
 /** Who was invited before this page, without the user. */
 internal fun EventDetails.invited(): List<Person> = people.filterNot { it.me || it.organizer }.map { it.person }
@@ -26,7 +26,7 @@ internal class Meeting(
     val state: InvitePeopleState,
     val occurrences: List<Occurrence>,
     asked: Map<Person, Availability>?,
-    now: LocalDateTime,
+    private val clock: DeviceClock,
 ) {
     val event = details.occurrence
     val answered = asked != null
@@ -43,12 +43,17 @@ internal class Meeting(
     val attendance = attendance(time, own, state.people, known)
     val names = Names(state.people)
 
-    private val free =
-        freeTimes(event.time, own + known.values.filterIsInstance<Availability.Known>().flatMap { it.times }, now)
+    private val busy = own + known.values.filterIsInstance<Availability.Known>().flatMap { it.times }
 
-    /** The times "Next free time" steps through; null when there is no reason to move a timed meeting. */
-    val next = free.takeIf { !event.time.allDay && (attendance.someoneBusy || state.moved != null) }
-    val noneFree = next != null && next.firstOrNull() == null
+    /**
+     * The times "Next free time" steps through; null when there is no reason to move a timed meeting.
+     * Reads the clock each time, so a time that has passed since the page opened is not offered.
+     */
+    val next: Sequence<EventTime>?
+        get() =
+            freeTimes(event.time, busy, clock.now())
+                .takeIf { !event.time.allDay && (attendance.someoneBusy || state.moved != null) }
+    val noneFree: Boolean get() = next?.let { it.firstOrNull() == null } ?: false
 
     /** The people the event gets: what the user changed, over who it has by now. */
     private val sending: List<Person> get() = applyInviteChanges(details.invited(), state.opened, state.people)

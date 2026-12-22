@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -47,6 +50,7 @@ internal fun TimesView(
             SettingRow(
                 status.title,
                 onClick = null,
+                modifier = Modifier.saidAsItChanges(),
                 description = status.detail,
                 icon = Res.drawable.symbol_schedule,
             ) {
@@ -63,3 +67,7 @@ internal fun TimesView(
         }
     }
 }
+
+/** A status line that a screen reader reads again when what it says changes. */
+internal fun Modifier.saidAsItChanges(): Modifier =
+    semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }

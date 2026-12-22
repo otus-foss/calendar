@@ -7,7 +7,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
@@ -51,5 +50,5 @@ fun InvitePeopleScreen(
         return
     }
     val state = rememberInviteState(details)
-    Inviting(details, state, sources, rememberSaveable(occurrence) { clock.now().toString() }, leave)
+    Inviting(details, state, sources, clock, leave)
 }
