@@ -33,7 +33,7 @@ During development, batch edits and run the linters plus the test classes affect
 ## Screenshot tests
 
 Each screen has a Roborazzi screenshot test in `androidApp/src/test`, drawn with Robolectric's
-native graphics on the 412 dp phone that `robolectric.properties` sets. A test captures through
+native graphics on the British 412 dp phone that `robolectric.properties` sets. A test captures through
 the `screenshot` helper in `Screenshots.kt` and compares the image with the PNG in
 `androidApp/src/test/screenshots/`. After an intended visual change, record the new images, look
 at each changed PNG, and commit them with the change:
