@@ -213,6 +213,8 @@ For reference. None of these holds anything up.
   earlier one.
 - Save writes only what differs from the screen, so a field left alone keeps what another device wrote.
 - A weekly rule moves along when the start moves to another weekday.
+- A weekly rule that ends, on a date or after a count, names its weekdays like one without an end,
+  and they move with the start. A rule with any other part the app cannot make names no weekdays.
 - On someone else's event the calendar cannot be changed.
 - People leaves out the user when they are the organizer.
 - Deleting the last date left of a series deletes the series.

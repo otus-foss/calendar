@@ -8,11 +8,16 @@ import com.otusfoss.calendar.core.events.data.listed
 import com.otusfoss.calendar.core.events.data.rule
 import com.otusfoss.calendar.core.events.data.stored
 import com.otusfoss.calendar.core.events.data.text
+import com.otusfoss.calendar.core.events.domain.Repeat
+import com.otusfoss.calendar.core.events.domain.RepeatUnit
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -20,7 +25,7 @@ import kotlin.test.assertEquals
 class SeriesMovingTest {
     private val events = EventsDevice()
 
-    private val gym =
+    private fun gym(vararg ends: Pair<String, JsonElement>) =
         stored(
             "Gym",
             start = "2026-10-12T09:30:00",
@@ -29,6 +34,7 @@ class SeriesMovingTest {
                     rule(
                         "weekly",
                         "byDay" to JsonArray(listOf("mo", "we").map { JsonObject(mapOf("day" to text(it))) }),
+                        *ends,
                     ),
                     "recurrenceOverrides" to
                         JsonObject(
@@ -55,7 +61,7 @@ class SeriesMovingTest {
     @Test
     fun allEventsAndExceptionsMoveByTheSameDay() =
         runTest {
-            events.server.putEvent(gym, "s")
+            events.server.putEvent(gym(), "s")
             val repository = with(events) { synced() }
 
             val moved = moveToThursday(repository, SeriesScope.All)
@@ -66,11 +72,30 @@ class SeriesMovingTest {
     @Test
     fun thisAndFutureEventsMoveByTheSameDayAndEarlierOnesStay() =
         runTest {
-            events.server.putEvent(gym, "s")
+            events.server.putEvent(gym(), "s")
             val repository = with(events) { synced() }
 
             val moved = moveToThursday(repository, SeriesScope.Following)
 
             assertEquals(listOf(12 to "Gym", 15 to "Gym", 22 to "Gym", 27 to "Gym special", 29 to "Gym"), moved)
+        }
+
+    @Test
+    fun aRuleThatEndsNamesTheDaysItIsMovedTo() =
+        runTest {
+            events.server.putEvent(gym("count" to JsonPrimitive(6)), "s")
+            val repository = with(events) { synced() }
+            val wednesday = repository.listed()[1]
+            val details = repository.details(wednesday.key)
+
+            val draft = FormDraft.editing(details).edited { movedTo(LocalDate(2026, 10, 15)) }
+            val restored = FormDraft.decoded(draft.encoded())
+            repository.save(draft.eventDraft(wednesday.key, wednesday.calendar, details), SeriesScope.All)
+
+            val days = setOf(DayOfWeek.TUESDAY, DayOfWeek.THURSDAY)
+            val moved = Repeat.Custom(1, RepeatUnit.Week, times = 6, days = days)
+            assertEquals(moved, draft.form.repeat)
+            assertEquals(draft, restored)
+            assertEquals(moved, repository.details(repository.listed()[1].key).repeat)
         }
 }

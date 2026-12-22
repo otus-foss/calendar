@@ -11,7 +11,10 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -198,7 +201,7 @@ class EventReadingTest {
                         arrayOf(
                             rule(
                                 "weekly",
-                                "interval" to kotlinx.serialization.json.JsonPrimitive(2),
+                                "interval" to JsonPrimitive(2),
                             ),
                         ),
                 ),
@@ -216,4 +219,44 @@ class EventReadingTest {
                 repository.details(repository.titled("Early").key).repeat,
             )
         }
+
+    @Test
+    fun aWeeklyRuleThatOnlyItsEndSetsApartReadsWithItsDays() =
+        runTest {
+            val six = "count" to JsonPrimitive(6)
+            val twice = "interval" to JsonPrimitive(2)
+            val days = byDay("mo", "we")
+            val picked = "bySetPosition" to JsonArray(listOf(JsonPrimitive(1)))
+            server.putEvent(stored("Ends", extra = arrayOf(rule("weekly", days, six))))
+            server.putEvent(stored("Third", extra = arrayOf(rule("weekly", byDay("we", nth = 3), six))))
+            server.putEvent(stored("Picked", extra = arrayOf(rule("weekly", days, six, picked))))
+            server.putEvent(stored("Other", extra = arrayOf(rule("weekly", days, six, twice))))
+            server.putEvent(
+                stored("Early", "2026-10-14T00:30:00", zone = "Asia/Tokyo", extra = arrayOf(rule("weekly", six))),
+            )
+            events.zone = TimeZone.of("Europe/Zurich")
+            val repository = with(events) { synced() }
+
+            val titles = listOf("Ends", "Third", "Picked", "Other", "Early")
+            val read = titles.map { repository.details(repository.titled(it).key).repeat }
+
+            val plain = Repeat.Custom(1, RepeatUnit.Week, times = 6)
+            val expected =
+                listOf(
+                    plain.copy(days = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY)),
+                    Repeat.Custom(1, RepeatUnit.Week),
+                    plain,
+                    plain.copy(every = 2),
+                    plain.copy(days = setOf(DayOfWeek.TUESDAY)),
+                )
+            assertEquals(expected, read)
+        }
+
+    private fun byDay(
+        vararg days: String,
+        nth: Int? = null,
+    ): Pair<String, JsonElement> {
+        val part = nth?.let { mapOf("nthOfPeriod" to JsonPrimitive(it)) }.orEmpty()
+        return "byDay" to JsonArray(days.map { JsonObject(mapOf("day" to text(it)) + part) })
+    }
 }

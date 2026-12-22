@@ -9,8 +9,8 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
 /**
- * A rule by its name: "Never", "Every week", "Every weekday", "Every Monday and Wednesday", or
- * "Every 2 weeks until 3 March 2027". Several days are named from [weekStart] on. A rule the app
+ * A rule by its name: "Never", "Every week", "Every weekday", "Every Monday and Wednesday, 6 times",
+ * or "Every 2 weeks until 3 March 2027". Several days are named from [weekStart] on. A rule the app
  * cannot make never reads as one it can.
  */
 fun DateFormatter.formatRepeat(
@@ -20,10 +20,10 @@ fun DateFormatter.formatRepeat(
     when (repeat) {
         Repeat.Never -> "Never"
         Repeat.Daily -> "Every day"
-        is Repeat.Weekly -> if (repeat.days.size == 1) "Every week" else everyDays(repeat.days, weekStart)
+        is Repeat.Weekly -> weekly(repeat.days, weekStart)
         Repeat.Monthly -> "Every month"
         Repeat.Yearly -> "Every year"
-        is Repeat.Custom -> formatCustom(repeat)
+        is Repeat.Custom -> formatCustom(repeat, weekStart)
     }
 
 /** A weekly rule read back from its first day, such as "Every Wednesday from 14 October". */
@@ -32,6 +32,12 @@ fun DateFormatter.formatRepeatLine(
     start: LocalDate,
     weekStart: DayOfWeek = firstDayOfWeek(localeIdentifier),
 ): String = "${everyDays(repeat.days, weekStart)} from ${formatDays(start, start)}"
+
+// One day is the start's own, which the date beside the rule already says.
+private fun weekly(
+    days: Set<DayOfWeek>,
+    weekStart: DayOfWeek,
+): String = if (days.size == 1) "Every week" else everyDays(days, weekStart)
 
 private fun everyDays(
     days: Set<DayOfWeek>,
@@ -48,9 +54,17 @@ private fun DayOfWeek.daysAfter(first: DayOfWeek): Int = (ordinal - first.ordina
 /** "Monday", "Monday and Wednesday", or "Monday, Wednesday and Friday". */
 private fun List<String>.listed(): String = if (size == 1) single() else "${dropLast(1).joinToString()} and ${last()}"
 
-private fun DateFormatter.formatCustom(rule: Repeat.Custom): String {
+private fun DateFormatter.formatCustom(
+    rule: Repeat.Custom,
+    weekStart: DayOfWeek,
+): String {
     val noun = rule.unit.name.lowercase()
-    val often = if (rule.every == 1) "Every $noun" else "Every ${counted(rule.every, noun)}"
+    val often =
+        when {
+            rule.days.isNotEmpty() -> weekly(rule.days, weekStart)
+            rule.every == 1 -> "Every $noun"
+            else -> "Every ${counted(rule.every, noun)}"
+        }
     val until = rule.until
     val times = rule.times
     return when {

@@ -93,6 +93,17 @@ class RepeatLabelsTest {
     }
 
     @Test
+    fun aWeeklyRuleThatEndsNamesItsDaysAsOneWithoutAnEndDoes() {
+        val end = LocalDate(2027, 3, 3)
+        val daily = Repeat.Custom(1, RepeatUnit.Week, until = end, days = DayOfWeek.entries.take(5).toSet())
+        val two = setOf(DayOfWeek.WEDNESDAY, DayOfWeek.MONDAY)
+
+        assertEquals("Every weekday until 3 March 2027", name(daily))
+        assertEquals("Every Monday and Wednesday, 6 times", name(Repeat.Custom(1, RepeatUnit.Week, null, 6, two)))
+        assertEquals("Every week until 3 March 2027", name(daily.copy(days = setOf(DayOfWeek.WEDNESDAY))))
+    }
+
+    @Test
     fun aCustomRuleSaysWhenItEnds() {
         val until = Repeat.Custom(2, RepeatUnit.Week, until = LocalDate(2027, 3, 3))
 

@@ -24,9 +24,17 @@ internal fun CalendarEvent.repeat(zone: TimeZone): Repeat {
     val rule = recurrence
     val start = localStart()
     return when {
-        rule == null || start == null -> unread(written)
-        rule.isPlain(start) -> rule.plain(start.dayOfWeek.shifted(dayShift(zone)), dayShift(zone))
-        else -> rule.custom()
+        rule == null || start == null -> {
+            unread(written)
+        }
+
+        else -> {
+            val shift = dayShift(zone)
+            val endless = rule.copy(count = null, until = null)
+            // What the form would make of it, its end aside; a weekly rule with an end keeps those days.
+            val made = endless.takeIf { it.isPlain(start) }?.plain(start.dayOfWeek.shifted(shift), shift)
+            if (made != null && rule == endless) made else rule.custom((made as? Repeat.Weekly)?.days.orEmpty())
+        }
     }
 }
 
@@ -76,7 +84,8 @@ private fun RecurrenceRule.plain(
         else -> custom()
     }
 
-private fun RecurrenceRule.custom(): Repeat = Repeat.Custom(interval, frequency.unit(), until?.date, count)
+private fun RecurrenceRule.custom(days: Set<DayOfWeek> = emptySet()): Repeat =
+    Repeat.Custom(interval, frequency.unit(), until?.date, count, days)
 
 // A rule with parts Core does not read is still named by how often it comes.
 private fun unread(rule: JsonObject): Repeat {

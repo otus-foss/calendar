@@ -125,10 +125,15 @@ internal data class FormDraft(
 
 private const val FIELDS = 13
 
-private fun Repeat.shifted(days: Int): Repeat {
-    if (this !is Repeat.Weekly) return this
+private fun Repeat.shifted(by: Int): Repeat {
     val week = DayOfWeek.entries
-    return Repeat.Weekly(this.days.map { week[(it.ordinal + days).mod(week.size)] }.toSet())
+
+    fun Set<DayOfWeek>.later() = map { week[(it.ordinal + by).mod(week.size)] }.toSet()
+    return when (this) {
+        is Repeat.Weekly -> Repeat.Weekly(days.later())
+        is Repeat.Custom -> copy(days = days.later())
+        else -> this
+    }
 }
 
 /** What a form without a calendar writes in the calendar's place. */
@@ -171,12 +176,30 @@ private fun decodedReminders(text: String) = text.split(",").filter { it.isNotEm
 
 private fun Repeat.encoded(): String =
     when (this) {
-        Repeat.Never -> "never"
-        Repeat.Daily -> "daily"
-        Repeat.Monthly -> "monthly"
-        Repeat.Yearly -> "yearly"
-        is Repeat.Weekly -> "weekly " + days.joinToString(" ") { it.name }
-        is Repeat.Custom -> listOf("custom", every, unit.name, until ?: "-", times ?: "-").joinToString(" ")
+        Repeat.Never -> {
+            "never"
+        }
+
+        Repeat.Daily -> {
+            "daily"
+        }
+
+        Repeat.Monthly -> {
+            "monthly"
+        }
+
+        Repeat.Yearly -> {
+            "yearly"
+        }
+
+        is Repeat.Weekly -> {
+            "weekly " + days.joinToString(" ") { it.name }
+        }
+
+        is Repeat.Custom -> {
+            val parts = listOf("custom", every, unit.name, until ?: "-", times ?: "-")
+            (parts + days.map { it.name }).joinToString(" ")
+        }
     }
 
 private fun decodedRepeat(text: String): Repeat {
@@ -198,5 +221,6 @@ private fun decodedCustom(parts: List<String>): Repeat {
         unit = RepeatUnit.valueOf(text.next()),
         until = text.next().takeUnless { it == "-" }?.let(LocalDate::parse),
         times = text.next().toIntOrNull(),
+        days = text.asSequence().map(DayOfWeek::valueOf).toSet(),
     )
 }
