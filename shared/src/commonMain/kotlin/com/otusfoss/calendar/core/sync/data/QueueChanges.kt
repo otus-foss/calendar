@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
+import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 
 /** [ids] and every change that only makes sense after one of them. */
 internal fun CopyState.withDependents(ids: Set<String>): Set<String> {
@@ -80,7 +81,10 @@ internal fun CopyState.renaming(
     serverId: String,
 ): CopyState =
     without(setOf(create.id)).let { rest ->
-        rest.copy(waiting = rest.waiting.map { if (it.ref == create.ref) it.copy(target = serverId) else it })
+        rest.copy(
+            waiting = rest.waiting.map { if (it.ref == create.ref) it.copy(target = serverId) else it },
+            formerIds = formerIds + (CalendarKey(create.account, serverId) to create.target),
+        )
     }
 
 /** With [change] folded into the server's copy, for when the server took it but did not say how. */

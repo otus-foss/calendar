@@ -17,7 +17,7 @@ data class CalendarsActions(
 /** What one calendar's page does. */
 data class CalendarActions(
     val onBack: () -> Unit,
-    val onRename: (String) -> Unit,
-    val onRecolor: (FolderColor) -> Unit,
-    val onShownChange: (Boolean) -> Unit,
+    val onRename: (CalendarKey, String) -> Unit,
+    val onRecolor: (CalendarKey, FolderColor) -> Unit,
+    val onShownChange: (CalendarKey, Boolean) -> Unit,
 )

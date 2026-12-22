@@ -53,9 +53,9 @@ internal fun CalendarDetailPage(
         page.key,
         CalendarActions(
             onBack = { context.navigation.back(page) },
-            onRename = { state.rename(page.key, it) },
-            onRecolor = { state.recolor(page.key, it) },
-            onShownChange = { state.setShown(page.key, it) },
+            onRename = state::rename,
+            onRecolor = state::recolor,
+            onShownChange = state::setShown,
         ),
     )
 }

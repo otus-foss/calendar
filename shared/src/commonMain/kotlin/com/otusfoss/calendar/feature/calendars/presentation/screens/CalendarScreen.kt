@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.UserCalendar
-import com.otusfoss.calendar.core.calendars.domain.find
+import com.otusfoss.calendar.core.calendars.domain.follow
 import com.otusfoss.calendar.feature.calendars.presentation.CalendarActions
 import com.otusfoss.core.designsystem.shared.overlays.components.InputSheet
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
@@ -27,7 +27,8 @@ import com.otusfoss.core.designsystem.theme.colors.FolderColor
 
 /**
  * One calendar's name, color, and visibility. A calendar the server doesn't let the user change can
- * only be shown or hidden. Once [accounts] are known and none holds [key] any more, the page closes.
+ * only be shown or hidden; one it has yet to make can be changed. The page follows that one to the
+ * key the server gives it. Once [accounts] are known and none holds it any more, the page closes.
  */
 @Composable
 fun CalendarScreen(
@@ -35,7 +36,7 @@ fun CalendarScreen(
     key: CalendarKey,
     actions: CalendarActions,
 ) {
-    val calendar = accounts?.find(key)
+    val calendar = accounts?.follow(key)
     val removed = accounts != null && calendar == null
     LaunchedEffect(removed) { if (removed) actions.onBack() }
     Subpage(calendar?.name ?: "Calendar", actions.onBack) {
@@ -52,14 +53,14 @@ private fun CalendarRows(
     var renaming by rememberSaveable { mutableStateOf(false) }
     var coloring by rememberSaveable { mutableStateOf(false) }
     Column {
-        DependentSettings(enabled = calendar.access.editEvents) {
+        DependentSettings(enabled = calendar.access.editEvents || calendar.pending) {
             SettingRow("Name", { renaming = true }) { ValueButton(calendar.name) }
             SettingRow("Color", { coloring = true }) { ValueButton(color.label) }
         }
-        SettingToggleRow("Show events", calendar.shown, actions.onShownChange)
+        SettingToggleRow("Show events", calendar.shown, { actions.onShownChange(calendar.key, it) })
     }
-    if (renaming) RenameSheet(calendar.name, actions.onRename) { renaming = false }
-    if (coloring) ColorSheet(color, actions.onRecolor) { coloring = false }
+    if (renaming) RenameSheet(calendar.name, { actions.onRename(calendar.key, it) }) { renaming = false }
+    if (coloring) ColorSheet(color, { actions.onRecolor(calendar.key, it) }) { coloring = false }
 }
 
 @Composable

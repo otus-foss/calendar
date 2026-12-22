@@ -66,6 +66,8 @@ private fun CopyState.userCalendars(
                         delete = writes && json.mayDelete(),
                     ),
                 defaultWaits = waits<ChangeAction.MakeDefault>(own),
+                pending = waits<ChangeAction.Create>(own),
+                formerKey = formerIds[own]?.let { CalendarKey(key, it) },
             )
         }
 

@@ -17,6 +17,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class StoredCalendarRepositoryTest {
     private val device = TestDevice()
@@ -190,6 +192,24 @@ class StoredCalendarRepositoryTest {
 
             val names = server.calendars.values.map { it["name"] }
             assertEquals(listOf(JsonPrimitive("Family"), JsonPrimitive("Office")), names)
+        }
+
+    @Test
+    fun aCalendarTheServerNamesKeepsItsFormerKey() =
+        runTest {
+            val repository = synced()
+            device.alex.offline = true
+            repository.create(ALEX_ACCOUNT, "Work")
+            val pending = repository.accounts { it.single().calendars.size == 2 }.single().calendars[1]
+            assertTrue(pending.pending)
+            assertFalse(pending.access.editEvents)
+
+            device.alex.offline = false
+            repository.rename(ALEX_HOME, "Family")
+
+            val named = repository.accounts { it.single().calendars[1].key != pending.key }.single().calendars[1]
+            assertFalse(named.pending)
+            assertEquals(pending.key, named.formerKey)
         }
 
     @Test

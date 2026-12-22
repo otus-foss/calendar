@@ -47,6 +47,8 @@ internal data class CopyState(
     val events: Map<EventKey, CalendarEvent> = emptyMap(),
     /** The device id of each event made here, by account, then server id. */
     val names: Map<AccountKey, Map<String, String>> = emptyMap(),
+    /** The device id each calendar named in this process had, by the key the server gave it. */
+    val formerIds: Map<CalendarKey, String> = emptyMap(),
     val waiting: List<WaitingChange> = emptyList(),
     /** Changes of this process the server turned down, or that went with one it did. */
     val refused: Set<String> = emptySet(),
