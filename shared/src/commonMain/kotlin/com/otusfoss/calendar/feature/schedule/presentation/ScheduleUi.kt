@@ -61,6 +61,9 @@ enum class ScheduleLoad {
 
 /** What the views ask of the Schedule's state. */
 interface ScheduleControls {
+    /** The view on screen, which the pinch steps from. */
+    val view: ScheduleView
+
     fun select(day: LocalDate)
 
     /** Shows [month] without picking a day in it. */
@@ -76,9 +79,15 @@ interface ScheduleControls {
 
     fun open(view: ScheduleView)
 
-    /** Two fingers moved apart: Month, 3 days, Day. */
-    fun spread()
+    /** Two fingers moved apart: Month, 3 days, Day. Agenda takes no part. */
+    fun spread() {
+        if (view in ZOOM) ZOOM.getOrNull(ZOOM.indexOf(view) + 1)?.let(::open)
+    }
 
     /** Two fingers closed: Day, 3 days, Month. */
-    fun pinch()
+    fun pinch() {
+        ZOOM.getOrNull(ZOOM.indexOf(view) - 1)?.let(::open)
+    }
 }
+
+private val ZOOM = listOf(ScheduleView.Month, ScheduleView.ThreeDays, ScheduleView.Day)

@@ -1,9 +1,24 @@
 package com.otusfoss.calendar.feature.schedule.presentation
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
+import com.otusfoss.calendar.core.events.domain.EventRepository
 import com.otusfoss.calendar.core.events.domain.Occurrence
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateRange
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 
 /** The events of one loaded range, by day. A day outside the range is not loaded, which is not the same as empty. */
 internal class LoadedDays(
@@ -45,3 +60,61 @@ class ScheduleDays internal constructor(
     /** Whether no loaded day has an event, in any account. */
     val isEmpty: Boolean get() = loaded.all { it.isEmpty }
 }
+
+/**
+ * The events of the weeks around the selected day and of the months around the shown one. Each range
+ * is read on its own, and keeps its old events until the new ones are there.
+ */
+internal class ScheduleWindow(
+    private val events: EventRepository,
+    scope: CoroutineScope,
+    /** Runs at each read. The events also emit again when the device's zone changes, which can move the date. */
+    private val onRead: () -> Unit,
+) {
+    private var near by mutableStateOf<LoadedDays?>(null)
+    private var months by mutableStateOf<LoadedDays?>(null)
+    private val wantedNear = MutableStateFlow<LocalDateRange?>(null)
+    private val wantedMonths = MutableStateFlow<LocalDateRange?>(null)
+
+    val loaded: List<LoadedDays> get() = listOfNotNull(near, months)
+
+    init {
+        scope.watch(wantedNear) { near = it }
+        scope.watch(wantedMonths) { months = it }
+    }
+
+    fun want(
+        selected: LocalDate,
+        month: YearMonth,
+        weekStart: DayOfWeek,
+    ) {
+        // Whole weeks, so paging day by day loads once a week: the strip's neighbors and the pager's.
+        val sinceWeekStart = (selected.dayOfWeek.ordinal - weekStart.ordinal + DAYS_PER_WEEK) % DAYS_PER_WEEK
+        val week = selected.minus(sinceWeekStart, DateTimeUnit.DAY)
+        wantedNear.value = week.minus(DAYS_PER_WEEK, DateTimeUnit.DAY)..week.plus(NEAR_AFTER, DateTimeUnit.DAY)
+        // Every day of the month grids before, at, and after the shown month.
+        val first = month.minus(1, DateTimeUnit.MONTH).firstDay
+        val last = month.plus(1, DateTimeUnit.MONTH).lastDay
+        wantedMonths.value =
+            first.minus(DAYS_PER_WEEK, DateTimeUnit.DAY)..last.plus(DAYS_PER_WEEK, DateTimeUnit.DAY)
+    }
+
+    private fun CoroutineScope.watch(
+        wanted: MutableStateFlow<LocalDateRange?>,
+        keep: (LoadedDays) -> Unit,
+    ) {
+        launch(start = CoroutineStart.UNDISPATCHED) {
+            wanted.filterNotNull().collectLatest { range ->
+                events.occurrences(range).collect {
+                    onRead()
+                    keep(LoadedDays(range, it))
+                }
+            }
+        }
+    }
+}
+
+private const val DAYS_PER_WEEK = 7
+
+/** From the start of the selected week to the end of the next one but one, which a three day page can reach. */
+private const val NEAR_AFTER = 20

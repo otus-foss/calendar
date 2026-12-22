@@ -25,7 +25,6 @@ import com.otusfoss.core.designsystem.shared.panels.components.ChipPlacement
 import com.otusfoss.core.designsystem.shared.panels.components.ContextPanel
 import com.otusfoss.core.designsystem.shared.panels.components.PanelMotion
 import com.otusfoss.core.designsystem.shared.panels.elements.PanelNavigation
-import com.otusfoss.core.designsystem.shared.panels.elements.PanelNavigationIcon
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -49,9 +48,33 @@ internal fun SchedulePanel(
     modifier: Modifier = Modifier,
 ) {
     val month = ui.view == ScheduleView.Month
-    val searching = search?.open == true
     LaunchedEffect(month) { if (month) room.show(DateStop.Week) }
+    val pills = search?.pills
 
+    ContextPanel(
+        modifier,
+        placement = if (pills != null) ChipPlacement.Overlapping else ChipPlacement.None,
+        navigation = { Chevron(search, onOpenNavigation) },
+        // An empty action gives the pill the same inset at the end as the chevron has at the start.
+        trailingAction = if (search != null && pills == null) ({}) else null,
+        chips = pills ?: {},
+        motion = panelMotion(ui, controls, dates, room, search),
+    ) {
+        Header(ui, controls, room, search)
+    }
+}
+
+/** The panel's room: the date room, search's, or none under the Month view's header. */
+@Composable
+private fun panelMotion(
+    ui: ScheduleUi,
+    controls: ScheduleControls,
+    dates: CalendarDates,
+    room: DateRoomState,
+    search: ScheduleSearch?,
+): PanelMotion {
+    val month = ui.view == ScheduleView.Month
+    val searching = search?.open == true
     // Search's room stays in use after it closes until it has shut, so the panel shrinks smoothly.
     val searchRoom = search != null && (search.expansion.expanded || (searching && !room.expansion.expanded))
     val shows =
@@ -62,37 +85,30 @@ internal fun SchedulePanel(
         }
     val strip = room.motion {}.restingHeight
     val rest by animateDpAsState(if (month || searching) 0.dp else strip, motionTween())
-    val motion =
-        PanelMotion(
-            expansion = if (searchRoom) search.expansion else room.expansion.takeIf { !month },
-            expanded = {
-                Crossfade(shows, Modifier.fillMaxSize(), animationSpec = motionTween()) { held ->
-                    when (held) {
-                        PanelRoom.Dates -> Dates(ui, controls, dates, room)
-                        PanelRoom.Search -> search?.Room()
-                        PanelRoom.None -> Unit
-                    }
+    return PanelMotion(
+        expansion = if (searchRoom) search.expansion else room.expansion.takeIf { !month },
+        expanded = {
+            Crossfade(shows, Modifier.fillMaxSize(), animationSpec = motionTween()) { held ->
+                when (held) {
+                    PanelRoom.Dates -> Dates(ui, controls, dates, room)
+                    PanelRoom.Search -> search?.Room()
+                    PanelRoom.None -> Unit
                 }
-            },
-        ).resting(rest)
-    val pills = search?.pills
-
-    ContextPanel(
-        modifier,
-        placement = if (pills != null) ChipPlacement.Overlapping else ChipPlacement.None,
-        navigation = {
-            if (searching) {
-                PanelNavigation("Back to schedule", onClick = { search.close() })
-            } else {
-                PanelNavigation("Open navigation", onClick = onOpenNavigation, icon = PanelNavigationIcon.Back)
             }
         },
-        // An empty action gives the pill the same inset at the end as the chevron has at the start.
-        trailingAction = if (search != null && pills == null) ({}) else null,
-        chips = pills ?: {},
-        motion = motion,
-    ) {
-        Header(ui, controls, room, search)
+    ).resting(rest)
+}
+
+/** Opens the sidebar, or leaves search while it is open. */
+@Composable
+private fun Chevron(
+    search: ScheduleSearch?,
+    onOpenNavigation: () -> Unit,
+) {
+    if (search?.open == true) {
+        PanelNavigation("Back to schedule", onClick = { search.close() })
+    } else {
+        PanelNavigation("Open navigation", onClick = onOpenNavigation)
     }
 }
 
