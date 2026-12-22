@@ -147,7 +147,7 @@ returns to the results. Closing the field returns to the view as it was.
   sideways.
 - **Next free time** moves the outline to the free slot of the same length closest to the event's
   time on that day, in steps of 15 minutes, between 08:00 and 18:00 and not in the past, then on the
-  following days up to two weeks ahead. Tapping again takes the next closest.
+  following days up to two weeks ahead. It shows only while someone is busy.
 - The button reads "Send invites" when all is well, "Keep 11:00 and send" when someone is busy at an
   unmoved time, and "Move to 10:15 and send" when it moved. It returns to the event, with the toast
   "Invites sent".

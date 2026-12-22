@@ -135,6 +135,7 @@ class InvitePeopleScreenTest {
 
         compose.onNodeWithText("10:15 to 11:15").assertIsDisplayed()
         compose.onNodeWithText("Everyone is free").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Next free time").assertDoesNotExist()
         compose.screenshot("availability-free")
         tapDescribed("Move to 10:15 and send")
         val draft = events.saved.single().first

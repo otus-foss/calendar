@@ -15,9 +15,8 @@ import kotlin.math.abs
  * The free times for a meeting as long as [time], the best first. They start on a quarter hour, lie
  * between 08:00 and 18:00, do not start before [now], and overlap nothing in [busy]. Those of the
  * event's day come first, then those of each following day up to two weeks ahead. Within a day the
- * closest to the event's time of day comes first, and of two equally close ones the earlier. The
- * event's own time is left out. A past event is searched from today, and a whole-day one, which no
- * working day holds, has none.
+ * closest to the event's time of day comes first, and of two equally close ones the earlier. A past
+ * event is searched from today, and a whole-day one, which no working day holds, has none.
  */
 fun freeTimes(
     time: EventTime,
@@ -35,19 +34,10 @@ fun freeTimes(
             (OPENS..CLOSES - length step STEP)
                 .asSequence()
                 .map { day.slot(it, length) }
-                .filter { slot -> slot.start >= now && slot.start != time.start && busy.none(slot::overlaps) }
+                .filter { slot -> slot.start >= now && busy.none(slot::overlaps) }
                 // The sort is stable, so of two equally close slots the earlier one stays first.
                 .sortedBy { abs(it.start.time.minuteOfDay - wanted) }
         }
-}
-
-/**
- * The free time to show after [current]: the best one while [current] is none of them, else the next
- * best, and the best again after the last. Null when there is none.
- */
-fun Sequence<EventTime>.after(current: EventTime): EventTime? {
-    val all = toList()
-    return all.getOrNull(all.indexOfFirst { it.start == current.start } + 1) ?: all.firstOrNull()
 }
 
 private fun LocalDate.slot(

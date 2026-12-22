@@ -45,15 +45,15 @@ internal class Meeting(
 
     private val busy = own + known.values.filterIsInstance<Availability.Known>().flatMap { it.times }
 
+    /** Whether another time would suit more people. A whole-day meeting has no time to move. */
+    private val movable = !event.time.allDay && attendance.someoneBusy
+
     /**
-     * The times "Next free time" steps through; null when there is no reason to move a timed meeting.
+     * Where "Next free time" moves the meeting; null while nobody is busy, or when no time is free.
      * Reads the clock each time, so a time that has passed since the page opened is not offered.
      */
-    val next: Sequence<EventTime>?
-        get() =
-            freeTimes(event.time, busy, clock.now())
-                .takeIf { !event.time.allDay && (attendance.someoneBusy || state.moved != null) }
-    val noneFree: Boolean get() = next?.let { it.firstOrNull() == null } ?: false
+    val nextFree: EventTime? get() = if (movable) freeTimes(event.time, busy, clock.now()).firstOrNull() else null
+    val noneFree: Boolean get() = movable && nextFree == null
 
     /** The people the event gets: what the user changed, over who it has by now. */
     private val sending: List<Person> get() = applyInviteChanges(details.invited(), state.opened, state.people)

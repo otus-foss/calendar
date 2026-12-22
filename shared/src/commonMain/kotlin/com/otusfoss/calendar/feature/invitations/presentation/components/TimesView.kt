@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.feature.invitations.presentation.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -47,14 +48,17 @@ internal fun TimesView(
             ContextPanel(placement = ChipPlacement.None, navigation = { PanelNavigation("Back", onBack) }) {
                 PanelTitle("Availability", Modifier.padding(start = PanelTokens.titleStart))
             }
-            SettingRow(
-                status.title,
-                onClick = null,
-                modifier = Modifier.saidAsItChanges(),
-                description = status.detail,
-                icon = Res.drawable.symbol_schedule,
-            ) {
-                if (onNextFree != null) ValueButton("Next free time", "Next free time", onNextFree)
+            // A row that is first in its parent draws no line above it, which would double the header's edge.
+            Box {
+                SettingRow(
+                    status.title,
+                    onClick = null,
+                    modifier = Modifier.saidAsItChanges(),
+                    description = status.detail,
+                    icon = Res.drawable.symbol_schedule,
+                ) {
+                    if (onNextFree != null) ValueButton("Next free time", "Next free time", onNextFree)
+                }
             }
             AvailabilityGrid(
                 day = shown.day,

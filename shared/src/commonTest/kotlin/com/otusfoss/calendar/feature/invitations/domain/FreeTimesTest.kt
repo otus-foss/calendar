@@ -14,17 +14,17 @@ class FreeTimesTest {
     private val meeting = slot(14, "11:00", "12:00")
 
     @Test
-    fun withNothingKnownTheNeighborsOfTheEventsTimeComeFirst() {
-        val free = freeTimes(meeting, busy = emptyList(), now = morning).take(4).toList()
+    fun theTimesClosestToTheEventsComeFirst() {
+        val busy = listOf(slot(14, "11:00", "11:15"))
 
-        val neighbors =
-            listOf(
-                slot(14, "10:45", "11:45"),
-                slot(14, "11:15", "12:15"),
-                slot(14, "10:30", "11:30"),
-                slot(14, "11:30", "12:30"),
-            )
-        assertEquals(neighbors, free)
+        val free = freeTimes(meeting, busy, morning).take(5).map { it.start }.toList()
+
+        assertEquals(listOf("11:15", "11:30", "11:45", "10:00", "12:00").map { at(14, it) }, free)
+    }
+
+    @Test
+    fun theEventsOwnTimeIsTheBestWhileItIsFree() {
+        assertEquals(meeting, freeTimes(meeting, emptyList(), morning).first())
     }
 
     @Test
@@ -99,20 +99,6 @@ class FreeTimesTest {
 
         assertEquals(slot(14, "17:00", "18:00"), freeTimes(late, emptyList(), morning).first())
     }
-
-    @Test
-    fun eachStepTakesTheNextBestAndStartsOverAfterTheLast() {
-        val busy = listOf(slot(14, "08:00", "10:45"), slot(14, "12:15", "18:00")) + days(15..28)
-        val free = freeTimes(meeting, busy, morning)
-
-        val first = free.after(meeting)
-        assertEquals(slot(14, "10:45", "11:45"), first)
-        val second = free.after(requireNotNull(first))
-        assertEquals(slot(14, "11:15", "12:15"), second)
-        assertEquals(first, free.after(requireNotNull(second)))
-    }
-
-    private fun days(range: IntRange) = range.map { slot(it, "08:00", "18:00") }
 
     private fun slot(
         day: Int,

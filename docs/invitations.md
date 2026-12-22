@@ -20,5 +20,6 @@
 - A guest who was already invited counts as free at the event's own time, since their server lists
   the event itself.
 - "Next free time" tries quarter hours from 08:00 to 18:00, the closest to the event's time first,
-  on its day and then the 14 days after. `freeTimes` holds these rules.
+  on its day and then the 14 days after. `freeTimes` holds these rules. The button shows only while
+  someone is busy at the time shown.
 - Sending saves the event through `EventRepository.save`. A series asks which events change.

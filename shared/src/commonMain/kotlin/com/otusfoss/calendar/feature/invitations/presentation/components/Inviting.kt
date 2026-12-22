@@ -26,7 +26,6 @@ import com.otusfoss.calendar.core.people.domain.AvailabilitySource
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.sync.presentation.Refusal
 import com.otusfoss.calendar.core.time.DeviceClock
-import com.otusfoss.calendar.feature.invitations.domain.after
 import com.otusfoss.calendar.feature.invitations.presentation.DayOfPeople
 import com.otusfoss.calendar.feature.invitations.presentation.InvitePeopleState
 import com.otusfoss.calendar.feature.invitations.presentation.InviteSources
@@ -172,7 +171,7 @@ private fun TimesPage(
         } else {
             availabilityDetail(meeting.attendance, meeting.names)
         }
-    val onNextFree = { meeting.state.moved = meeting.next?.after(time) ?: meeting.state.moved }
+    val moveToFree = { meeting.state.moved = meeting.nextFree ?: meeting.state.moved }
     TimesView(
         status = StatusLine(proposedTime(original, time, day), detail.takeIf { meeting.answered }),
         shown =
@@ -182,7 +181,7 @@ private fun TimesPage(
                 outline = if (time.allDay) null else time.start..time.end,
                 opensAt = LocalTime((original.start.hour - HOURS_ABOVE).coerceAtLeast(0), minute = 0),
             ),
-        onNextFree = onNextFree.takeIf { meeting.next != null && !meeting.noneFree },
+        onNextFree = moveToFree.takeIf { meeting.nextFree != null },
         onBack = meeting.state::closeTimes,
     ) { bar(sendLabel(original, time, meeting.attendance.someoneBusy, day)) }
 }
