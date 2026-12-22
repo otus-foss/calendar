@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.otusfoss.calendar.feature.onboarding.presentation.OnboardingStep
-import com.otusfoss.calendar.feature.onboarding.presentation.components.ConnectStep
+import com.otusfoss.calendar.feature.onboarding.presentation.components.CalendarProvidersSheet
 import com.otusfoss.calendar.feature.onboarding.presentation.components.LookStep
 import com.otusfoss.calendar.feature.onboarding.presentation.components.NotificationsStep
 import com.otusfoss.calendar.feature.onboarding.presentation.components.ReadyStep
@@ -15,6 +15,8 @@ import com.otusfoss.calendar.feature.onboarding.presentation.components.StepChoi
 import com.otusfoss.calendar.feature.onboarding.presentation.components.WelcomeStep
 import com.otusfoss.core.accounts.domain.AccountService
 import com.otusfoss.core.accounts.presentation.AccountsState
+import com.otusfoss.core.accounts.presentation.components.ConnectStep
+import com.otusfoss.core.avatar.ui.presentation.toChipAvatarOr
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingFrame
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
 import com.otusfoss.core.settings.presentation.themeTitle
@@ -52,11 +54,35 @@ fun OnboardingScreen(
     val back = steps.getOrNull(index - 1)?.takeIf { step != OnboardingStep.Ready }?.let { { go(it) } }
     OnboardingFrame(index + 1 to steps.size, back) {
         when (step) {
-            OnboardingStep.Welcome -> WelcomeStep(next)
-            OnboardingStep.Connect -> ConnectStep(accounts, service, next)
-            OnboardingStep.Notifications -> NotificationsStep(allowNotifications, next)
-            OnboardingStep.Look -> LookStep(theme, next)
-            OnboardingStep.Ready -> ReadyStep(choices(accounts, theme), go, onAddAccount, onFinish)
+            OnboardingStep.Welcome -> {
+                WelcomeStep(next)
+            }
+
+            OnboardingStep.Connect -> {
+                ConnectStep(
+                    accounts,
+                    service,
+                    otherApp = "Mail",
+                    avatar = {
+                        // Its picture is on the server, which Calendar can't ask before it is signed in.
+                        null.toChipAvatarOr(it.name, it.username)
+                    },
+                    providersSheet = { CalendarProvidersSheet(it) },
+                    onNext = next,
+                )
+            }
+
+            OnboardingStep.Notifications -> {
+                NotificationsStep(allowNotifications, next)
+            }
+
+            OnboardingStep.Look -> {
+                LookStep(theme, next)
+            }
+
+            OnboardingStep.Ready -> {
+                ReadyStep(choices(accounts, theme), go, onAddAccount, onFinish)
+            }
         }
     }
 }

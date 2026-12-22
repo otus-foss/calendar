@@ -37,11 +37,13 @@ open class OtusCalendarApplication :
         AndroidReminderNotifications(this) { DateFormatter(DateFormatSettingsState(dateFormatChoice()).preference) }
     }
 
+    internal val logins by lazy { AndroidLoginStore(this) }
+
     val services: CalendarServices by lazy { createServices() }
 
     protected open fun createServices(): CalendarServices =
         CalendarServices(
-            AndroidLoginStore(this),
+            logins,
             mailLogins = AppLoginOffers(this, OtusApp.Mail),
             avatarStore = FileAvatarStore(File(cacheDir, "avatars-v1").absolutePath),
             stores =
