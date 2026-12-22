@@ -56,7 +56,7 @@ internal fun SchedulePanel(
         placement = if (pills != null) ChipPlacement.Overlapping else ChipPlacement.None,
         navigation = { Chevron(search, onOpenNavigation) },
         // An empty action gives the pill the same inset at the end as the chevron has at the start.
-        trailingAction = if (search != null && pills == null) ({}) else null,
+        trailingAction = if (search != null) ({}) else null,
         chips = pills ?: {},
         motion = panelMotion(ui, controls, dates, room, search),
     ) {

@@ -15,17 +15,13 @@ import com.otusfoss.calendar.feature.schedule.presentation.ScheduleSelection
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleSources
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleState
 import com.otusfoss.calendar.feature.schedule.presentation.components.ScheduleActions
-import com.otusfoss.calendar.feature.schedule.presentation.components.ScheduleSearch
 import com.otusfoss.calendar.feature.schedule.presentation.screens.ScheduleScreen
 import com.otusfoss.core.dateformat.firstDayOfWeek
 import kotlinx.coroutines.launch
 
-/** The first page. [search] is what search adds to it; without one the page has no search button. */
+/** The first page, with search in its panel. */
 @Composable
-internal fun SchedulePage(
-    context: PageContext,
-    search: ScheduleSearch? = null,
-) {
+internal fun SchedulePage(context: PageContext) {
     val state = rememberScheduleState(context)
     LaunchedEffect(state) { state.keepTime(context.states.services.visibility.shown) }
     ScheduleScreen(
@@ -33,7 +29,7 @@ internal fun SchedulePage(
         controls = state,
         actions = scheduleActions(context),
         newEventStart = state::newEventStart,
-        search = search,
+        search = context.rememberScheduleSearch(),
     )
 }
 

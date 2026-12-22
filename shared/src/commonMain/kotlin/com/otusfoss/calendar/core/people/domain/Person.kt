@@ -7,6 +7,10 @@ data class Person(
 ) {
     /** What to call them: their name, or their address without one. */
     val label: String get() = name?.ifBlank { null } ?: email
+
+    /** What to call them where room is short: their first name, or their address up to the @. */
+    val firstName: String
+        get() = name?.trim()?.substringBefore(' ')?.takeIf { it.isNotEmpty() } ?: email.substringBefore('@')
 }
 
 /** What someone said to an invitation. */

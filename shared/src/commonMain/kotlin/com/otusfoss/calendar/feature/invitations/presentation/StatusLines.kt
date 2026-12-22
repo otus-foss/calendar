@@ -18,9 +18,6 @@ internal class Names(
     fun of(person: Person): String = if (firsts[person.firstName] == 1) person.firstName else person.label
 }
 
-private val Person.firstName: String
-    get() = name?.trim()?.substringBefore(' ')?.takeIf { it.isNotEmpty() } ?: email.substringBefore('@')
-
 /** "Eli", "Eli and Nina", "Eli, Nina and Mara", "Eli, Nina and 4 others". */
 internal fun listed(names: List<String>): String =
     when {
