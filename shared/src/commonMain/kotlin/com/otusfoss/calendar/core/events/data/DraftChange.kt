@@ -36,22 +36,25 @@ internal class DraftChange(
     /** Whether anyone besides the organizer takes part, before or after. */
     val guests: Boolean = shown.people.isNotEmpty() || draft.people.isNotEmpty()
 
+    // A guest of another date of the series counts, since a change for all events is theirs too.
+    private val invited: Boolean = guests || stored.hasGuests()
+
     val reminders: Boolean = draft.reminders.toSet() != shown.reminders.toSet()
 
     /** Whether anything changes that the other people see. */
     val public: Boolean = title || time || place || repeat || people || account
 
     /** Whether the server tells them. */
-    val notify: Boolean = guests && public
+    val notify: Boolean = invited && public
 
     /**
      * Whether the server tells them when the series is split, which ends theirs and starts one with a
      * new uid: whatever else changed, if the user speaks for the event.
      */
-    val notifySplit: Boolean = shown.occurrence.access.edit && (guests || stored.hasGuests())
+    val notifySplit: Boolean = shown.occurrence.access.edit && invited
 
     /** Whether a new time, or a new organizer, needs everyone's answer again. */
-    val asksAgain: Boolean = guests && (time || account)
+    val asksAgain: Boolean = invited && (time || account)
 
     /**
      * Reminders are the user's own; all else belongs to the organizer. Inviting needs an address to
