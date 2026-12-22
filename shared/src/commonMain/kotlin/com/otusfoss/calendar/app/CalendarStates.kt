@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.events.presentation.EventDeletion
+import com.otusfoss.calendar.feature.schedule.presentation.ScheduleWindow
 import com.otusfoss.core.accounts.presentation.AccountsState
 import com.otusfoss.core.avatar.ui.presentation.OwnAvatarsState
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
@@ -17,7 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 /** What outlives a page: the chosen account, the accounts, their avatars, the toasts, and a deletion. */
 internal class CalendarStates(
     val services: CalendarServices,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     private val chosen: () -> AccountKey?,
     private val choose: (AccountKey?) -> Unit,
 ) {
@@ -37,6 +38,9 @@ internal class CalendarStates(
     val deletion = EventDeletion(services.events, services.changes)
 
     val ownAvatars = OwnAvatarsState(services.ownAvatars(), photos = null, scope)
+
+    /** The days the Schedule has read, so it comes back drawn. */
+    val scheduleDays by lazy { ScheduleWindow(services.events, scope) }
 }
 
 /** The app's [CalendarStates]. The chosen account survives recreation, as the page does. */

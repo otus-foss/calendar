@@ -73,7 +73,8 @@ internal fun MonthView(
             rows(ui.selected, events.orEmpty(), ui, actions)
         } else {
             item(key = "heading") { PageHeading("Upcoming", Modifier.pageSideInset()) }
-            if (upcoming.isEmpty()) {
+            // Until today is loaded, nothing says that nothing is coming.
+            if (upcoming.isEmpty() && ui.days.on(ui.today) != null) {
                 item(key = "empty") { Note("No events") }
             }
             upcoming.forEachIndexed { index, (day, events) ->

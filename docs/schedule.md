@@ -19,6 +19,10 @@ The state loads two ranges of events: three weeks around the selected day, and t
 its neighbors. A swipe therefore never shows an empty page first. `keepTime` moves today and the
 time on while the app is on screen.
 
+The app keeps what was read (`ScheduleWindow` in `CalendarStates`) while other pages are open, so
+coming back draws at once. The page is blank only before the first read. After that, a day that is
+not read yet shows its heading.
+
 New event starts on the selected day: at the next full hour today, at 09:00 on another day.
 
 ## Views
