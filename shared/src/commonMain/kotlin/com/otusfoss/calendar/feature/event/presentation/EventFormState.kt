@@ -20,11 +20,15 @@ import com.otusfoss.calendar.core.events.domain.hasGuests
 import com.otusfoss.calendar.core.settings.domain.SettingsRepository
 import com.otusfoss.calendar.core.time.DeviceClock
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atTime
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 
@@ -51,6 +55,15 @@ class EventFormSources(
         val choice = settings.settings.value.defaultCalendar
         val picked = known.filter { it.key == account }.defaultCalendar(choice) ?: known.defaultCalendar(choice)
         return picked?.key
+    }
+
+    /** Whether other times of the series [key] is one of lie within a year of [day]. */
+    internal suspend fun seriesGoesOn(
+        key: OccurrenceKey,
+        day: LocalDate,
+    ): Boolean {
+        val days = day.minus(1, DateTimeUnit.YEAR)..day.plus(1, DateTimeUnit.YEAR)
+        return events.occurrences(days).first().any { it.key.event == key.event }
     }
 
     private fun nextHour(): LocalDateTime {
@@ -93,6 +106,10 @@ class EventFormState(
 
     /** The event as it is stored now, which keeps what sync changes in fields the user leaves alone. */
     private var stored: EventDetails? by mutableStateOf(null)
+
+    /** Whether the event was deleted while its form was open; saving then makes it again. */
+    private var gone by mutableStateOf(false)
+    private var goneAlone = false
     private var done = false
 
     var question: FormQuestion? by mutableStateOf(null)
@@ -107,7 +124,7 @@ class EventFormState(
     /** The calendars the event can go in; an existing event stays in its account. */
     val choices: List<CalendarAccount>
         get() {
-            val account = key?.event?.account
+            val account = key?.event?.account.takeUnless { gone }
             return accounts
                 .orEmpty()
                 .filter { account == null || it.key == account }
@@ -116,7 +133,7 @@ class EventFormState(
         }
 
     /** An existing event waits for its stored values, so a save never drops who is invited. */
-    val canSave: Boolean get() = calendar?.access?.editEvents == true && (key == null || stored != null)
+    val canSave: Boolean get() = calendar?.access?.editEvents == true && (key == null || gone || stored != null)
 
     val today: LocalDate get() = sources.clock.today()
 
@@ -125,14 +142,15 @@ class EventFormState(
             sources.calendars.accounts.collect {
                 accounts = it
                 open()
-                // A new form can open before the calendars, and outlive the one it picked.
-                val writable = choices.calendars.map { choice -> choice.key }
-                if (key == null) draft = draft?.inOneOf(writable, sources.defaultCalendar(it.orEmpty()))
             }
         }
         if (key != null) {
             scope.launch {
                 sources.events.event(key).collect { found ->
+                    // One time of a series that goes on comes back alone, so the series is not made twice.
+                    val series = draft?.takeIf { found == null && it.repeats }
+                    goneAlone = series != null && sources.seriesGoesOn(key, series.opened.first)
+                    gone = found == null
                     stored = found ?: stored
                     open()
                 }
@@ -155,7 +173,7 @@ class EventFormState(
         val current = draft ?: return
         if (!canSave) return
         when {
-            key == null -> finish(SeriesScope.All)
+            key == null || gone -> finish(SeriesScope.All)
             !current.changed -> exits.leave()
             current.repeats -> question = current.scopeQuestion(guests = stored?.hasGuests == true)
             else -> finish(SeriesScope.All)
@@ -176,13 +194,17 @@ class EventFormState(
     }
 
     private fun open() {
-        if (draft != null) return
         val known = accounts ?: return
-        draft =
-            when (key) {
-                null -> FormDraft.starting(sources.newForm(start, known))
-                else -> stored?.let { FormDraft.editing(it) }
-            }
+        if (draft == null) {
+            draft =
+                when (key) {
+                    null -> FormDraft.starting(sources.newForm(start, known))
+                    else -> stored?.let { FormDraft.editing(it) }
+                }
+        }
+        // A form that makes an event can open before the calendars, and outlive the one it had.
+        val writable = choices.calendars.map { it.key }
+        if (key == null || gone) draft = draft?.inOneOf(writable, sources.defaultCalendar(known))
     }
 
     private fun finish(scope: SeriesScope) {
@@ -190,6 +212,7 @@ class EventFormState(
         val calendar = current.form.calendar
         if (calendar == null || done) return
         done = true
-        exits.save(current.eventDraft(key, calendar, stored), scope, current.encoded())
+        val made = if (gone) current.remade(calendar, goneAlone) else current.eventDraft(key, calendar, stored)
+        exits.save(made, scope, current.encoded())
     }
 }

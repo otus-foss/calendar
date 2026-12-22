@@ -89,6 +89,18 @@ internal data class FormDraft(
         )
     }
 
+    /**
+     * The event made anew, for one deleted while its form was open. With [alone] the rest of its
+     * series is still there, so a rule that only followed the day is left off.
+     */
+    fun remade(
+        picked: CalendarKey,
+        alone: Boolean,
+    ): EventDraft {
+        val kept = if (alone && ruleFollows) copy(form = form.copy(repeat = Repeat.Never)) else this
+        return kept.eventDraft(key = null, picked, stored = null)
+    }
+
     /** The draft as text, which survives the screen turning and the process ending. */
     fun encoded(): List<String> = listOf(repeats.toString()) + form.encoded() + opened.encoded()
 
