@@ -2,14 +2,21 @@ package com.otusfoss.calendar.feature.invitations
 
 import android.view.ViewGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextRange
 import com.otusfoss.calendar.MainActivity
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.people.domain.Attendee
@@ -62,6 +69,8 @@ class InvitePeopleTypingTest {
 
     private fun field() = compose.onNode(hasSetTextAction())
 
+    private fun chip(person: Person) = compose.onNodeWithContentDescription(person.email)
+
     private fun tapDescribed(description: String) {
         compose.onNodeWithContentDescription(description).performClick()
         compose.waitForIdle()
@@ -106,5 +115,30 @@ class InvitePeopleTypingTest {
         tapDescribed("Back")
 
         field().assertIsNotFocused()
+    }
+
+    @Test
+    fun aTappedChipGoesBackIntoTheFieldWithTheCursorAtItsEnd() {
+        show(both)
+
+        chip(SamplePeople.eli).performTouchInput { click() }
+        compose.waitForIdle()
+
+        val end = TextRange("Eli Baum <eli@studio.test>".length)
+        field().assertIsFocused()
+        field().assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, end))
+    }
+
+    @Test
+    fun aChipTappedWhileTheFieldHasTheCursorStaysInTheField() {
+        show()
+        field().performTextInput("eli@studio.test,")
+        compose.waitForIdle()
+
+        chip(SamplePeople.eli).performTouchInput { click() }
+        compose.waitForIdle()
+
+        field().assertIsFocused().assertTextEquals("eli@studio.test")
+        chip(SamplePeople.eli).assertDoesNotExist()
     }
 }

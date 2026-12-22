@@ -37,7 +37,7 @@ private val ToStyle = FormRowStyle.Regular.copy(labelWidth = 0.dp)
 
 /**
  * The "To" line with its chips, and people who match what is being typed. It takes the cursor as the
- * page opens unless [cursorPlaced] says it has had it.
+ * page opens unless [cursorPlaced] says it has had it, and again when a chip goes back into its field.
  */
 @Composable
 internal fun ToLine(
@@ -60,7 +60,11 @@ internal fun ToLine(
             label = "To",
             recipients = state.people.map { Recipient(it.label, it.avatar, it.email) },
             input = AddressInput(state.typed, state::type, state::commit, state::removeLast),
-            onChipClick = state::edit,
+            onChipClick = {
+                state.edit(it)
+                // The tap leaves the field without the cursor, and the keyboard down.
+                focus.requestFocus()
+            },
             // The field is the line's first target for focus, as chips take none from a touch.
             modifier = Modifier.focusRequester(focus),
             style = ToStyle,
