@@ -13,6 +13,7 @@ import com.otusfoss.calendar.sample.SampleEvents
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,6 +32,16 @@ class BackgroundWorkTest {
 
     private inline fun <reified W : CoroutineWorker> run(): ListenableWorker.Result =
         runBlocking { TestListenableWorkerBuilder<W>(phone).build().doWork() }
+
+    /** WorkManager outlives a test, so a send queued by the one before would still be there. */
+    @Before
+    fun forgetSends() {
+        WorkManager
+            .getInstance(phone)
+            .cancelUniqueWork("calendar-send")
+            .result
+            .get()
+    }
 
     private fun queued(name: String): List<WorkInfo> =
         WorkManager.getInstance(phone).getWorkInfosForUniqueWork(name).get()
@@ -88,7 +99,7 @@ class BackgroundWorkTest {
     fun leavingTheAppWithNothingWaitingQueuesNoSend() {
         SendChangesWorker.leaving(phone, waits = false)
 
-        assertEquals(emptyList<WorkInfo>(), queued("calendar-send"))
+        assertTrue(queued("calendar-send").all { it.state.isFinished })
     }
 
     @Test
