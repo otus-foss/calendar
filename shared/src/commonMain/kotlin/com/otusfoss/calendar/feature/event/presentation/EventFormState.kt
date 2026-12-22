@@ -123,7 +123,9 @@ class EventFormState(
             sources.calendars.accounts.collect {
                 accounts = it
                 open()
-                if (key == null) keepInACalendar()
+                // A new form can open before the calendars, and outlive the one it picked.
+                val writable = choices.calendars.map { choice -> choice.key }
+                if (key == null) draft = draft?.inOneOf(writable, sources.defaultCalendar(it.orEmpty()))
             }
         }
         if (key != null) {
@@ -179,17 +181,6 @@ class EventFormState(
                 null -> FormDraft.starting(sources.newForm(start, known))
                 else -> stored?.let { FormDraft.editing(it) }
             }
-    }
-
-    /**
-     * A new event whose calendar is not there, since the form opened before the calendars or it was
-     * deleted meanwhile, takes the default one.
-     */
-    private fun keepInACalendar() {
-        val current = draft ?: return
-        if (calendar?.access?.editEvents == true) return
-        val fallback = sources.defaultCalendar(accounts.orEmpty()) ?: return
-        draft = current.inCalendar(fallback)
     }
 
     private fun finish(scope: SeriesScope) {

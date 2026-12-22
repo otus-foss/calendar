@@ -38,12 +38,19 @@ internal data class FormDraft(
         return copy(form = if (moved) next.copy(repeat = opened.movedTo(next.first).repeat) else next)
     }
 
-    /** In [calendar] instead. Where the user had not picked one, that is no change of theirs. */
-    fun inCalendar(calendar: CalendarKey): FormDraft {
+    /**
+     * The draft in one of the [writable] calendars: its own while that is among them, else the
+     * [fallback]. Where the user had not picked a calendar, taking it is no change of theirs.
+     */
+    fun inOneOf(
+        writable: List<CalendarKey>,
+        fallback: CalendarKey?,
+    ): FormDraft {
+        if (form.calendar in writable || fallback == null) return this
         val untouched = form.calendar == opened.calendar
         return copy(
-            form = form.copy(calendar = calendar),
-            opened = if (untouched) opened.copy(calendar = calendar) else opened,
+            form = form.copy(calendar = fallback),
+            opened = if (untouched) opened.copy(calendar = fallback) else opened,
         )
     }
 
