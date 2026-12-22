@@ -29,6 +29,9 @@ cd calendar
 ./gradlew :androidApp:assembleDebug
 ```
 
+For daily use on a phone, run `:androidApp:assembleDev` instead. It is the same app, but it runs
+about as fast as a release.
+
 On a Mac, open `iosApp/iosApp.xcodeproj` in Xcode to run it on an iPhone.
 
 ## Contributing
