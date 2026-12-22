@@ -193,13 +193,15 @@ features. These are smaller:
 - A rule that repeats every second month or more on a day some months lack is not tested.
 - "This and future events" moved to before the previous date can show one date twice.
 - Deleting one date and then editing the whole series, while Undo still shows, can move that deletion
-  to the new date.
+  to the new date. With Undo after that, the server can refuse the edit.
+- When the server refuses a change made offline, a later one can bring part of it back: a second event
+  after a refused move of the whole series, or a date's old value with that date's next change.
 - If one date of a series in a hidden calendar is deleted elsewhere while its form is open, Save can
   make the series a second time.
 - A change to one date is refused when another device has just taken back that date's last change.
 - An answer to one date can be lost in the organizer's calendar when their app had not seen it yet.
-  That takes a first change to that date, a change to who is invited to it, or "This and future
-  events". Other changes keep the answer.
+  That takes the first change to any date of that series, a change to the place or the guests of the
+  answered date, or "This and future events". Other changes keep the answer.
 - When two devices invite the first guest of an event at the same moment, only one of the two stays.
 - A reminder that is due while the copy cannot be read waits for the next sync or start.
 - When two reminders ring together, Android puts them into one bundle, in Mail too. A tap on the closed

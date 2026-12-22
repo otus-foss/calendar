@@ -25,12 +25,15 @@ internal fun JsonObject.patched(patch: JsonObject): JsonObject =
  * into another entry that is missing goes, as there is nothing to change, and so does a removal.
  */
 internal fun JsonObject.fittedTo(target: JsonObject): JsonObject =
-    settingMissingMaps(target, DATE_CHANGE).settingMissingMaps(target, MAP_ENTRY)
+    fittedFrom(DATE_CHANGE, target).fittedFrom(MAP_ENTRY, target)
 
-/** [fittedTo] for the paths from [length] on. Those of just that length can set the map they name. */
-private fun JsonObject.settingMissingMaps(
-    target: JsonObject,
+/**
+ * [fittedTo] for the paths of [length] names and more. Where [target] has no place for them, those of
+ * just that length set the map they lead into, and the longer ones go.
+ */
+private fun JsonObject.fittedFrom(
     length: Int,
+    target: JsonObject,
 ): JsonObject {
     val misses = filterKeys { key -> patchTokens(key).let { it.size >= length && !target.holdsParentOf(it) } }
     val maps =

@@ -93,7 +93,7 @@ class InvitationAnswerTest {
 
             invited(device).repository.answer(event(id), Answer.Accepted, ALEX_HOME).send()
 
-            assertEquals(emptySet(), override(id).keys)
+            assertEquals(null, device.account.events.getValue(id)["recurrenceOverrides"])
         }
 
     @Test
@@ -121,9 +121,7 @@ class InvitationAnswerTest {
             assertEquals(ChangeResult.Saved, result)
             val mine =
                 override(id)
-                    .getValue("participants")
-                    .jsonObject
-                    .getValue("a")
+                    .getValue("participants/a")
                     .jsonObject
             assertEquals("accepted", mine.getValue("participationStatus").jsonPrimitive.content)
             assertEquals(emptyList(), invited.titles())

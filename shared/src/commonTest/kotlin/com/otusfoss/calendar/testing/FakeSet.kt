@@ -1,6 +1,5 @@
 package com.otusfoss.calendar.testing
 
-import com.otusfoss.calendar.core.sync.data.fittedTo
 import com.otusfoss.calendar.core.sync.data.patched
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -31,21 +30,22 @@ internal class FakeSet(
 
     fun events(): JsonObject {
         creations.forEach { (creation, value) ->
-            val event = value.jsonObject
+            val event = value.jsonObject.asStored()
             val error = refuse(creation) ?: createError(event)
-            if (error != null) {
-                notCreated[creation] = setError(error)
-            } else {
+            if (error != null) notCreated[creation] = setError(error)
+            if (error == null && event != null) {
                 val id = account.putEvent(JsonObject(event + ("isOrigin" to JsonPrimitive(true))))
                 created[creation] = JsonObject(mapOf("id" to JsonPrimitive(id), "isOrigin" to JsonPrimitive(true)))
             }
         }
         updates.forEach { (id, patch) ->
             val event = account.events[id]
-            val error = refuse(id) ?: updateError(event, patch.jsonObject)
+            val changed = event?.takeIf { it.takes(patch.jsonObject) }?.patched(patch.jsonObject)
+            val stored = changed?.asStored()
+            val error = refuse(id) ?: updateError(event, changed, stored)
             if (error != null) notUpdated[id] = setError(error)
-            if (error == null && event != null) {
-                account.putEvent(event.patched(patch.jsonObject), id)
+            if (error == null && stored != null) {
+                account.putEvent(stored, id)
                 updated += id
             }
         }
@@ -96,25 +96,36 @@ internal class FakeSet(
         }
     }
 
-    /** What Stalwart refuses: a calendar it does not have, and a second event with one `uid`. */
-    private fun createError(event: JsonObject): String? {
-        val calendars = event["calendarIds"]?.jsonObject?.keys.orEmpty()
-        val uid = event["uid"]
+    /**
+     * What Stalwart refuses: a date that does not fit its series, a calendar it does not have, and a
+     * second event with one `uid`.
+     */
+    private fun createError(event: JsonObject?): String? {
+        val calendars =
+            event
+                ?.get("calendarIds")
+                ?.jsonObject
+                ?.keys
+                .orEmpty()
+        val uid = event?.get("uid")
         return when {
+            event == null -> "invalidProperties"
             calendars.any { it !in account.calendars } -> "invalidProperties"
             account.events.values.any { it["uid"] == uid } -> "invalidProperties"
             else -> null
         }
     }
 
-    /** What Stalwart refuses: an event it does not have, and a path whose parent is missing. */
+    /** What Stalwart refuses: an event it does not have, a patch, and a date that then does not fit. */
     private fun updateError(
         event: JsonObject?,
-        patch: JsonObject,
+        changed: JsonObject?,
+        stored: JsonObject?,
     ): String? =
         when {
             event == null -> "notFound"
-            patch.fittedTo(event) != patch -> "invalidPatch"
+            changed == null -> "invalidPatch"
+            stored == null -> "invalidProperties"
             else -> null
         }
 
