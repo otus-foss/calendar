@@ -105,7 +105,7 @@ class SearchState(
             calendars.combine(snapshotFlow { account() }, ::Pair).collect { (read, chosen) ->
                 accounts = read.orEmpty()
                 // Unread calendars say nothing about what can still be picked.
-                if (read != null) keepPicks(offeredOf(read, chosen))
+                if (read != null) narrow { pickedFrom(offeredOf(read, chosen)) }
             }
         }
         scope.launch { search.people.collect { everyone = it } }
@@ -157,12 +157,6 @@ class SearchState(
         if (query.text.isEmpty()) close() else type("")
     }
 
-    /** Drops picks of calendars that are not [offered] any more, which would filter without showing it. */
-    private fun keepPicks(offered: List<CalendarAccount>) {
-        val kept = query.calendars intersect offered.calendars.map { it.key }.toSet()
-        if (kept != query.calendars) ask(query.copy(calendars = kept))
-    }
-
     private fun ask(next: EventQuery) {
         query = next
         asked.value = next
@@ -188,3 +182,7 @@ private fun offeredOf(
         .filter { chosen == null || it.key == chosen }
         .map { it.copy(calendars = it.calendars.filter { calendar -> calendar.shown }) }
         .filter { it.calendars.isNotEmpty() }
+
+/** Without picks of calendars that are not [offered] any more, which would filter without showing it. */
+private fun EventQuery.pickedFrom(offered: List<CalendarAccount>): EventQuery =
+    copy(calendars = calendars intersect offered.calendars.map { it.key }.toSet())
