@@ -68,10 +68,18 @@ class ShellScreenshotTest(
 
     @Test
     fun firstRunWithMail() {
-        start(firstRunAhead(), mailLogins = MailLogins("alex@studio.test", "alex@home.test"))
+        start(firstRunAhead(), mailLogins = MailLogins("alex@studio.test", name = "Alex Moreau"))
         compose.waitForNode(hasText("Connect an account"))
         compose.onNodeWithText("Connect an account").performClick()
         picture("first_run_connect_mail")
+    }
+
+    @Test
+    fun firstRunWithTwoMailAccounts() {
+        start(firstRunAhead(), mailLogins = MailLogins("alex@studio.test", "alex@home.test"))
+        compose.waitForNode(hasText("Connect an account"))
+        compose.onNodeWithText("Connect an account").performClick()
+        picture("first_run_connect_mail_two")
     }
 
     @Test

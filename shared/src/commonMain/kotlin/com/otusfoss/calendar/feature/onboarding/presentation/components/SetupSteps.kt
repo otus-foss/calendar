@@ -15,9 +15,10 @@ import com.otusfoss.core.accounts.presentation.AccountsState
 import com.otusfoss.core.accounts.presentation.ConnectStatus
 import com.otusfoss.core.accounts.presentation.components.ConnectAccountFields
 import com.otusfoss.core.accounts.presentation.components.ConnectButton
-import com.otusfoss.core.accounts.presentation.components.OfferedAccountRows
+import com.otusfoss.core.accounts.presentation.components.OfferedAccountButtons
 import com.otusfoss.core.accounts.presentation.components.PROVIDERS_LABEL
 import com.otusfoss.core.accounts.presentation.components.rememberConnectDraft
+import com.otusfoss.core.avatar.ui.presentation.toChipAvatarOr
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
 import com.otusfoss.core.designsystem.shared.controls.elements.TextLink
 import com.otusfoss.core.designsystem.shared.input.elements.isKeyboardUp
@@ -26,7 +27,8 @@ import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingSte
 /**
  * Signs in to the account, which the first run cannot go on without, with one tap when Mail has it.
  * A successful sign-in moves on by itself; coming back here with an account connected offers
- * Continue as well. The link that says which servers work hides while the keyboard is up.
+ * Continue as well. Mail's accounts and the link that says which servers work hide while the
+ * keyboard is up.
  */
 @Composable
 internal fun ColumnScope.ConnectStep(
@@ -43,13 +45,18 @@ internal fun ColumnScope.ConnectStep(
     OnboardingStepBody(
         "Connect your account",
         footer = {
+            // While typing, the footer holds only the button, so it does not crowd the fields.
+            if (!typing) {
+                OfferedAccountButtons(draft, accounts) {
+                    // Its picture is on the server, which Calendar can't ask before it is signed in.
+                    null.toChipAvatarOr(it.name, it.username)
+                }
+            }
             ConnectButton(draft, accounts)
             if (accounts.accounts.isNotEmpty()) ActionButton("Continue", onNext, Modifier.fillMaxWidth())
-            // While typing, the footer holds only the button, so it does not crowd the fields.
             if (!typing) TextLink(PROVIDERS_LABEL, { providers = true }, Modifier.align(Alignment.CenterHorizontally))
         },
     ) {
-        OfferedAccountRows(draft, accounts)
         ConnectAccountFields(draft, accounts, service)
     }
     if (providers) CalendarProvidersSheet { providers = false }

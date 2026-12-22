@@ -17,15 +17,16 @@ internal fun calendarServices(
     mailLogins: LoginOffers? = null,
 ) = CalendarServices(logins, mailLogins) { JmapClient(server) }
 
-/** Mail with an account for each of [usernames] on the calendar server, all with [password]. */
+/** Mail with an account for each of [usernames] on the calendar server, with one [password] and [name] for all. */
 internal class MailLogins(
     private vararg val usernames: String,
     private val password: String? = PASSWORD,
+    private val name: String? = null,
 ) : LoginOffers {
     override suspend fun logins() =
         usernames.map { user ->
             val url = "https://cal.studio.test/.well-known/jmap"
-            JmapLogin("$user $url", url, user, user)
+            JmapLogin("$user $url", url, user, name ?: user)
         }
 
     override suspend fun password(id: String): String? = password

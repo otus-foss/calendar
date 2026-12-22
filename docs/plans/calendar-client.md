@@ -336,7 +336,7 @@ the docs of the repository, and removes `feature/welcome`. Pictures `accounts`, 
 - `CalendarServices`: one per process, lazy wiring, a scope for toasts. Repositories come in wave 2.
 - Accounts, Appearance, and Theme pages with Core's screens, working, with their stores.
 - First run from Mail's: Welcome, Connect, Notifications (permission only), Look, Ready. Connect offers the accounts
-  of the Mail build in the same channel as "Continue as …", which copies that sign-in (Core's decision 0023).
+  of the Mail build in the same channel as "Continue as" buttons above Connect, which copy that sign-in (Core's decision 0023).
 - Android entry points: application, activity, device stores with Core's sealed storage, no backup,
   icon and splash as Mail has them, a debug-only network config that trusts user certificates.
   A build without accounts opens on the first run. iOS compiles with the same `App`.

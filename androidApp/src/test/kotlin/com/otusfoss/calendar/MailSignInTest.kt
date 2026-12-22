@@ -33,6 +33,19 @@ class MailSignInTest {
     }
 
     @Test
+    fun anAccountGoesByItsName() {
+        openSignIn(MailLogins("alex@studio.test", name = "Alex Moreau"))
+        compose.onNodeWithText("Continue as Alex Moreau").assertIsDisplayed()
+    }
+
+    @Test
+    fun accountsWithTheSameNameGoByTheirUsernames() {
+        openSignIn(MailLogins("alex@studio.test", "alex@home.test", name = "Alex Moreau"))
+        compose.onNodeWithText("Continue as alex@studio.test").assertIsDisplayed()
+        compose.onNodeWithText("Continue as alex@home.test").assertIsDisplayed()
+    }
+
+    @Test
     fun anAccountThatIsConnectedIsNotOfferedAgain() {
         openSignIn(MailLogins("alex@studio.test"))
         compose.onNodeWithText("Continue as alex@studio.test").performClick()
