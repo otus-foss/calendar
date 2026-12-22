@@ -37,7 +37,7 @@ class SearchOnScheduleTest {
 
     @Test
     fun searchOpensFromTheOpenDateRoom() {
-        val scene = show(scene())
+        val scene = show(searchScene())
         compose.press("October 2026")
 
         compose.tap("Search events")
@@ -49,7 +49,7 @@ class SearchOnScheduleTest {
 
     @Test
     fun everyViewComesBackAfterItsResults() {
-        val scene = show(scene())
+        val scene = show(searchScene())
 
         ScheduleView.entries.forEach { view ->
             compose.runOnUiThread { scene.state.open(view) }
@@ -77,7 +77,7 @@ class SearchOnScheduleTest {
 
     @Test
     fun anOpenedResultComesBackToTheResultsAndTheViewBehindThemKeepsItsPlace() {
-        val scene = show(scene(ScheduleView.Day))
+        val scene = show(searchScene(ScheduleView.Day))
         compose.scrollDown()
         val before = compose.scrolled()
         showGallery()
@@ -97,7 +97,7 @@ class SearchOnScheduleTest {
 
     @Test
     fun shownResultsSurviveARecreationWithTheViewBehindThem() {
-        val scene = scene(ScheduleView.Day)
+        val scene = searchScene(ScheduleView.Day)
         // The activity starts with the app's own content, which the tester takes the place of.
         compose.runOnUiThread { compose.activity.findViewById<ViewGroup>(android.R.id.content).removeAllViews() }
         val restoration = StateRestorationTester(compose)
@@ -118,7 +118,7 @@ class SearchOnScheduleTest {
 
     @Test
     fun overShownResultsThePanelDoesNotDragOpen() {
-        show(scene())
+        show(searchScene())
         showGallery()
 
         // A drag that starts on the chevron moves the panel, as one anywhere on it does.
@@ -132,8 +132,19 @@ class SearchOnScheduleTest {
     }
 
     @Test
+    fun theOpenRoomLeavesNothingOfTheViewInSight() {
+        show(searchScene())
+
+        compose.searchFor("galery")
+
+        // Only the room's list is drawn; the view's would show as a sliver between the room and the button.
+        val drawn = compose.onAllNodes(scrollsDown).fetchSemanticsNodes().filter { it.layoutInfo.isPlaced }
+        assertEquals(1, drawn.size)
+    }
+
+    @Test
     fun aPinchOverShownResultsLeavesTheViewAlone() {
-        val scene = show(scene(ScheduleView.ThreeDays))
+        val scene = show(searchScene(ScheduleView.ThreeDays))
         showGallery()
 
         compose.onRoot().performTouchInput {
@@ -154,7 +165,7 @@ class SearchOnScheduleTest {
         view: ScheduleView,
         fontScale: Float = 1f,
     ) {
-        val scene = scene(view)
+        val scene = searchScene(view)
         with(scene) { compose.show(fontScale = fontScale) }
         val atStart = compose.scrolled()
         // To the end, where a view that comes back taller than before cannot keep its place.
@@ -168,10 +179,6 @@ class SearchOnScheduleTest {
         assertFalse(scene.search.open)
         assertEquals(before, compose.scrolled())
     }
-
-    /** The Schedule with the search's own events, without the month's filler ones. */
-    private fun scene(view: ScheduleView = ScheduleView.Agenda) =
-        ScheduleScene(view, found = LiveSearch(SampleEvents.all.filterNot { it.title.endsWith(" time") }))
 
     private fun showGallery() {
         compose.searchFor("gallery")
