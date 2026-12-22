@@ -40,6 +40,7 @@ object CalendarVariants {
             calendars.mapIndexed { index, calendar ->
                 UserCalendar(CalendarKey(key, calendar), calendar, colors[index % colors.size])
             },
+            mayCreateCalendar = true,
         )
     }
 }

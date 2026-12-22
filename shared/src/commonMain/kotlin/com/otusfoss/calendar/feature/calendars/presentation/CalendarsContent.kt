@@ -29,9 +29,8 @@ sealed interface CalendarsContent {
         val unread: List<String> = emptyList(),
         val problem: SyncProblem? = null,
     ) : CalendarsContent {
-        /** Where a new calendar can go: the accounts with a calendar the user may also delete. */
-        val creatable: List<CalendarAccount>
-            get() = accounts.filter { account -> account.calendars.any { it.access.delete } }
+        /** Where a new calendar can go. */
+        val creatable: List<CalendarAccount> get() = accounts.filter { it.mayCreateCalendar }
     }
 }
 

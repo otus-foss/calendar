@@ -11,6 +11,7 @@ class FakeAccount(
     var name: String,
     val own: Boolean = true,
     var readOnly: Boolean = false,
+    var mayCreateCalendar: Boolean = true,
     var addresses: List<String> = listOf(name),
 ) {
     val calendars = LinkedHashMap<String, JsonObject>()

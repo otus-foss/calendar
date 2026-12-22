@@ -24,7 +24,7 @@ object SampleCalendars {
         listOf(
             CalendarAccount(studio, "Studio", listOf("alex@studio.test"), listOf(work, gallery)),
             CalendarAccount(home, "Home", listOf("alex@home.test"), listOf(personal)),
-        )
+        ).map { it.copy(mayCreateCalendar = true) }
 
     /** Wednesday, 14 October 2026, at 13:40, between lunch and the poster review. */
     val now = LocalDateTime(2026, 10, 14, 13, 40)

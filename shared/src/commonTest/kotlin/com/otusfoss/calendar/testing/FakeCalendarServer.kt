@@ -83,7 +83,8 @@ class FakeCalendarServer(
             put("name", JsonPrimitive(account.name))
             put("isPersonal", JsonPrimitive(account.own))
             put("isReadOnly", JsonPrimitive(account.readOnly))
-            put("accountCapabilities", JsonObject(mapOf(CALENDARS to JsonObject(emptyMap()))))
+            val allowed = JsonObject(mapOf("mayCreateCalendar" to JsonPrimitive(account.mayCreateCalendar)))
+            put("accountCapabilities", JsonObject(mapOf(CALENDARS to allowed)))
         }
 
     /** Answers one API request. */

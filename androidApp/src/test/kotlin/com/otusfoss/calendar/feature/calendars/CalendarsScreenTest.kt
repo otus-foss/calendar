@@ -101,6 +101,13 @@ class CalendarsScreenTest {
     }
 
     @Test
+    fun noCalendarIsOfferedWhereTheServerTakesNone() {
+        show(CalendarsContent.Listed(SampleCalendars.accounts.map { it.copy(mayCreateCalendar = false) }))
+
+        compose.onNodeWithContentDescription("New calendar").assertDoesNotExist()
+    }
+
+    @Test
     fun noLoginOffersToConnectOne() {
         show(CalendarsContent.NoLogins)
 

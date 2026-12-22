@@ -28,6 +28,7 @@ internal data class StoredAccount(
     val name: String = "",
     val own: Boolean = true,
     val readOnly: Boolean = false,
+    val mayCreateCalendar: Boolean = false,
     /** The addresses the user takes part in events as, the default first. */
     val addresses: List<String> = emptyList(),
 )

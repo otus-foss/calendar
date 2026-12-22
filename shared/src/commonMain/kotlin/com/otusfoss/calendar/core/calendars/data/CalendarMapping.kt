@@ -32,7 +32,8 @@ internal fun CopyState.calendarAccounts(): List<CalendarAccount> {
             .mapNotNull { (key, account) ->
                 val calendars = userCalendars(key, account, shown[key].orEmpty())
                 val name = if (account.own) login.name else account.name
-                CalendarAccount(key, name, account.addresses, calendars).takeIf { calendars.isNotEmpty() }
+                val mayCreate = account.mayCreateCalendar && !account.readOnly
+                CalendarAccount(key, name, account.addresses, calendars, mayCreate).takeIf { calendars.isNotEmpty() }
             }
     }
 }

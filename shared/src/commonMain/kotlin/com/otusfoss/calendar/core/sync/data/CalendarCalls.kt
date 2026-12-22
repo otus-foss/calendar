@@ -21,6 +21,7 @@ import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.core.jmap.SetResult
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.CalendarEventType
+import com.otusfoss.core.jmap.calendars.CalendarsCapability
 import com.otusfoss.core.jmap.calendars.ParticipantIdentity
 import com.otusfoss.core.jmap.calendars.ParticipantIdentityType
 import com.otusfoss.core.jmap.calendars.bareAddress
@@ -47,11 +48,16 @@ internal class LoginCalendars(
             val own = session.accountFor(JmapCapability.CALENDARS)
             return session.accounts
                 .filterValues { JmapCapability.CALENDARS in it.capabilities }
-                .map { (id, account) -> StoredAccount(id, account.name, id == own, account.isReadOnly) }
+                .map { (id, account) ->
+                    StoredAccount(id, account.name, id == own, account.isReadOnly, session.mayCreateCalendar(id))
+                }
         }
 
     fun account(accountId: String) = CalendarAccountCalls(connection, session, accountId)
 }
+
+private fun JmapSession.mayCreateCalendar(accountId: String): Boolean =
+    accountCapability(accountId, JmapCapability.CALENDARS, CalendarsCapability.serializer())?.mayCreateCalendar == true
 
 internal suspend fun JmapConnections.calendarsOf(login: JmapLogin): LoginCalendars {
     val connection = connection(login)

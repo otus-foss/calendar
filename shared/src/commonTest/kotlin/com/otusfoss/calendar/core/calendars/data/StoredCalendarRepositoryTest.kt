@@ -62,6 +62,23 @@ class StoredCalendarRepositoryTest {
         }
 
     @Test
+    fun aCalendarCanBeAddedWhereTheServerSaysSoAndTheAccountTakesChanges() =
+        runTest {
+            device.alex.account("b", "eli@cal.test", own = false).apply {
+                mayCreateCalendar = false
+                addCalendar("Team", "team")
+            }
+            device.alex.account("c", "nina@cal.test", own = false).apply {
+                readOnly = true
+                addCalendar("Trips", "trips")
+            }
+
+            val creatable = synced().accounts().filter { it.mayCreateCalendar }
+
+            assertEquals(listOf("Alex"), creatable.map { it.name })
+        }
+
+    @Test
     fun aRenameShowsAtOnceAndReachesTheServer() =
         runTest {
             val repository = synced()

@@ -1,7 +1,5 @@
 package com.otusfoss.calendar.feature.calendars
 
-import com.otusfoss.calendar.core.calendars.domain.CalendarAccess
-import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
 import com.otusfoss.calendar.core.sync.domain.SyncStatus
 import com.otusfoss.calendar.feature.calendars.presentation.CalendarsContent
@@ -50,13 +48,12 @@ class CalendarsContentTest {
     }
 
     @Test
-    fun aNewCalendarGoesOnlyWhereCalendarsCanBeDeleted() {
-        val shared = SampleCalendars.personal.copy(access = CalendarAccess(editEvents = true))
-        val home = CalendarAccount(SampleCalendars.home, "Home", calendars = listOf(shared))
+    fun aNewCalendarGoesOnlyWhereTheServerTakesOne() {
+        val (studio, home) = SampleCalendars.accounts
 
-        val content = CalendarsContent.Listed(listOf(SampleCalendars.accounts.first(), home))
+        val content = CalendarsContent.Listed(listOf(studio, home.copy(mayCreateCalendar = false)))
 
-        assertEquals(SampleCalendars.accounts.take(1), content.creatable)
+        assertEquals(listOf(studio), content.creatable)
     }
 
     private fun login(address: String) = ConnectedAccount(address, address, address, "https://cal.test")

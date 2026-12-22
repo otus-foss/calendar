@@ -53,4 +53,6 @@ data class CalendarAccount(
     /** The addresses the user takes part in events as, the default first. */
     val addresses: List<String> = emptyList(),
     val calendars: List<UserCalendar> = emptyList(),
+    /** Whether the user may add a calendar to it. */
+    val mayCreateCalendar: Boolean = false,
 )
