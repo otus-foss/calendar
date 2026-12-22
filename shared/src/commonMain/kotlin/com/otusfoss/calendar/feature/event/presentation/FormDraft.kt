@@ -7,6 +7,7 @@ import com.otusfoss.calendar.core.events.domain.EventDraft
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.domain.RepeatUnit
+import com.otusfoss.calendar.core.events.domain.SeriesScope
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -21,15 +22,37 @@ internal data class FormDraft(
 ) {
     val changed: Boolean get() = form.copy(reminderPicked = false) != opened.copy(reminderPicked = false)
 
+    /** Whether the rule is still the opened one, moved along with the start to its weekday. */
+    private val ruleFollows: Boolean get() = form.repeat == opened.movedTo(form.first).repeat
+
     /** The rule belongs to the series, one event cannot move calendars, and keeps no reminder of its own. */
-    fun fitsOneEvent(): Boolean =
-        form.repeat == opened.repeat && form.calendar == opened.calendar && form.reminders == opened.reminders
+    fun fitsOneEvent(): Boolean = ruleFollows && form.calendar == opened.calendar && form.reminders == opened.reminders
+
+    /**
+     * The draft with [change] applied. A rule that only follows the start is taken from the opened
+     * one again, so a weekday the date passed through does not stay in it.
+     */
+    fun edited(change: EventForm.() -> EventForm): FormDraft {
+        val next = form.change()
+        val moved = ruleFollows && next.first != form.first
+        return copy(form = if (moved) next.copy(repeat = opened.movedTo(next.first).repeat) else next)
+    }
+
+    /** In [calendar] instead. Where the user had not picked one, that is no change of theirs. */
+    fun inCalendar(calendar: CalendarKey): FormDraft {
+        val untouched = form.calendar == opened.calendar
+        return copy(
+            form = form.copy(calendar = calendar),
+            opened = if (untouched) opened.copy(calendar = calendar) else opened,
+        )
+    }
 
     /** What to save: the form's changes over the event as it is [stored] now, or the form alone. */
     fun eventDraft(
         key: OccurrenceKey?,
         picked: CalendarKey,
         stored: EventDetails?,
+        scope: SeriesScope,
     ): EventDraft {
         val title = form.title.trim()
         val place = form.place.trim()
@@ -41,7 +64,8 @@ internal data class FormDraft(
             title = if (form.title == opened.title) before.title else title,
             time = if (form.time == opened.time) before.time else form.time,
             place = if (form.place == opened.place) before.place else place,
-            repeat = if (form.repeat == opened.repeat) before.repeat else form.repeat,
+            // One event keeps the series' rule, also after its day moved.
+            repeat = if (scope == SeriesScope.This || form.repeat == opened.repeat) before.repeat else form.repeat,
             reminders = if (form.reminders == opened.reminders) before.reminders else form.reminders,
         )
     }

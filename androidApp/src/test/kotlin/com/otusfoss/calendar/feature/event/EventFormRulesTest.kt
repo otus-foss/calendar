@@ -102,6 +102,26 @@ class EventFormRulesTest {
     }
 
     @Test
+    fun anEndBeforeTheStartNamesTheDayItReallyEndsOn() {
+        val afternoon = form(at(14, 13)).endingAt(LocalTime(12, 30))
+
+        assertTrue(afternoon.showsEndDate)
+        assertEquals(SampleEvents.day(15), afternoon.last)
+        assertEquals(at(15, 12, 30), afternoon.time.end)
+        assertEquals(SampleEvents.day(15), afternoon.endingOn(SampleEvents.day(14)).last)
+    }
+
+    @Test
+    fun allDayCoversOnlyTheDaysAnEventThatEndsAtMidnightTouches() {
+        val time = EventTime(at(14, 14), at(17, 0))
+        val whole = loaded(time).withAllDay(true, 15.minutes)
+
+        assertEquals(EventTime.wholeDays(SampleEvents.day(14), SampleEvents.day(16)), whole.time)
+        assertEquals(SampleEvents.day(16), whole.last)
+        assertEquals(time, whole.withAllDay(false, 15.minutes).time)
+    }
+
+    @Test
     fun aWeeklyRuleFollowsTheStartToItsNewWeekday() {
         val wednesdays = form().copy(repeat = Repeat.Weekly(setOf(DayOfWeek.WEDNESDAY)))
         val both = form().copy(repeat = Repeat.Weekly(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY)))

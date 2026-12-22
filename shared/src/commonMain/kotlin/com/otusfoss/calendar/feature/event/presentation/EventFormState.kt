@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
+import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
 import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.core.calendars.domain.calendars
@@ -42,10 +43,13 @@ class EventFormSources(
     internal fun newForm(
         start: LocalDateTime?,
         known: List<CalendarAccount>,
-    ): EventForm {
+    ): EventForm = EventForm.new(start ?: nextHour(), defaultCalendar(known), reminder)
+
+    /** Where a new event goes: the default of the account picked in the sidebar, else of any. */
+    internal fun defaultCalendar(known: List<CalendarAccount>): CalendarKey? {
         val choice = settings.settings.value.defaultCalendar
         val picked = known.filter { it.key == account }.defaultCalendar(choice) ?: known.defaultCalendar(choice)
-        return EventForm.new(start ?: nextHour(), picked?.key, reminder)
+        return picked?.key
     }
 
     private fun nextHour(): LocalDateTime {
@@ -119,6 +123,7 @@ class EventFormState(
             sources.calendars.accounts.collect {
                 accounts = it
                 open()
+                if (key == null) keepInACalendar()
             }
         }
         if (key != null) {
@@ -133,7 +138,7 @@ class EventFormState(
 
     /** Applies one of the form's rules, such as `edit { movedTo(day) }`. */
     fun edit(change: EventForm.() -> EventForm) {
-        draft = draft?.let { it.copy(form = it.form.change()) }
+        draft = draft?.edited(change)
     }
 
     fun setAllDay(on: Boolean) = edit { withAllDay(on, sources.reminder) }
@@ -176,11 +181,22 @@ class EventFormState(
             }
     }
 
+    /**
+     * A new event whose calendar is not there, since the form opened before the calendars or it was
+     * deleted meanwhile, takes the default one.
+     */
+    private fun keepInACalendar() {
+        val current = draft ?: return
+        if (calendar?.access?.editEvents == true) return
+        val fallback = sources.defaultCalendar(accounts.orEmpty()) ?: return
+        draft = current.inCalendar(fallback)
+    }
+
     private fun finish(scope: SeriesScope) {
         val current = draft ?: return
         val calendar = current.form.calendar
         if (calendar == null || done) return
         done = true
-        exits.save(current.eventDraft(key, calendar, stored), scope, current.encoded())
+        exits.save(current.eventDraft(key, calendar, stored, scope), scope, current.encoded())
     }
 }

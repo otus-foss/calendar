@@ -55,7 +55,7 @@ data class EventForm(
         )
 
     /** Ends on [day]; a day before the start moves the start there too. */
-    fun endingOn(day: LocalDate): EventForm = if (day < first) movedTo(day).copy(last = day) else copy(last = day)
+    fun endingOn(day: LocalDate): EventForm = (if (day < first) movedTo(day) else this).copy(last = day).onItsLastDay()
 
     /** Starts at [time] and keeps its length, so the end moves along. */
     fun startingAt(time: LocalTime): EventForm {
@@ -65,7 +65,8 @@ data class EventForm(
     }
 
     /** Ends at [time]: on the end date where the form shows one, else on the first day or the next. */
-    fun endingAt(time: LocalTime): EventForm = if (showsEndDate) copy(to = time) else copy(last = first, to = time)
+    fun endingAt(time: LocalTime): EventForm =
+        if (showsEndDate) copy(to = time) else copy(last = first, to = time).onItsLastDay()
 
     /** Turns all day [on] or off. A new event keeps the default reminder only while it has a time. */
     fun withAllDay(
@@ -73,10 +74,25 @@ data class EventForm(
         defaultReminder: Duration?,
     ): EventForm {
         val kept = if (reminderPicked) reminders else listOfNotNull(defaultReminder.takeUnless { on })
-        return copy(allDay = on, reminders = kept)
+        return copy(allDay = on, last = lastDayWith(on), reminders = kept)
     }
 
     fun withReminders(picked: List<Duration>): EventForm = copy(reminders = picked, reminderPicked = true)
+
+    /**
+     * An end at midnight does not touch the day that begins then, so all day stops a day before it,
+     * and turning all day off goes on to that midnight again.
+     */
+    private fun lastDayWith(allDayOn: Boolean): LocalDate =
+        when {
+            allDayOn == allDay -> last
+            allDayOn -> if (showsEndDate) time.lastDay else last
+            to == MIDNIGHT && last > first -> last.plus(1, DateTimeUnit.DAY)
+            else -> last
+        }
+
+    /** With [last] on the day a timed event really ends, so the form never shows another. */
+    private fun onItsLastDay(): EventForm = if (allDay) this else time.let { between(it.start, it.end) }
 
     private fun between(
         start: LocalDateTime,
@@ -144,6 +160,7 @@ private fun LocalDateTime.instant() = toInstant(TimeZone.UTC)
 private fun LocalDateTime.after(length: Duration): LocalDateTime = (instant() + length).toLocalDateTime(TimeZone.UTC)
 
 private val NEW_LENGTH = 30.minutes
+private val MIDNIGHT = LocalTime(0, 0)
 
 /** The times an all-day event gets when its all day is turned off. */
 private val ALL_DAY_FROM = LocalTime(ALL_DAY_HOUR, 0)
