@@ -42,8 +42,13 @@ internal fun inviteLine(
             freeInvitees(attendance, names),
             unknownTimes(attendance.unknown, names),
         )
-    return said.firstOrNull()?.let { StatusLine(it, said.drop(1).joinToString().ifEmpty { null }) }
+    val line = inOneLine(said)
+    return line.firstOrNull()?.let { StatusLine(it, line.drop(1).joinToString().ifEmpty { null }) }
 }
+
+/** The parts as they read on the line: past the first, "Times are unknown" drops its capital. Names keep theirs. */
+private fun inOneLine(parts: List<String>): List<String> =
+    parts.mapIndexed { index, part -> if (index == 0) part else part.replaceFirst("Times are", "times are") }
 
 private fun busyInvitees(
     attendance: Attendance,
@@ -90,7 +95,7 @@ internal fun availabilityDetail(
             busy.takeIf { it.isNotEmpty() }?.let { "${listed(it)} $verb busy" },
             unknownTimes(attendance.unknown, names),
         )
-    return said.joinToString().ifEmpty { "Everyone is free" }
+    return inOneLine(said).joinToString().ifEmpty { "Everyone is free" }
 }
 
 /** The proposed time, with its day when it is not the event's: "Thu 15 Oct, 09:00 to 10:00". */
@@ -110,7 +115,7 @@ internal fun sendLabel(
     val clock = paddedClockTime(proposed.start.time)
     return when {
         proposed != original -> "Move to ${dayIfMoved(original, proposed, day)}$clock and send"
-        busy -> "Keep $clock and send"
+        busy && !original.allDay -> "Keep $clock and send"
         else -> "Send invites"
     }
 }
