@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleControls
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleUi
@@ -74,8 +75,8 @@ internal fun MonthView(
             if (upcoming.isEmpty()) {
                 item(key = "empty") { Note("No events") }
             }
-            upcoming.forEach { (day, events) ->
-                item(key = "day $day") { DayCaption(if (day == ui.today) "Today" else "Tomorrow") }
+            upcoming.forEachIndexed { index, (day, events) ->
+                item(key = "day $day") { DayCaption(if (day == ui.today) "Today" else "Tomorrow", first = index == 0) }
                 rows(day, events, ui, actions)
             }
         }
@@ -101,13 +102,18 @@ private fun Note(text: String) {
 
 /** Names the day of the rows under it. */
 @Composable
-private fun DayCaption(text: String) {
+private fun DayCaption(
+    text: String,
+    first: Boolean,
+) {
     Text(
         text,
         Modifier
             .fillMaxWidth()
             .pageSideInset()
-            .padding(horizontal = PageTokens.textInset, vertical = PageTokens.rowGap)
+            .padding(horizontal = PageTokens.textInset)
+            // The first one belongs to the heading over it; a later one stands off the rows before it.
+            .padding(top = if (first) 0.dp else PageTokens.textInset, bottom = PageTokens.rowGap)
             .semantics { heading() },
         color = OtusColors.text2,
         fontSize = PageTokens.captionSize,
