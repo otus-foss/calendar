@@ -156,6 +156,24 @@ class InvitePeopleScreenTest {
     }
 
     @Test
+    fun whatChangedElsewhereWhileThePageWasOpenIsNotTakenBack() {
+        val events = show(invited = listOf(SamplePeople.nina))
+        type("eli@studio.test,")
+
+        val there = EventDetails(meeting, people = listOf(Attendee(SamplePeople.mara)))
+        compose.runOnIdle { events.change(meeting.key, there) }
+        compose.waitForIdle()
+        tapDescribed("Send invites")
+
+        assertEquals(
+            listOf(SamplePeople.mara, Person("eli@studio.test")),
+            events.saved
+                .single()
+                .first.people,
+        )
+    }
+
+    @Test
     fun anAddressStillInTheFieldIsSentToo() {
         val events = show()
 

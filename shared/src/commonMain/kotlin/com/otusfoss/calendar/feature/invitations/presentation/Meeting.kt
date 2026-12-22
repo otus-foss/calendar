@@ -6,6 +6,7 @@ import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.people.domain.Availability
 import com.otusfoss.calendar.core.people.domain.Person
+import com.otusfoss.calendar.feature.invitations.domain.applyInviteChanges
 import com.otusfoss.calendar.feature.invitations.domain.attendance
 import com.otusfoss.calendar.feature.invitations.domain.freeTimes
 import com.otusfoss.calendar.feature.invitations.domain.ownBusyTimes
@@ -49,9 +50,12 @@ internal class Meeting(
     val next = free.takeIf { !event.time.allDay && (attendance.someoneBusy || state.moved != null) }
     val noneFree = next != null && next.firstOrNull() == null
 
+    /** The people the event gets: what the user changed, over who it has by now. */
+    private val sending: List<Person> get() = applyInviteChanges(details.invited(), state.opened, state.people)
+
     /** Whether sending would change the event. */
     val changed: Boolean
-        get() = state.people.toSet() != invited || state.moved != null || typedPeople(state.typed).people.isNotEmpty()
+        get() = sending.toSet() != invited || state.moved != null || typedPeople(state.typed).people.isNotEmpty()
 
     fun columns() = availabilityColumns(time.start.date, others, state.people, known, names)
 
@@ -65,6 +69,6 @@ internal class Meeting(
             place = event.place.orEmpty(),
             repeat = details.repeat,
             reminders = details.reminders,
-            people = state.people,
+            people = sending,
         )
 }
