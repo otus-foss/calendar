@@ -58,6 +58,8 @@ The Android host currently uses the system placeholder icon. Production launcher
 separate design task. Application backup is disabled until account-data backup requirements are
 defined.
 
+What the app keeps on the device and how it reaches the server is in [storage and sync](storage.md).
+
 ## Shared libraries
 
 The design system (`com.otusfoss.core.designsystem`) comes from core; see
