@@ -30,15 +30,16 @@ import kotlin.time.Duration
 
 /**
  * The events of [devices]: its stored objects, with the waiting changes, expanded into occurrences.
- * Changes go through its queue. Reading and writing run in [work].
+ * Changes go through its queue, and [moves] keeps where they took an occurrence. Reading and writing
+ * run in [work].
  */
 class StoredEventRepository(
     private val devices: DeviceCalendars,
     private val clock: DeviceClock = DeviceClock(),
     private val work: CoroutineContext = Dispatchers.Default,
+    private val moves: EventMoves = EventMoves(),
 ) : EventRepository {
     private val spans = PerEvent { it.span() }
-    private val moves = EventMoves()
     private val snapshots = devices.snapshots(clock.zones())
 
     override fun occurrences(days: LocalDateRange): Flow<List<Occurrence>> =

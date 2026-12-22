@@ -2,6 +2,7 @@ package com.otusfoss.calendar.app
 
 import com.otusfoss.calendar.core.calendars.data.StoredCalendarRepository
 import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
+import com.otusfoss.calendar.core.events.data.EventMoves
 import com.otusfoss.calendar.core.events.data.StoredEventRepository
 import com.otusfoss.calendar.core.events.data.StoredEventSearch
 import com.otusfoss.calendar.core.events.data.invitations.StoredInvitationRepository
@@ -108,9 +109,13 @@ class CalendarServices(
     internal val calendars: CalendarRepository by lazy { StoredCalendarRepository(deviceCalendars, work) }
     internal val settings: SettingsRepository by lazy { StoredSettingsRepository(stores.settings) }
 
+    /** Where edits took the events that open pages show. [App] saves it with the pages. */
+    internal val moves = EventMoves()
+
     /** The events; saving one with a reminder asks for the permission to show it. */
     internal val events: EventRepository by lazy {
-        AskingEventRepository(StoredEventRepository(deviceCalendars, work = computing), notifications::ask)
+        val stored = StoredEventRepository(deviceCalendars, work = computing, moves = moves)
+        AskingEventRepository(stored, notifications::ask)
     }
     internal val eventSearch: EventSearch by lazy { StoredEventSearch(deviceCalendars, work = computing) }
     internal val invitations: InvitationRepository by lazy {

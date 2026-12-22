@@ -1,11 +1,13 @@
 package com.otusfoss.calendar.app.pages
 
+import android.view.ViewGroup
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.performTextInput
 import com.otusfoss.calendar.MainActivity
 import com.otusfoss.calendar.PASSWORD
 import com.otusfoss.calendar.app.App
+import com.otusfoss.calendar.app.CalendarDeviceStores
 import com.otusfoss.calendar.app.CalendarServices
 import com.otusfoss.calendar.chevronBack
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
@@ -74,9 +77,15 @@ class EventPagesTest {
         compose.onNode(hasText(label) and hasClickAction()).performClick()
     }
 
+    /** Presses what is described as [label], or by more than that. */
+    private fun press(label: String) {
+        val described = hasContentDescription(label, substring = true) and hasClickAction()
+        compose.waitForNode(described)
+        compose.onNode(described).performClick()
+    }
+
     private fun newEventCalled(title: String) {
-        compose.waitForNode(hasContentDescription("New event"))
-        compose.onNodeWithContentDescription("New event").performClick()
+        press("New event")
         compose.waitForNode(hasSetTextAction())
         compose.onAllNodes(hasSetTextAction())[0].performTextInput(title)
     }
@@ -100,7 +109,7 @@ class EventPagesTest {
         server.refuses = true
         start()
         newEventCalled("Framing")
-        compose.onNodeWithContentDescription("Save,", substring = true).performClick()
+        press("Save,")
         compose.waitForNode(hasText("Couldn't save the event"))
         // Another new event, with the same start as the refused one.
         newEventCalled("Hanging")
@@ -137,8 +146,7 @@ class EventPagesTest {
         openEvent(services, "standup", recurrenceId = "2026-03-11T11:00:00")
         compose.waitForNode(hasText("Standup"))
 
-        compose.waitForNode(hasContentDescription("Reminder, None"))
-        compose.onNodeWithContentDescription("Reminder, None").performClick()
+        press("Reminder, None")
         compose.onNode(hasText("1 hour before") and isSelectable()).performClick()
         tap("Done")
         tap("This and future events")
@@ -147,6 +155,37 @@ class EventPagesTest {
         compose.onNodeWithContentDescription("Delete").assertIsDisplayed()
         compose.chevronBack()
         compose.waitForNode(hasContentDescription("New event"))
+    }
+
+    // The series has a date under the old key again, a week before the one that was open.
+    @Test
+    fun aSeriesMovedByAWeekKeepsItsDateWhenTheAppEndsBehindIt() {
+        server.add("standup", "Standup", repeats = true)
+        val stores = CalendarDeviceStores()
+        val process = { CalendarServices(logins, stores = stores) { JmapClient(server.engine) } }
+        var services = process()
+        val firstRun = firstRunDone()
+        // The activity starts with the app's own content, which the tester takes the place of.
+        compose.runOnUiThread { compose.activity.findViewById<ViewGroup>(android.R.id.content).removeAllViews() }
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { App(services = services, firstRun = firstRun) }
+        sync(services)
+        openEvent(services, "standup", recurrenceId = "2026-03-11T11:00:00")
+        press("Edit")
+        press("Date, Wednesday, 11 March")
+        press("Wednesday, 18 March")
+        tap("Done")
+        press("Save, ")
+        // The server takes the move without storing it, so it gets the moved series here.
+        server.add("standup", "Standup", repeats = true, start = "2026-03-11T11:00:00")
+        tap("All events")
+        compose.waitForNode(hasText("Wednesday, 18 March 2026"))
+        compose.waitFor { !services.changesWait }
+
+        services = process()
+        restoration.emulateSavedInstanceStateRestore()
+
+        compose.waitForNode(hasText("Wednesday, 18 March 2026"))
     }
 }
 

@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -16,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.app.pages.AppSidebar
 import com.otusfoss.calendar.app.pages.ReopenRefusedForm
+import com.otusfoss.calendar.core.events.data.EventMoves
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.presentation.components.EventDeletionSheets
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastHost
@@ -43,6 +45,7 @@ fun App(
     var page by rememberSaveable(stateSaver = CalendarPageSaver) {
         mutableStateOf<CalendarPage>(CalendarPage.Schedule)
     }
+    SaveMoves(services.moves)
     val scope = rememberCoroutineScope()
     val states = rememberCalendarStates(services, scope)
     val sidebar = rememberSidebarState()
@@ -84,6 +87,13 @@ fun App(
             }
         }
     }
+}
+
+/** Saves [moves] with the open pages, whose keys lead to their events only with them. */
+@Composable
+private fun SaveMoves(moves: EventMoves) {
+    val saver = listSaver<EventMoves, String>(save = { it.saved() }, restore = { moves.apply { restore(it) } })
+    rememberSaveable(saver = saver) { moves }
 }
 
 /** The theme, font, motion speed, date format, and bottom clearance every page reads. */

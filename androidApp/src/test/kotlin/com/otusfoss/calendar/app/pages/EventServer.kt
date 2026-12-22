@@ -38,11 +38,12 @@ internal class EventServer {
         id: String,
         title: String,
         repeats: Boolean = false,
+        start: String = "2026-03-04T11:00:00",
         more: String = "",
     ) {
         val rule = if (repeats) """, "recurrenceRule": {"frequency": "weekly"}""" else ""
         events[id] = """{"id": "$id", "@type": "Event", "uid": "uid-$id", "title": "$title",
-            "start": "$START", "duration": "PT1H", "calendarIds": {"work": true}$rule$more}"""
+            "start": "$start", "duration": "PT1H", "calendarIds": {"work": true}$rule$more}"""
     }
 
     /** As another device deletes it. */
@@ -132,8 +133,6 @@ internal class EventServer {
         return answer.toString().removeSurrounding("{", "}")
     }
 }
-
-private const val START = "2026-03-04T11:00:00"
 
 private const val CALENDARS = "urn:ietf:params:jmap:calendars"
 

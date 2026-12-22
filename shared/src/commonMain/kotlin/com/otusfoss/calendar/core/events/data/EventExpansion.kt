@@ -52,7 +52,8 @@ private fun CalendarEvent.around(
 private fun CalendarEvent.firstOccurrence(zone: TimeZone): EventOccurrence? =
     span()?.let { occurrences(it.first.plusDays(-ZONE_DAYS), it.first.plusDays(FIRST_WITHIN), zone).firstOrNull() }
 
-private fun JsonObject.localStart(): LocalDateTime? =
+/** The start an event, or an override of one, is written with. */
+internal fun JsonObject.localStart(): LocalDateTime? =
     (this["start"] as? JsonPrimitive)?.content?.let(LocalDateTime.Formats.ISO::parseOrNull)
 
 // The longest a series can take to show its first occurrence: a leap day each four years, and a margin.

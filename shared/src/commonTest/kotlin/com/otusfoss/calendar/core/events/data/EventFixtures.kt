@@ -42,8 +42,8 @@ internal class EventsDevice(
         private set
 
     /** One run of the app that has synced. */
-    suspend fun TestScope.synced(): StoredEventRepository {
-        val repository = started()
+    suspend fun TestScope.synced(moves: EventMoves = EventMoves()): StoredEventRepository {
+        val repository = started(moves)
         calendars.sync.refresh()
         return repository
     }
@@ -54,10 +54,10 @@ internal class EventsDevice(
         return StoredEventSearch(calendars, clock, EmptyCoroutineContext)
     }
 
-    /** One run of the app, with only what the device kept. */
-    fun TestScope.started(): StoredEventRepository {
+    /** One run of the app, with only what the device kept, and the [moves] its open pages kept. */
+    fun TestScope.started(moves: EventMoves = EventMoves()): StoredEventRepository {
         calendars = start(device)
-        return StoredEventRepository(calendars, DeviceClock(zone = { zone }), EmptyCoroutineContext)
+        return StoredEventRepository(calendars, DeviceClock(zone = { zone }), EmptyCoroutineContext, moves)
     }
 }
 
