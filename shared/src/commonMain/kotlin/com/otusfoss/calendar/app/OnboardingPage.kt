@@ -17,21 +17,23 @@ import com.otusfoss.calendar.feature.onboarding.presentation.screens.OnboardingS
 val LocalAllowNotifications: ProvidableCompositionLocal<(() -> Unit)?> = staticCompositionLocalOf { null }
 
 /**
- * Whether the first run shows. A device that has not finished it starts it once its saved
- * accounts have loaded and there are none. One that already has an account counts as finished.
+ * Whether the first run shows, or null until the device has read its saved accounts. A device
+ * without one starts the first run, and one that has an account counts as finished. Accounts that
+ * cannot be read may be there, so the pages open, and the Accounts page says what is wrong.
  */
 @Composable
 internal fun rememberOnboarding(
-    states: CalendarStates,
+    services: CalendarServices,
     firstRun: FirstRun,
-): Boolean {
-    var started by rememberSaveable { mutableStateOf(false) }
-    val accounts = states.accounts
-    LaunchedEffect(accounts.loading) {
-        if (accounts.loading || started || firstRun.isFinished) return@LaunchedEffect
-        if (accounts.accounts.isEmpty()) started = true else firstRun.finish()
+): Boolean? {
+    var needed by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(services, firstRun) {
+        if (needed != null || firstRun.isFinished) return@LaunchedEffect
+        val saved = services.savedAccounts()
+        if (saved == SavedAccounts.Some) firstRun.finish()
+        needed = saved == SavedAccounts.None
     }
-    return started && !firstRun.isFinished
+    return if (firstRun.isFinished) false else needed
 }
 
 /** The first run. [onAddAccount] runs once it has ended because the user wants another account. */

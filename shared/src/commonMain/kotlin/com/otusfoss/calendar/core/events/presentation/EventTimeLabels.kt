@@ -11,6 +11,7 @@ import com.otusfoss.core.dateformat.paddedClockTime
 import com.otusfoss.core.dateformat.shortWeekday
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
 
@@ -19,10 +20,16 @@ val Occurrence.shownTitle: String get() = title.ifBlank { "Untitled event" }
 
 /**
  * Whether the event is written with two days: a whole-day event over more than one, or a timed one
- * that ends later than the next morning. "22:00 to 02:00" already says that it ends the next day.
+ * that lasts into the next afternoon or for 24 hours. "22:00 to 02:00" already says that it ends the
+ * next morning.
  */
 val EventTime.spansDays: Boolean
-    get() = if (allDay) lastDay > start.date else end > start.date.plus(1, DateTimeUnit.DAY).atTime(start.time)
+    get() = lastDay > start.date && (allDay || end >= nextDay.atTime(minOf(start.time, NOON)))
+
+private val EventTime.nextDay: LocalDate get() = start.date.plus(1, DateTimeUnit.DAY)
+
+private const val NOON_HOUR = 12
+private val NOON = LocalTime(NOON_HOUR, minute = 0)
 
 /** The times on the 24-hour clock, such as "11:00 to 12:00", or "All day". */
 fun formatTimes(time: EventTime): String =

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -87,13 +88,29 @@ class NavigationTest {
 
     @Test
     fun aReminderOpensItsEventOverTheSchedule() {
-        val key = OccurrenceKey(EventKey(AccountKey("alex@studio.test", "studio"), "review"))
-        compose.runOnUiThread {
-            (compose.activity.application as OtusCalendarApplication).services.requests.openEvent(key)
-        }
+        openReminder()
         compose.onNodeWithText("Event").assertIsDisplayed()
         compose.chevronBack()
         compose.onNodeWithText("Schedule").assertIsDisplayed()
+    }
+
+    @Test
+    fun backFromTheEventOfAReminderReturnsToThePageItCameOver() {
+        compose.openFromSidebar("Settings")
+        open("Accounts", expect = "Connected accounts")
+        openReminder()
+        compose.chevronBack()
+        compose.onNodeWithText("Connected accounts").assertIsDisplayed()
+    }
+
+    @Test
+    fun aReminderClosesTheSidebar() {
+        compose.waitForNode(hasContentDescription("Open navigation"))
+        compose.onNodeWithContentDescription("Open navigation").performClick()
+        compose.waitForNode(hasText("Settings") and isSelectable())
+        openReminder()
+        compose.waitUntil { compose.onAllNodes(hasText("Settings")).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Event").assertIsDisplayed()
     }
 
     @Test
@@ -104,6 +121,15 @@ class NavigationTest {
         compose.waitForNode(hasText("Connected accounts"))
         compose.pressBack()
         compose.onNodeWithText("Appearance").assertIsDisplayed()
+    }
+
+    /** Opens an event as its tapped reminder does. */
+    private fun openReminder() {
+        val key = OccurrenceKey(EventKey(AccountKey("alex@studio.test", "studio"), "review"))
+        compose.runOnUiThread {
+            (compose.activity.application as OtusCalendarApplication).services.requests.openEvent(key)
+        }
+        compose.waitForNode(hasText("Event"))
     }
 
     /** Opens the page of [row], which shows [expect]. */

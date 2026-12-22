@@ -95,6 +95,13 @@ internal sealed interface CalendarPage {
     }
 }
 
+/**
+ * The page of the event [key], opened from outside the app while this page shows. It lies over this
+ * page, so back returns to it and a form keeps what was typed. Another event's page gives way to it.
+ */
+internal fun CalendarPage.withEvent(key: OccurrenceKey): CalendarPage =
+    CalendarPage.Event(key, parent = if (this is CalendarPage.Event) parent else this)
+
 /** What the event form opens with. */
 internal sealed interface EventFormTarget {
     /** A new event, starting at [start] when the user held an empty time. */

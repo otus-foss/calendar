@@ -189,6 +189,19 @@ class ChangeToastsTest {
     }
 
     @Test
+    fun offScreenAChangeWhoseToastIsOnItsWayOutGoesToo() {
+        delete(first)
+        // The toast's time is up, but no further frame runs its close.
+        compose.mainClock.advanceTimeUntil(TOAST_GONE) { changes.toasts.messages.isEmpty() }
+        assertSettled(first, sent = 0, undone = 0)
+        changes.deleted { second }
+        away(WINDOW)
+
+        assertSettled(first, sent = 1, undone = 0)
+        assertSettled(second, sent = 1, undone = 0)
+    }
+
+    @Test
     fun aShortTimeAwayKeepsUndo() {
         delete(first)
         away(WINDOW / 2)

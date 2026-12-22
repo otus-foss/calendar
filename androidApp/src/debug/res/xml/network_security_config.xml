@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!-- Debug builds only: the test server's certificate is installed on the device by hand. -->
 <network-security-config>
-  <base-config cleartextTrafficPermitted="false">
+  <base-config cleartextTrafficPermitted="false" />
+  <debug-overrides>
     <trust-anchors>
-      <certificates src="system" />
       <certificates src="user" />
     </trust-anchors>
-  </base-config>
+  </debug-overrides>
 </network-security-config>

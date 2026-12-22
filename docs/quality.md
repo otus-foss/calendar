@@ -20,7 +20,7 @@ During development, batch edits and run the linters plus the test classes affect
 
 ```sh
 ./gradlew spotlessCheck detekt ruffCheck ruffFormatCheck
-./gradlew :androidApp:testDebugUnitTest --tests 'com.otusfoss.calendar.feature.welcome.WelcomeScreenTest'
+./gradlew :androidApp:testDebugUnitTest --tests 'com.otusfoss.calendar.OnboardingTest'
 ```
 
 | Command | Scope |

@@ -12,7 +12,11 @@ import com.otusfoss.calendar.app.App
 import com.otusfoss.calendar.app.FirstRun
 import com.otusfoss.calendar.app.LocalAllowNotifications
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
+import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStore
+import com.otusfoss.core.jmap.login.LoginStoreException
+import io.ktor.client.engine.mock.MockEngine
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -115,6 +119,30 @@ class OnboardingTest {
         assertTrue(firstRun.isFinished)
     }
 
+    @Test
+    fun aSlowServerDoesNotHoldUpAnAccountThatIsSaved() {
+        val firstRun = firstRunAhead()
+        val services = calendarServices(twoLogins(), MockEngine { awaitCancellation() })
+        compose.show { App(services = services, firstRun = firstRun) }
+        compose.waitForNode(hasText("Schedule"))
+        assertTrue(firstRun.isFinished)
+        compose.openFromSidebar("Settings")
+        compose.onNodeWithText("Accounts").assertIsDisplayed()
+        compose.onNodeWithText("Connect a JMAP server").assertDoesNotExist()
+    }
+
+    @Test
+    fun accountsThatCannotBeReadOpenThePagesAndAreAskedForAgainNextTime() {
+        val firstRun = firstRunAhead()
+        start(firstRun, UnreadableLogins)
+        compose.waitForNode(hasText("Schedule"))
+        compose.onNodeWithText("Otus Calendar").assertDoesNotExist()
+        assertFalse(firstRun.isFinished)
+        compose.openFromSidebar("Settings")
+        compose.onNodeWithText("Accounts").performClick()
+        compose.waitForText("Couldn't load saved accounts")
+    }
+
     /** Starts the app, asking through [allow] for the permission to remind. */
     private fun start(
         firstRun: FirstRun,
@@ -127,6 +155,10 @@ class OnboardingTest {
                 App(services = services, firstRun = firstRun)
             }
         }
+    }
+
+    private object UnreadableLogins : LoginStore by InMemoryLoginStore() {
+        override fun logins(): List<JmapLogin> = throw LoginStoreException("locked")
     }
 
     private fun signIn() {

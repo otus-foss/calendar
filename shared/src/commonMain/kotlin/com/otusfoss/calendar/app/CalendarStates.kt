@@ -20,14 +20,17 @@ internal class CalendarStates(
     private val chosen: () -> AccountKey?,
     private val choose: (AccountKey?) -> Unit,
 ) {
-    /** The account whose calendars the pages show, or null for every account. */
-    var chosenAccount: AccountKey?
-        get() = chosen()
-        set(value) = choose(value)
-
     val toasts: ToastState get() = services.toasts
 
     val accounts = AccountsState(services.accounts, scope)
+
+    /**
+     * The account whose calendars the pages show, or null for every account. Once the accounts have
+     * loaded, the choice of a removed one falls back to every account.
+     */
+    var chosenAccount: AccountKey?
+        get() = chosen()?.takeIf { key -> accounts.loading || accounts.accounts.any { it.id == key.loginId } }
+        set(value) = choose(value)
 
     val ownAvatars = OwnAvatarsState(services.ownAvatars(), photos = null, scope)
 }

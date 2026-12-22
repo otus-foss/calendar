@@ -39,11 +39,20 @@ class EventTimeLabelsTest {
     }
 
     @Test
-    fun aTimedEventTakesTwoDaysOnlyWhenItEndsAfterTheNextMorning() {
-        assertFalse(timed("2026-10-14T22:00", "2026-10-15T02:00").spansDays)
+    fun aTimedEventThatEndsByTheNextMorningTakesOneDay() {
         assertFalse(timed("2026-10-14T22:00", "2026-10-15T00:00").spansDays)
-        assertFalse(timed("2026-10-14T09:00", "2026-10-15T09:00").spansDays)
-        assertTrue(timed("2026-10-14T09:00", "2026-10-15T09:01").spansDays)
+        assertFalse(timed("2026-10-14T22:00", "2026-10-15T02:00").spansDays)
+        assertFalse(timed("2026-10-14T18:00", "2026-10-15T11:59").spansDays)
+        assertFalse(timed("2026-10-14T09:00", "2026-10-15T08:59").spansDays)
+        assertFalse(timed("2026-10-14T00:00", "2026-10-15T00:00").spansDays)
+    }
+
+    @Test
+    fun aTimedEventIntoTheNextAfternoonOrOfAFullDayTakesTwo() {
+        assertTrue(timed("2026-10-14T18:00", "2026-10-15T17:00").spansDays)
+        assertTrue(timed("2026-10-14T18:00", "2026-10-15T12:00").spansDays)
+        assertTrue(timed("2026-10-14T09:00", "2026-10-15T09:00").spansDays)
+        assertTrue(timed("2026-10-14T22:00", "2026-10-16T02:00").spansDays)
     }
 
     @Test

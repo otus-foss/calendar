@@ -52,6 +52,22 @@ class CalendarNavigationTest {
         assertEquals(2, CalendarPage.InvitePeople(occurrenceKey).depth)
     }
 
+    @Test
+    fun anEventOpenedFromOutsideLiesOverTheOpenPage() {
+        val form = CalendarPage.EventForm(EventFormTarget.New())
+
+        assertEquals(CalendarPage.Event(recurringKey, CalendarPage.Theme), CalendarPage.Theme.withEvent(recurringKey))
+        assertEquals(CalendarPage.Event(recurringKey, form), form.withEvent(recurringKey))
+    }
+
+    @Test
+    fun anEventOpenedFromOutsideReplacesTheOpenEvent() {
+        val open = CalendarPage.Event(occurrenceKey, CalendarPage.Invitations)
+
+        assertEquals(CalendarPage.Event(recurringKey, CalendarPage.Invitations), open.withEvent(recurringKey))
+        assertEquals(open, open.withEvent(occurrenceKey))
+    }
+
     private val parents: Map<CalendarPage, CalendarPage> =
         mapOf(
             CalendarPage.Invitations to CalendarPage.Schedule,

@@ -32,7 +32,10 @@ class ChangeToasts(
     shown: StateFlow<Boolean>,
 ) {
     /** The held changes each toast counts, by the toast's group. */
-    private val batches = mutableMapOf<HeldKind, List<Held>>()
+    private val counted = mutableMapOf<HeldKind, List<Held>>()
+
+    /** Every held change that was neither sent nor taken back, also one whose toast is on its way out. */
+    private val waiting = mutableSetOf<Held>()
 
     /** How many changes were held so far, so one that arrives off screen gets an Undo window of its own. */
     private val heldCount = MutableStateFlow(0)
@@ -71,40 +74,34 @@ class ChangeToasts(
         kind: HeldKind,
         hold: suspend () -> HeldChange,
     ) {
-        work.launch { show(kind, Held(hold())) }
+        work.launch { show(Held(kind, hold())) }
     }
 
-    private fun show(
-        kind: HeldKind,
-        change: Held,
-    ) {
+    private fun show(change: Held) {
+        val kind = change.kind
         // A toast that replaces another of its group never runs the old one's close, so it takes over its changes.
-        val batch = batches[kind].takeIf { toasts.isShowing(kind) }.orEmpty() + change
-        batches[kind] = batch
+        val batch = counted[kind].takeIf { toasts.isShowing(kind) }.orEmpty() + change
+        counted[kind] = batch
+        waiting += change
         val undo = UiAction("Undo") { batch.forEach { held -> held.settle { it.undo() } } }
         toasts.show(
             ToastMessage(
                 kind.text(batch.size),
                 undo,
                 group = kind,
-                onClose = { send(kind, batch) },
+                onClose = { batch.forEach(::send) },
                 durationMillis = UNDO_WINDOW.inWholeMilliseconds,
             ),
         )
         heldCount.update { it + 1 }
     }
 
-    private fun send(
-        kind: HeldKind,
-        batch: List<Held>,
-    ) = batch.forEach { held -> held.settle { report(it.send(), kind.refusal) } }
+    private fun send(change: Held) = change.settle { report(it.send(), change.kind.refusal) }
 
     private fun sendAll() {
-        batches.forEach { (kind, batch) ->
-            toasts.dismiss(kind)
-            send(kind, batch)
-        }
-        batches.clear()
+        counted.keys.forEach(toasts::dismiss)
+        counted.clear()
+        waiting.toList().forEach(::send)
     }
 
     private fun report(
@@ -116,14 +113,11 @@ class ChangeToasts(
 
     /** A change that is settled once, by Undo or by leaving the device, whichever comes first. */
     private inner class Held(
+        val kind: HeldKind,
         private val change: HeldChange,
     ) {
-        private var settled = false
-
         fun settle(step: suspend (HeldChange) -> Unit) {
-            if (settled) return
-            settled = true
-            work.launch { step(change) }
+            if (waiting.remove(this)) work.launch { step(change) }
         }
     }
 }

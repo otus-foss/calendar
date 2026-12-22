@@ -3,7 +3,7 @@ package com.otusfoss.calendar.app.pages
 import androidx.compose.runtime.Composable
 import com.otusfoss.calendar.app.CalendarPage
 import com.otusfoss.calendar.app.PageContext
-import com.otusfoss.core.accounts.domain.ConnectedAccount
+import com.otusfoss.core.accounts.presentation.AccountsState
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_account_circle
 import com.otusfoss.core.designsystem.resources.symbol_calendar_month
@@ -19,7 +19,7 @@ internal fun SettingsPage(context: PageContext) {
         SettingPageRow(
             "Accounts",
             { navigation.go(CalendarPage.Accounts) },
-            description = accountsSummary(context.states.accounts.accounts),
+            description = accountsSummary(context.states.accounts),
             icon = Res.drawable.symbol_account_circle,
         )
         SettingPageRow(
@@ -36,8 +36,13 @@ internal fun SettingsPage(context: PageContext) {
     }
 }
 
-/** The first account's address, and how many accounts there are besides it. */
-private fun accountsSummary(accounts: List<ConnectedAccount>): String {
-    val first = accounts.firstOrNull() ?: return "Connect a JMAP server"
-    return if (accounts.size == 1) first.username else "${first.username} and ${accounts.size - 1} more"
+/** The first account's address and how many there are besides it, or a blank line until the accounts have loaded. */
+private fun accountsSummary(state: AccountsState): String {
+    val addresses = state.accounts.map { it.username }
+    return when {
+        state.loading -> ""
+        addresses.isEmpty() -> "Connect a JMAP server"
+        addresses.size == 1 -> addresses.single()
+        else -> "${addresses.first()} and ${addresses.size - 1} more"
+    }
 }

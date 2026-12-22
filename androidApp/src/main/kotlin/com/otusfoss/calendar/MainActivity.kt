@@ -18,15 +18,14 @@ import com.otusfoss.calendar.app.App
 import com.otusfoss.calendar.app.CalendarServices
 import com.otusfoss.calendar.app.FirstRun
 import com.otusfoss.calendar.app.LocalAllowNotifications
+import com.otusfoss.calendar.app.SavedAccounts
 import com.otusfoss.calendar.app.SharedSettings
 import com.otusfoss.core.designsystem.theme.colors.systemTheme
 import com.otusfoss.core.settings.presentation.AnimationSettingsState
 import com.otusfoss.core.settings.presentation.DateFormatSettingsState
 import com.otusfoss.core.settings.presentation.FontSettingsState
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -89,7 +88,7 @@ class MainActivity : ComponentActivity() {
     private fun askForNotifications(services: CalendarServices) {
         val ask = notificationRequest() ?: return
         lifecycleScope.launch {
-            if (withContext(Dispatchers.IO) { services.hasAccounts() }) ask()
+            if (services.savedAccounts() == SavedAccounts.Some) ask()
         }
     }
 }

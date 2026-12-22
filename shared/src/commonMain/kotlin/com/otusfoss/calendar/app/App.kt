@@ -18,6 +18,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.calendar.app.pages.AppSidebar
+import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastHost
 import com.otusfoss.core.designsystem.shared.pages.components.BottomClearance
 import com.otusfoss.core.designsystem.shared.pages.components.LocalBottomClearance
@@ -55,15 +56,17 @@ fun App(
             )
         }
     val context = remember(states, settings, navigation) { PageContext(states, settings, navigation) }
-    OpenRequests(services.requests, navigation)
-    val onboarding = rememberOnboarding(states, firstRun)
+    OpenRequests(services.requests) { key ->
+        navigation.go(page.withEvent(key))
+        sidebar.close()
+    }
+    val onboarding = rememberOnboarding(services, firstRun)
     AppTheme(settings) {
         Box(Modifier.fillMaxSize()) {
-            if (onboarding) {
+            if (onboarding == true) {
                 // Another account is added where accounts live, not by running the setup again.
                 OnboardingPage(states, settings, firstRun) { page = CalendarPage.Accounts }
-            } else if (firstRun.isFinished) {
-                // Until the saved accounts say whether the first run shows, nothing does.
+            } else if (onboarding == false) {
                 BackToSchedule(page, navigation)
                 SidebarSwipeArea(sidebar, enabled = page is CalendarPage.Destination) {
                     SlidingPages(page, depth = CalendarPage::depth) { shown ->
@@ -96,15 +99,15 @@ private fun AppTheme(
     }
 }
 
-/** Shows what the platform asked for, such as the event of a tapped reminder. */
+/** Opens with [openEvent] what the platform asked for, such as the event of a tapped reminder. */
 @Composable
 private fun OpenRequests(
     requests: CalendarRequests,
-    navigation: CalendarNavigation,
+    openEvent: suspend (OccurrenceKey) -> Unit,
 ) {
     LaunchedEffect(requests.event) {
         val key = requests.event ?: return@LaunchedEffect
-        navigation.go(CalendarPage.Event(key))
+        openEvent(key)
         requests.opened()
     }
 }

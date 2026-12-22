@@ -52,7 +52,10 @@ internal fun ColumnScope.ReadyStep(
         secondary = UiAction("Add another account", onClick = onAddAccount),
     ) {
         choices.forEach { choice ->
-            SettingRow(choice.title, { onOpen(choice.step) }) { ValueButton(choice.value) }
+            SettingRow(choice.title, { onOpen(choice.step) }) {
+                // The account's name is missing until the accounts have loaded.
+                if (choice.value.isNotEmpty()) ValueButton(choice.value)
+            }
         }
     }
 }

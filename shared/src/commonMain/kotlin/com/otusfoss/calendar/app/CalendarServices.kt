@@ -25,10 +25,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
 /** What Calendar signs in to: a server must offer calendars over JMAP. */
 internal val CalendarAccountService = AccountService("calendars", JmapCapability.CALENDARS, "Calendar")
+
+/** Whether the device has a saved account. A store that is [Unreadable] may well hold one. */
+enum class SavedAccounts { None, Some, Unreadable }
 
 /**
  * Calendar's process-wide wiring: one client and account repository, the avatars, and the scope
@@ -77,12 +81,14 @@ class CalendarServices(
     /** What the platform asks the app to open. */
     val requests = CalendarRequests()
 
-    /** Whether any account is saved. A store that cannot be read counts as empty. Call it off the main thread. */
-    fun hasAccounts(): Boolean =
-        try {
-            logins.logins().isNotEmpty()
-        } catch (_: LoginStoreException) {
-            false
+    /** Whether the device has an account, which it says without asking a server. */
+    suspend fun savedAccounts(): SavedAccounts =
+        withContext(io) {
+            try {
+                if (logins.logins().isEmpty()) SavedAccounts.None else SavedAccounts.Some
+            } catch (_: LoginStoreException) {
+                SavedAccounts.Unreadable
+            }
         }
 
     /**
