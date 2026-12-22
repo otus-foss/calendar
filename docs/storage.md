@@ -43,6 +43,7 @@ so every object is kept by account too.
 | --- | --- | --- |
 | `changes` | The waiting changes, by login | at once (`commit`) |
 | `event_names` | The device id of each event made here, by login, account, and server id | at once (`commit`) |
+| `refusals` | What kind of change was refused, while the user has not been told | at once (`commit`) |
 
 An event made on this device gets a `device:` id. The server later gives it another, and the name
 store keeps the first one as its key, also after the cache is lost. A JMAP id holds no colon, so
@@ -125,6 +126,11 @@ Changes of one object go out in the order they were made, one sender per login a
 one step, so nothing flickers.
 
 A new calendar shows at once but takes no events until the server has it.
+
+`save` and `HeldChange.send` return what became of the change, and their caller tells the user.
+A change refused with nobody waiting for it, such as during a sync, is in
+`DeviceCalendars.refusals`. `ChangeToasts` collects it while the app is on screen. The kind is read
+from what the change does, so a refusal is counted once with what depended on it.
 
 ### Holds
 

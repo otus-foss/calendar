@@ -3,6 +3,7 @@ package com.otusfoss.calendar.core.sync.data
 import com.otusfoss.calendar.core.cache.CacheStorageException
 import com.otusfoss.calendar.core.cache.CalendarCache
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
+import com.otusfoss.calendar.core.sync.domain.RefusedChange
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.LoginLifecycle
 import com.otusfoss.core.jmap.login.LoginLifecycleException
@@ -10,6 +11,7 @@ import com.otusfoss.core.storage.StringMapStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlin.coroutines.CoroutineContext
 
@@ -37,6 +39,12 @@ class DeviceCalendars(
 
     val events = StoredEvents(copy, queue)
     val sync: CalendarSync = JmapCalendarSync(connections, cache, copy, guard, orders, sender)
+
+    /**
+     * What a server refused with no caller waiting for the result, such as during a sync. Each is
+     * given once, also after the app closed in between.
+     */
+    val refusals: Flow<List<RefusedChange>> get() = copy.unheard
 
     init {
         scope.launch { copy.read() }

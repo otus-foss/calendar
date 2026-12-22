@@ -2,6 +2,9 @@ package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.sync.domain.HeldChange
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /**
  * Saves changes to the queue, which shows them at once, and sends them. A change is saved before it
@@ -24,15 +27,26 @@ internal class ChangeQueue(
         var added = emptyList<WaitingChange>()
         copy.update { state ->
             added = make(state)
-            state.adding(added)
+            // Whoever gets these back hears what becomes of them.
+            state.copy(awaited = state.awaited + added.map { it.id }).adding(added)
         }
         return added
     }
 
     private suspend fun send(changes: List<WaitingChange>): ChangeResult {
-        sender.send(changes.mapTo(HashSet()) { it.loginId })
-        return copy.read().resultOf(changes.map { it.id })
+        val ids = changes.mapTo(HashSet()) { it.id }
+        return try {
+            sender.send(changes.mapTo(HashSet()) { it.loginId })
+            release(ids).resultOf(ids)
+        } catch (left: CancellationException) {
+            // Nobody waits any more, so a later refusal is news again.
+            withContext(NonCancellable) { release(ids) }
+            throw left
+        }
     }
+
+    /** From here on a refusal of [ids] is told by [DeviceCopy.unheard]. */
+    private suspend fun release(ids: Set<String>): CopyState = copy.update { it.copy(awaited = it.awaited - ids) }
 
     private inner class Held(
         private val changes: List<WaitingChange>,
@@ -43,7 +57,7 @@ internal class ChangeQueue(
         override suspend fun undo() {
             copy.update { state ->
                 val held = state.waiting.filter { it.id in ids && it.held }.mapTo(HashSet()) { it.id }
-                state.without(state.withDependents(held))
+                state.without(state.withDependents(held)).copy(awaited = state.awaited - ids)
             }
         }
 

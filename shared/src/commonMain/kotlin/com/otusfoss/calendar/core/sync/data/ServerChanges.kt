@@ -2,6 +2,7 @@ package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
+import com.otusfoss.calendar.core.sync.domain.RefusedChange
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -76,9 +77,12 @@ internal fun CopyState.replacingEvents(
  */
 internal fun CopyState.withoutLogin(loginId: String): CopyState {
     val mine = waiting.filter { it.loginId == loginId }.mapTo(HashSet()) { it.id }
-    return refusing(mine)
+    val gone = withDependents(mine)
+    // The user knows what went with the login, but not what another login lost with it.
+    val news = (gone - mine - awaited).associateWith { RefusedChange.SaveEvent }
+    return without(gone)
         .withAccounts(loginId, emptyList())
-        .copy(logins = logins - loginId)
+        .copy(logins = logins - loginId, refused = refused + gone, unheard = unheard + news)
 }
 
 /** Takes each new event in [put] that a waiting create made for that create. */

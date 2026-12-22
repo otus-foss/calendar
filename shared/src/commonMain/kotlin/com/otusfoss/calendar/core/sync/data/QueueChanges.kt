@@ -26,10 +26,18 @@ internal fun CopyState.adding(changes: List<WaitingChange>): CopyState {
 /** Without the changes [ids], which the server has or the user took back. */
 internal fun CopyState.without(ids: Set<String>): CopyState = copy(waiting = waiting.filterNot { it.id in ids })
 
-/** Takes back the changes [ids] and those that depend on them, as refused. */
+/**
+ * Takes back the changes [ids] and those that depend on them, as refused. With no caller waiting
+ * for any of them, [ids] are kept to be told; what depended on them needs no word of its own.
+ */
 internal fun CopyState.refusing(ids: Set<String>): CopyState {
     val gone = withDependents(ids)
-    return without(gone).copy(refused = refused + gone)
+    val told = gone.any { it in awaited }
+    val news = if (told) emptyList() else waiting.filter { it.id in ids }
+    return without(gone).copy(
+        refused = refused + gone,
+        unheard = unheard + news.associate { it.id to it.refusedAs() },
+    )
 }
 
 /** The uid of the event this creates; null when it is not a create. */

@@ -123,7 +123,7 @@ class CalendarServices(
     val visibility = CalendarVisibility()
 
     /** Says what became of the user's changes, with Undo for those that wait for it. */
-    internal val changes by lazy { ChangeToasts(toasts, work, visibility.shown) }
+    internal val changes by lazy { ChangeToasts(toasts, work, visibility.shown, deviceCalendars.refusals) }
 
     /** What the platform asks the app to open. */
     val requests = CalendarRequests()

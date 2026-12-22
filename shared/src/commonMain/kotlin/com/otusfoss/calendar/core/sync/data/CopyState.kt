@@ -4,6 +4,7 @@ import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
+import com.otusfoss.calendar.core.sync.domain.RefusedChange
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
 import com.otusfoss.calendar.core.sync.domain.SyncStatus
 import com.otusfoss.core.jmap.calendars.CalendarEvent
@@ -45,6 +46,10 @@ internal data class CopyState(
     val waiting: List<WaitingChange> = emptyList(),
     /** Changes of this process the server turned down, or that went with one it did. */
     val refused: Set<String> = emptySet(),
+    /** Changes a caller waits for, which tells the user itself when they are refused. */
+    val awaited: Set<String> = emptySet(),
+    /** Refusals nobody was told, by the change's id. They are saved, so none is lost. */
+    val unheard: Map<String, RefusedChange> = emptyMap(),
     val running: Boolean = false,
     val problem: SyncProblem? = null,
 ) {
