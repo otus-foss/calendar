@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.testing
 
+import com.otusfoss.calendar.core.sync.data.fittedTo
 import com.otusfoss.calendar.core.sync.data.patched
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -41,7 +42,7 @@ internal class FakeSet(
         }
         updates.forEach { (id, patch) ->
             val event = account.events[id]
-            val error = refuse(id) ?: "notFound".takeIf { event == null }
+            val error = refuse(id) ?: updateError(event, patch.jsonObject)
             if (error != null) notUpdated[id] = setError(error)
             if (error == null && event != null) {
                 account.putEvent(event.patched(patch.jsonObject), id)
@@ -105,6 +106,17 @@ internal class FakeSet(
             else -> null
         }
     }
+
+    /** What Stalwart refuses: an event it does not have, and a path whose parent is missing. */
+    private fun updateError(
+        event: JsonObject?,
+        patch: JsonObject,
+    ): String? =
+        when {
+            event == null -> "notFound"
+            patch.fittedTo(event) != patch -> "invalidPatch"
+            else -> null
+        }
 
     private fun setError(type: String) = JsonObject(mapOf("type" to JsonPrimitive(type)))
 

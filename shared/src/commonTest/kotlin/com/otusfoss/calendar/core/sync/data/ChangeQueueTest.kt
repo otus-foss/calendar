@@ -104,7 +104,7 @@ class ChangeQueueTest {
             lateinit var key: EventKey
             calendars.events.save { key = create(ALEX_HOME, event("Lunch")) }
             calendars.events.save { patch(key, titled("Dinner")) }
-            calendars.events.save { patch(key, patch("locations/1" to null, "title" to "Supper")) }
+            calendars.events.save { patch(key, patch("description" to null, "title" to "Supper")) }
 
             assertEquals("Supper", calendars.title(key))
             device.alex.offline = false
@@ -228,6 +228,26 @@ class ChangeQueueTest {
             val stored = server.events.getValue(lunch)
             assertEquals(JsonObject(mapOf("b" to yes, "c" to yes)), stored["keywords"])
             assertNull(stored["participants"], "nobody is there to rename")
+        }
+
+    @Test
+    fun aLaterChangeOfADateOutlivesTheFirstOneTakenBack() =
+        runTest {
+            val lunch = server.putEvent(event("Lunch"))
+            val calendars = synced()
+            val date = "2026-03-09T10:00:00"
+
+            fun change(vararg values: Pair<String, String?>) = JsonObject(mapOf(date to patch(*values)))
+
+            val held =
+                calendars.events.hold {
+                    val first = mapOf("recurrenceOverrides" to change("start" to "2026-03-09T12:00:00"))
+                    patch(alexEvent(lunch), JsonObject(first))
+                }
+            calendars.events.save { patch(alexEvent(lunch), patch("recurrenceOverrides/$date/title" to "Brunch")) }
+            held.undo()
+
+            assertEquals(change("title" to "Brunch"), server.events.getValue(lunch)["recurrenceOverrides"])
         }
 
     @Test

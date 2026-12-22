@@ -8,6 +8,9 @@ import kotlinx.serialization.json.JsonObject
 /** The path length of an entry of a map: the map's name and the entry's. */
 private const val MAP_ENTRY = 2
 
+/** The path length of what one date of a series changes: its map's name, the date, and the property. */
+private const val DATE_CHANGE = 3
+
 /**
  * This object with the PatchObject [patch] applied (RFC 8620, section 5.3): each key is a path,
  * with `~1` for `/` and `~0` for `~`, and a null value removes what it names. A path whose parent
@@ -17,21 +20,30 @@ internal fun JsonObject.patched(patch: JsonObject): JsonObject =
     patch.entries.fold(this) { result, (path, value) -> result.patchedAt(patchTokens(path), value) }
 
 /**
- * This patch as it applies to [target]. A path into a map that [target] does not have sets the whole
- * map, since a server refuses such a path. One further down goes, as the entry it would change is not
- * there, and so does a removal.
+ * This patch as it applies to [target]. Paths into a map that [target] does not have set the whole
+ * map, since a server refuses such a path: a property, or what one date of a series changes. A path
+ * into another entry that is missing goes, as there is nothing to change, and so does a removal.
  */
-internal fun JsonObject.fittedTo(target: JsonObject): JsonObject {
-    val (fits, misses) = entries.partition { target.holdsParentOf(patchTokens(it.key)) }
-    if (misses.isEmpty()) return this
+internal fun JsonObject.fittedTo(target: JsonObject): JsonObject =
+    settingMissingMaps(target, DATE_CHANGE).settingMissingMaps(target, MAP_ENTRY)
+
+/** [fittedTo] for the paths from [length] on. Those of just that length can set the map they name. */
+private fun JsonObject.settingMissingMaps(
+    target: JsonObject,
+    length: Int,
+): JsonObject {
+    val misses = filterKeys { key -> patchTokens(key).let { it.size >= length && !target.holdsParentOf(it) } }
     val maps =
         misses
-            .map { patchTokens(it.key) to it.value }
-            .filter { (path, value) -> path.size == MAP_ENTRY && value !is JsonNull }
-            .groupBy({ (path, _) -> path.first() }, { (path, value) -> path.last() to value })
+            .filter { (key, value) -> value !is JsonNull && patchTokens(key).canSetItsMap(length) }
+            .entries
+            .groupBy({ it.key.substringBeforeLast('/') }, { patchTokens(it.key).last() to it.value })
             .mapValues { (_, added) -> JsonObject(added.toMap()) }
-    return JsonObject(fits.associate { it.key to it.value } + maps)
+    return JsonObject(this - misses.keys + maps)
 }
+
+private fun List<String>.canSetItsMap(length: Int): Boolean =
+    size == length && (length == MAP_ENTRY || first() == "recurrenceOverrides")
 
 private fun JsonObject.holdsParentOf(path: List<String>): Boolean =
     path.dropLast(1).fold(this as JsonObject?) { parent, name -> parent?.get(name) as? JsonObject } != null
