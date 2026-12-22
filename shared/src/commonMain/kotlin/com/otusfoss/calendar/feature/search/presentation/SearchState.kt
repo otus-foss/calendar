@@ -4,6 +4,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.calendars
@@ -17,7 +18,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -59,30 +62,27 @@ class SearchState(
     var accounts by mutableStateOf(calendars.value.orEmpty())
         private set
 
-    private var found by mutableStateOf<List<Occurrence>?>(null)
+    private var found by mutableStateOf<Found?>(null)
 
     /** Set from the moment the user opens the search until its field has the keyboard. */
     var wantsKeyboard by mutableStateOf(false)
         private set
 
     /** The accounts and calendars the search looks in, which are the ones whose events show. */
-    val offered: List<CalendarAccount> by derivedStateOf {
-        val chosen = account()
-        accounts
-            .filter { chosen == null || it.key == chosen }
-            .map { it.copy(calendars = it.calendars.filter { calendar -> calendar.shown }) }
-            .filter { it.calendars.isNotEmpty() }
-    }
+    val offered: List<CalendarAccount> by derivedStateOf { offeredOf(accounts, account()) }
 
     /** The events found; null until what is asked has its first answer. */
     val results: List<Occurrence>? by derivedStateOf {
         val shown = offered.calendars.mapTo(mutableSetOf()) { it.key }
         // Until the calendars are read, nothing says which are hidden.
-        found?.filter { accounts.isEmpty() || it.calendar in shown }
+        found?.events?.filter { accounts.isEmpty() || it.calendar in shown }
     }
 
+    /** What [results] answer, which lags [query] while a new answer loads; null without one. */
+    val answered: EventQuery? get() = found?.asked
+
     /** The [results] under the days they fall on. */
-    val days: List<SearchDay>? by derivedStateOf { results?.let { searchDays(it, query.days) } }
+    val days: List<SearchDay>? by derivedStateOf { results?.let { searchDays(it, answered?.days) } }
 
     /** Whether the panel holds the search's room rather than leaving the results to the page. */
     val roomOpen: Boolean get() = open && !showingResults
@@ -98,10 +98,16 @@ class SearchState(
                     // Only typing waits: a picked filter, a cleared field, and a restored search look at once.
                     if (wanted.text != looked && wanted.text.isNotBlank()) delay(TYPING_PAUSE)
                     looked = wanted.text
-                    if (wanted.blank) emit(null) else emitAll(search.find(wanted))
+                    if (wanted.blank) emit(null) else emitAll(search.find(wanted).map { Found(it, wanted) })
                 }.collect { found = it }
         }
-        scope.launch { calendars.collect { accounts = it.orEmpty() } }
+        scope.launch {
+            calendars.combine(snapshotFlow { account() }, ::Pair).collect { (read, chosen) ->
+                accounts = read.orEmpty()
+                // Unread calendars say nothing about what can still be picked.
+                if (read != null) keepPicks(offeredOf(read, chosen))
+            }
+        }
         scope.launch { search.people.collect { everyone = it } }
     }
 
@@ -151,6 +157,12 @@ class SearchState(
         if (query.text.isEmpty()) close() else type("")
     }
 
+    /** Drops picks of calendars that are not [offered] any more, which would filter without showing it. */
+    private fun keepPicks(offered: List<CalendarAccount>) {
+        val kept = query.calendars intersect offered.calendars.map { it.key }.toSet()
+        if (kept != query.calendars) ask(query.copy(calendars = kept))
+    }
+
     private fun ask(next: EventQuery) {
         query = next
         asked.value = next
@@ -160,3 +172,19 @@ class SearchState(
         }
     }
 }
+
+/** What a search found, with what was [asked] for it, so old results never stand under new days. */
+private class Found(
+    val events: List<Occurrence>,
+    val asked: EventQuery,
+)
+
+/** The shown calendars of the [chosen] account, or of every account for null. */
+private fun offeredOf(
+    accounts: List<CalendarAccount>,
+    chosen: AccountKey?,
+): List<CalendarAccount> =
+    accounts
+        .filter { chosen == null || it.key == chosen }
+        .map { it.copy(calendars = it.calendars.filter { calendar -> calendar.shown }) }
+        .filter { it.calendars.isNotEmpty() }
