@@ -68,10 +68,7 @@ fun InvitationScreen(
     OpenInvitation(event, read, sources, onOpenClash, clashActions, onBack)
 }
 
-/**
- * The same screen for the event page of someone else's event that the user may answer. The bar marks
- * the answer given, and choosing another one changes it.
- */
+/** The same screen for the event page of an event that still waits for the user's answer. */
 @Composable
 fun InvitationOfEventScreen(
     occurrence: OccurrenceKey,
@@ -118,11 +115,7 @@ private fun OpenInvitation(
         shown = shown,
         calendar = accounts.orEmpty().find(calendar),
         onPickCalendar = choices?.let { { picking = true } },
-        onAnswer = { answer ->
-            if (calendar != null && occurrence != null) {
-                state.answer(answer, calendar, shown.answer, occurrence.calendar)
-            }
-        },
+        onAnswer = { answer -> calendar?.let { state.answer(answer, it) } },
         onBack = onBack,
     ) { AlsoAtThisTime(clashes, { accounts.orEmpty().find(it.calendar) }, onOpenClash, clashActions) }
     if (picking && calendar != null && choices != null) {
@@ -171,7 +164,7 @@ private fun InvitationContent(
     onBack: () -> Unit,
     clashes: @Composable () -> Unit,
 ) {
-    val bar: (@Composable () -> Unit)? = if (shown == null) null else ({ AnswerBar(shown.answer, onAnswer) })
+    val bar: (@Composable () -> Unit)? = if (shown == null) null else ({ AnswerBar(answer = null, onAnswer) })
     ActionBarHost(bar, Modifier.fillMaxSize()) { padding ->
         Subpage(
             shown?.event?.occurrence?.shownTitle ?: "Invitation",

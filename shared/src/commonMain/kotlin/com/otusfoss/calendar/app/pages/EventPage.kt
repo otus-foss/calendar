@@ -17,8 +17,8 @@ import com.otusfoss.calendar.feature.event.presentation.EventState
 import com.otusfoss.calendar.feature.event.presentation.screens.EventScreen
 
 /**
- * The page of one occurrence, or its invitation where the user only answers. It closes when its
- * event is deleted elsewhere while the page is open.
+ * The page of one occurrence, or its invitation while it waits for the user's answer. It closes when
+ * its event is deleted elsewhere while the page is open.
  */
 @Composable
 internal fun EventPage(
@@ -29,12 +29,13 @@ internal fun EventPage(
     val scope = rememberCoroutineScope()
     val state = remember(page) { EventState(page.key, services.events, services.calendars, scope, services.changes) }
     CloseWhenGone(page, state, context)
-    val answersOnly =
-        state.details
-            ?.occurrence
-            ?.access
-            ?.let { it.answer && !it.edit } == true
-    if (answersOnly) InvitationOfEvent(page, context) else EventScreen(state, eventScreenActions(page, context))
+    // An answer given here leaves the page, which stays the invitation while it slides away.
+    var leaving by remember(page) { mutableStateOf(false) }
+    if (leaving || state.details?.occurrence?.awaitsAnswer == true) {
+        InvitationOfEvent(page, context) { leaving = true }
+    } else {
+        EventScreen(state, eventScreenActions(page, context), answerBar(state.details, context))
+    }
 }
 
 /** Saved, so an event deleted while the process was gone closes its page too. */

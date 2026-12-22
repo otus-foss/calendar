@@ -35,18 +35,19 @@ import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 
 /**
- * One occurrence: its rows, what else happens then, and who takes part. The bar shows only for an
- * event the user can change.
+ * One occurrence: its rows, what else happens then, and who takes part. The bar shows for an event
+ * the user can change; on someone else's, [answerBar] takes its place where `app` fills it.
  */
 @Composable
 fun EventScreen(
     state: EventState,
     actions: EventScreenActions,
+    answerBar: (@Composable () -> Unit)? = null,
 ) {
     val details = state.details
     val editable = details?.takeIf { it.occurrence.access.edit }
     ActionBarHost(
-        bar = editable?.let { shown -> { EventBar(shown.occurrence, actions) } },
+        bar = editable?.let { shown -> { EventBar(shown.occurrence, actions) } } ?: answerBar,
         Modifier.fillMaxSize().belowControlPanel(),
     ) { barPadding ->
         Subpage(
@@ -73,11 +74,12 @@ private fun EventBody(
     actions: EventScreenActions,
 ) {
     var sheet by rememberSaveable { mutableStateOf<EventSheet?>(null) }
-    val editable = details.occurrence.access.edit
+    // The reminder is the user's own, so it takes only a calendar they can write to.
+    val ownReminder = state.calendar?.access?.editEvents == true
     EventDetailRows(
         details,
-        onRepeat = if (editable) ({ sheet = EventSheet.Repeat }) else null,
-        onReminder = if (editable) ({ sheet = EventSheet.Reminder }) else null,
+        onRepeat = if (details.occurrence.access.edit) ({ sheet = EventSheet.Repeat }) else null,
+        onReminder = if (ownReminder) ({ sheet = EventSheet.Reminder }) else null,
     )
     AlsoAtThisTime(state.clashes, state::calendarOf, actions.open, actions.held)
     // The user's own entry as organizer says nothing; without it an event without guests lists nobody.

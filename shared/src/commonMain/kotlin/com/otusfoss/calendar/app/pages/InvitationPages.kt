@@ -5,7 +5,9 @@ import androidx.compose.runtime.remember
 import com.otusfoss.calendar.app.CalendarPage
 import com.otusfoss.calendar.app.PageContext
 import com.otusfoss.calendar.app.eventActions
+import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.feature.invitations.presentation.InvitationSources
+import com.otusfoss.calendar.feature.invitations.presentation.components.EventAnswerBar
 import com.otusfoss.calendar.feature.invitations.presentation.screens.InvitationOfEventScreen
 import com.otusfoss.calendar.feature.invitations.presentation.screens.InvitationScreen
 import com.otusfoss.calendar.feature.invitations.presentation.screens.InvitationsScreen
@@ -36,19 +38,35 @@ internal fun InvitationPage(
     )
 }
 
-/** What the event page shows for someone else's event that the user may answer. */
+/** What the event page shows while the event still waits for the user's answer. */
 @Composable
 internal fun InvitationOfEvent(
     page: CalendarPage.Event,
     context: PageContext,
+    onLeave: () -> Unit,
 ) {
     InvitationOfEventScreen(
         page.key,
         rememberInvitationSources(context),
         onOpenClash = { context.navigation.go(CalendarPage.Event(it.key, parent = page)) },
         clashActions = context.eventActions(page)::of,
-        onBack = { context.navigation.back(page) },
+        onBack = {
+            onLeave()
+            context.navigation.back(page)
+        },
     )
+}
+
+/** The bar of the event page on someone else's event that the user may answer; null on any other. */
+@Composable
+internal fun answerBar(
+    details: EventDetails?,
+    context: PageContext,
+): (@Composable () -> Unit)? {
+    val access = details?.occurrence?.access
+    if (access == null || access.edit || !access.answer) return null
+    val sources = rememberInvitationSources(context)
+    return { EventAnswerBar(details, sources) }
 }
 
 @Composable

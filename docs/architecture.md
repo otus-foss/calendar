@@ -88,8 +88,9 @@ What a held event offers is the same on every page: `eventActions(page)` gives a
 
 The first page's state, views and search slot are in [the Schedule](schedule.md).
 
-The event page closes when its event is deleted elsewhere while the page is open, and shows the
-invitation page for an event the user can only answer. The event form closes before its save is answered. A refused save shows a
+The event page closes when its event is deleted elsewhere while the page is open. While an event
+waits for the user's answer it shows the invitation page. After the answer it shows the event, and
+on someone else's event the answer bar takes the place of the edit bar. The event form closes before its save is answered. A refused save shows a
 toast that stays. The screen that saved may be gone by then, so its action only says which form it
 wants, and `App` shows it, with what was typed, over whichever page is open. Back returns to that
 page as it was (`RefusedForm` in `app/pages/EventFormPage.kt`).

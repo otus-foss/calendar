@@ -13,14 +13,12 @@ internal class InvitationState(
 ) {
     private var left = false
 
-    /** Answers and leaves, unless nothing would change: [current] in the calendar [kept] already. */
+    /** Answers and leaves. */
     fun answer(
         answer: Answer,
         calendar: CalendarKey,
-        current: Answer?,
-        kept: CalendarKey,
     ) {
-        if (left || (answer == current && calendar == kept)) return
+        if (left) return
         send(answer, calendar)
         close()
     }

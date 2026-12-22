@@ -91,7 +91,10 @@ class EventState(
         val draft = before.edit()
         when {
             draft == before -> return
-            shown.occurrence.repeats -> asking = draft
+
+            // Someone else's series is never split: the reminder goes on all of it.
+            shown.occurrence.repeats && shown.occurrence.access.edit -> asking = draft
+
             else -> save(draft, SeriesScope.All)
         }
     }
@@ -112,5 +115,5 @@ internal fun EventDetails.toDraft(): EventDraft =
         place = occurrence.place.orEmpty(),
         repeat = repeat,
         reminders = reminders,
-        people = people.filterNot { it.me }.map { it.person },
+        people = people.filterNot { it.me || it.organizer }.map { it.person },
     )

@@ -35,12 +35,14 @@ internal class EventPageHost(
     others: List<Occurrence> = emptyList(),
     details: EventDetails? = null,
     val calendars: FakeCalendarRepository = FakeCalendarRepository(),
+    /** The bar `app` puts on someone else's event. */
+    private val answerBar: (@Composable EventPageHost.() -> Unit)? = null,
 ) {
     val key: OccurrenceKey = event.key
     val events = FakeEventRepository(listOf(event) + others, listOfNotNull(details).associateBy { event.key })
     val work = TestScope(UnconfinedTestDispatcher())
     val toasts = ToastState()
-    private val changes = ChangeToasts(toasts, work, MutableStateFlow(true))
+    val changes = ChangeToasts(toasts, work, MutableStateFlow(true))
     private val deletion = EventDeletion(events, changes)
     val opened = mutableListOf<Occurrence>()
     val asked = mutableListOf<String>()
@@ -61,7 +63,7 @@ internal class EventPageHost(
         CompositionLocalProvider(LocalBottomClearance provides remember { BottomClearance() }) {
             PageSurface {
                 Box(Modifier.fillMaxSize()) {
-                    EventScreen(state, actions)
+                    EventScreen(state, actions, answerBar?.let { bar -> { bar() } })
                     EventDeletionSheets(deletion)
                     ToastHost(toasts, Modifier.align(Alignment.BottomCenter))
                 }
