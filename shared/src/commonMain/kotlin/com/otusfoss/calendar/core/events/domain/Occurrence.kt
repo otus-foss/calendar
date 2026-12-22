@@ -35,6 +35,15 @@ data class Occurrence(
     val busy: Boolean = true,
     /** Whether its organizer waits for the user's answer, so it is only proposed yet. */
     val awaitsAnswer: Boolean = false,
+    val access: EventAccess = EventAccess(),
+)
+
+/** What the user may do with an event. */
+data class EventAccess(
+    /** Change its title, time, place, and people, or delete it. An invitation belongs to its organizer. */
+    val edit: Boolean = true,
+    /** Say whether they come. */
+    val answer: Boolean = false,
 )
 
 /** Display order: whole days first, then by start, then the longer one, then by title. */

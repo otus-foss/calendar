@@ -54,6 +54,9 @@ all three. Pages slide, keep their state, and survive rotation and process death
 - **New event** starts on the selected day at the next full hour, or at 09:00 on another day than
   today, and lasts 30 minutes. Holding an empty time in Day or 3 days opens the form at that time,
   rounded down to 15 minutes, with a haptic tick.
+- **Holding an event**, a row or a block, opens a menu where the finger is, with the actions of the
+  event's page: Edit, Invite people, Delete, or for an event of someone else Accept, Maybe, Decline.
+  An event the user can only look at has no menu.
 - **Pinching:** spreading two fingers goes Month → 3 days → Day, closing them goes back. Agenda takes
   no part. The switch in the bar moves with it.
 - **Day and 3 days open** scrolled to an hour before now when today shows, else to an hour before
@@ -128,6 +131,9 @@ returns to the results. Closing the field returns to the view as it was.
 - Accept, Maybe, and Decline return to the page before and show "Invitation accepted", "Marked as
   maybe", or "Invitation declined" with Undo. The answer leaves the device when the toast goes. An
   answer counts for the whole series.
+- In the list, a swipe right accepts and a swipe left declines, with the same Undo, in Core's
+  `SwipeActions`. Holding a row opens the menu with all three answers. Both take the calendar the
+  invitation page would start with.
 
 ### Inviting
 
@@ -424,7 +430,8 @@ doubles, a moved event, a deleted one, an all-day event, a time change night, ta
 
 Not drawn, or waiting for a decision:
 
-- A line for the current time, swipe actions on event rows, a menu on a held event.
+- A line for the current time.
+- Swipe actions on event rows. A sideways swipe there already changes the day or the month.
 - Notes, attachments, links, time zones, and "show as free" in the form. Their data survives edits.
 - Deleting a calendar, subscribing to one, sharing, and publishing.
 - CalDAV (Calendar #11), email to attendees (#6), auto-accept rules (#10), snoozing a reminder.
