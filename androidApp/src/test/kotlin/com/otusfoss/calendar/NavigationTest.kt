@@ -75,15 +75,21 @@ class NavigationTest {
     @Test
     fun aSwipeOpensTheSidebarOnASidebarPageWhichItMarks() {
         compose.openFromSidebar("Invitations")
-        // A swipe opens the sidebar from the page's top panel, so it runs at the title's height.
-        val title =
-            compose
-                .onNodeWithText("Invitations")
-                .fetchSemanticsNode()
-                .boundsInRoot.center.y
-        compose.onRoot().performTouchInput { swipe(Offset(width * 0.2f, title), Offset(width * 0.8f, title)) }
-        compose.waitForNode(hasContentDescription("Settings"))
+        openSidebarOver("Invitations")
         compose.onNode(hasText("Invitations") and isSelectable()).assertIsSelected()
+    }
+
+    @Test
+    fun backClosesTheSidebarBeforeItLeavesThePageUnderIt() {
+        listOf("Invitations", "Settings").forEach { page ->
+            compose.openFromSidebar(page)
+            openSidebarOver(page)
+            compose.pressBack()
+            compose.waitUntil { compose.onAllNodes(sidebarSettings).fetchSemanticsNodes().isEmpty() }
+            compose.onNodeWithText(page).assertIsDisplayed()
+            compose.pressBack()
+            compose.onNodeWithContentDescription("New event").assertIsDisplayed()
+        }
     }
 
     @Test
@@ -121,6 +127,19 @@ class NavigationTest {
         compose.waitForNode(hasText("Connected accounts"))
         compose.pressBack()
         compose.onNodeWithText("Appearance").assertIsDisplayed()
+    }
+
+    private val sidebarSettings = hasContentDescription("Settings")
+
+    /** Swipes the sidebar open over [page], from its top panel, so at the title's height. */
+    private fun openSidebarOver(page: String) {
+        val title =
+            compose
+                .onNodeWithText(page)
+                .fetchSemanticsNode()
+                .boundsInRoot.center.y
+        compose.onRoot().performTouchInput { swipe(Offset(width * 0.2f, title), Offset(width * 0.8f, title)) }
+        compose.waitForNode(sidebarSettings)
     }
 
     /** Opens an event as its tapped reminder does. */

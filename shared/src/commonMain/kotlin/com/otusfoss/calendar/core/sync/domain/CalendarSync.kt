@@ -16,6 +16,8 @@ data class SyncStatus(
     /** Whether a sync has finished since the first login was added, so an empty calendar is really empty. */
     val loaded: Boolean = false,
     val problem: SyncProblem? = null,
+    /** Whether there is a login to sync. One that could not be read counts. */
+    val connected: Boolean = true,
 )
 
 /** Why the device's copy may be behind. */

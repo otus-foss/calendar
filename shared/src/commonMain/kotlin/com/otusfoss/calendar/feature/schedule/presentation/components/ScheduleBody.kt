@@ -48,6 +48,14 @@ internal fun ScheduleBody(
             Box(Modifier.fillMaxSize())
         }
 
+        ScheduleLoad.NoAccount -> {
+            EmptyState(
+                "No events",
+                "Connect an account in Settings to see your events.",
+                Res.drawable.symbol_calendar_month,
+            )
+        }
+
         ScheduleLoad.Syncing -> {
             EmptyState("Loading events", "Fetching events from your accounts.", Res.drawable.symbol_calendar_month)
         }

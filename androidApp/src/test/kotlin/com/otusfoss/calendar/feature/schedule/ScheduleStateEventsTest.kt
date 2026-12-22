@@ -26,6 +26,20 @@ class ScheduleStateEventsTest {
         }
 
     @Test
+    fun withoutAnAccountNothingIsOnItsWay() =
+        runTest {
+            val schedule =
+                ScheduleFixture(
+                    this,
+                    events = FakeEventRepository(emptyList()),
+                    calendars = FakeCalendarRepository(accounts = emptyList()),
+                    status = SyncStatus(connected = false),
+                )
+
+            assertEquals(ScheduleLoad.NoAccount, schedule.ui.load)
+        }
+
+    @Test
     fun theFirstSyncOfAnEmptyCopyLoads() =
         runTest {
             val schedule = ScheduleFixture(this, events = FakeEventRepository(emptyList()), status = SyncStatus(true))

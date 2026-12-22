@@ -54,7 +54,18 @@ class StoredCalendarRepository(
     override suspend fun create(
         account: AccountKey,
         name: String,
-    ): ChangeResult = queue(account, deviceId(), ChangeAction.Create(calendarPatch { name(name) }))
+        color: String,
+    ): ChangeResult =
+        queue(
+            account,
+            deviceId(),
+            ChangeAction.Create(
+                calendarPatch {
+                    name(name)
+                    color(color)
+                },
+            ),
+        )
 
     private suspend fun update(
         calendar: CalendarKey,

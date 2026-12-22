@@ -1,10 +1,13 @@
 package com.otusfoss.calendar.feature.sidebar.presentation.components
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
@@ -23,6 +26,7 @@ import com.otusfoss.core.designsystem.shared.sidebar.components.SidebarHeader
 import com.otusfoss.core.designsystem.shared.sidebar.components.SidebarState
 import com.otusfoss.core.designsystem.shared.sidebar.elements.SidebarCalendarEntry
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
+import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 
 /** What the sidebar shows. */
 data class SidebarContent(
@@ -92,7 +96,7 @@ private fun AccountCalendars(
     captioned: Boolean,
     onShownChange: (CalendarKey, Boolean) -> Unit,
 ) {
-    if (captioned) SectionCaption(account.name)
+    if (captioned) SectionCaption(account.name) else Spacer(Modifier.height(Spacing.l))
     account.calendars.forEach { calendar ->
         SidebarCalendarEntry(
             calendar.name,

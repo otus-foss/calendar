@@ -40,7 +40,8 @@ class FakeCalendarRepository(
     override suspend fun create(
         account: AccountKey,
         name: String,
-    ) = changeAccount(account) { it + UserCalendar(CalendarKey(account, name.lowercase()), name) }
+        color: String,
+    ) = changeAccount(account) { it + UserCalendar(CalendarKey(account, name.lowercase()), name, color = color) }
 
     private fun change(
         key: CalendarKey,

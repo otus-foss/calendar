@@ -31,9 +31,10 @@ interface CalendarRepository {
     /** Makes it the calendar its account puts new events in. */
     suspend fun makeDefault(calendar: CalendarKey): ChangeResult
 
-    /** Adds a calendar called [name] to [account]. */
+    /** Adds a calendar called [name] to [account], in the CSS [color]. */
     suspend fun create(
         account: AccountKey,
         name: String,
+        color: String,
     ): ChangeResult
 }

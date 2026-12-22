@@ -160,8 +160,8 @@ returns to the view as it was. ✕ clears the text, then the filters, and puts t
 - **Sidebar** (`sidebar`, `sidebar-hidden`): account switcher, gear, Invitations card, calendars by
   account. Tapping a calendar shows or hides it. Footer as in Mail.
 - **Calendars** lists them by account with a switch; a row opens the calendar's page with Name,
-  Color, Show events. "New calendar" asks for a name, and for the account when there are several. A
-  right the server does not give disables the control.
+  Color, Show events. "New calendar" asks for a name, and for the account when there are several, and
+  takes the color the user's calendars use least. A right the server does not give disables the control.
 - **Settings:** Accounts, Calendars, Default calendar, Reminder, and Appearance, which holds the
   Theme page, all with Core's rows. Default calendar is saved on the server as that account's default
   and on the device as the account to use.

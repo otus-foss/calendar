@@ -52,6 +52,9 @@ enum class ScheduleLoad {
     /** The device's copy is being read; nothing shows, so nothing flashes. */
     Reading,
 
+    /** No account is connected, so nothing is on its way. */
+    NoAccount,
+
     /** The first sync of an empty copy runs. */
     Syncing,
 

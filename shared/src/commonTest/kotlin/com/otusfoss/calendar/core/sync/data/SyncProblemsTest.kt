@@ -20,6 +20,7 @@ import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -150,6 +151,36 @@ class SyncProblemsTest {
             assertEquals(emptyList(), device.cache.readAll(ALEX.id, CacheKind.Event))
             assertEquals(emptyList(), device.cache.readAll(ALEX.id, CacheKind.Calendar))
             assertNull(calendars.sync.status.value.problem)
+        }
+
+    @Test
+    fun onceTheLastLoginIsGoneNothingIsConnected() =
+        runTest {
+            val calendars = start(device)
+            calendars.sync.refresh()
+            assertTrue(calendars.sync.status.value.connected)
+
+            listOf(ALEX.id, NINA.id).forEach { login ->
+                calendars.removing(login)
+                device.logins.remove(login)
+                calendars.removed(login)
+            }
+            val restarted = start(device)
+            restarted.sync.refresh()
+
+            assertFalse(calendars.sync.status.value.connected)
+            assertFalse(restarted.sync.status.value.connected)
+        }
+
+    @Test
+    fun loginsThatCannotBeReadMayStillBeThere() =
+        runTest {
+            device.loginsLocked = true
+            val calendars = start(device)
+
+            calendars.sync.refresh()
+
+            assertTrue(calendars.sync.status.value.connected)
         }
 
     @Test

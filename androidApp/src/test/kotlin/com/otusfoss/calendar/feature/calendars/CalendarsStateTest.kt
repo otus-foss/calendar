@@ -92,6 +92,26 @@ class CalendarsStateTest {
         }
 
     @Test
+    fun aNewCalendarTakesTheColorTheOthersUseLeast() =
+        runTest {
+            val state = state()
+
+            // The samples are blue, teal, and orange.
+            repeat(6) { state.create(SampleCalendars.home, "New $it") }
+            runCurrent()
+
+            val made =
+                repository.accounts.value
+                    .orEmpty()
+                    .calendars
+                    .filter { it.name.startsWith("New") }
+                    .map { FolderColor.nearest(it.color) }
+            val unused =
+                listOf(FolderColor.Red, FolderColor.Yellow, FolderColor.Green, FolderColor.Purple, FolderColor.Pink)
+            assertEquals(unused + FolderColor.Red, made)
+        }
+
+    @Test
     fun aRefusedNewCalendarSaysItCouldNotBeMade() =
         runTest {
             repository.result = ChangeResult.Refused

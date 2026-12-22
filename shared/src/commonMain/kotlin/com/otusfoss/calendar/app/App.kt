@@ -14,9 +14,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.calendar.app.pages.AppSidebar
 import com.otusfoss.calendar.app.pages.ReopenRefusedForm
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
@@ -72,7 +69,6 @@ fun App(
                 // Another account is added where accounts live, not by running the setup again.
                 OnboardingPage(states, settings, firstRun) { page = CalendarPage.Accounts }
             } else if (onboarding == false) {
-                BackToSchedule(page, navigation)
                 ReopenRefusedForm(page, navigation::go)
                 SidebarSwipeArea(sidebar, enabled = page is CalendarPage.Destination) {
                     SlidingPages(page, depth = CalendarPage::depth, Modifier.ignoreSecondTap(page)) { shown ->
@@ -133,20 +129,4 @@ private fun OpenRequests(
         openEvent(key)
         requests.opened()
     }
-}
-
-/**
- * Back from another sidebar page returns to the Schedule, so only the Schedule's back leaves the
- * app. Pages and sheets shown later take back first.
- */
-@Composable
-private fun BackToSchedule(
-    page: CalendarPage,
-    navigation: CalendarNavigation,
-) {
-    NavigationBackHandler(
-        rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = page is CalendarPage.Destination && page.parent != null,
-        onBackCompleted = { navigation.back(page) },
-    )
 }

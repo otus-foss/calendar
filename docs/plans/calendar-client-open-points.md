@@ -19,6 +19,7 @@ Each of these needs a yes or a no.
 | New calendar | An Account row, only with several accounts | Says which account gets the calendar |
 | Schedule, Invitations, Calendars | "Loading events" and the like, and "Couldn't load events" with Try again | The first sync, and when it fails |
 | Schedule, Invitations, Calendars | One line above the list, such as "Couldn't reach the server." | What shows may be old |
+| Schedule without an account | "Connect an account in Settings to see your events." | The way out, in the words of Mail's inbox |
 | Event rows and blocks | A menu when held, with the actions of the event's page | Long-press options from the whiteboard |
 | Invitations | Swipe right accepts, swipe left declines | Swipe actions from the whiteboard |
 | Pending invitations | A dashed block in the grids, a hollow bar in lists | Not decided yet |
@@ -37,7 +38,7 @@ Parts of Core that Mail uses were kept as they are:
 - The time picker's minutes do not wrap around. The search and edit symbols are two-tone.
 - Letters in setting rows and sheets stand further apart. Names in lists of people are regular, not semibold.
 - The people in "To" are smaller. A toast is as wide as its text.
-- Accounts show their addresses as pills, and the heading has a help button.
+- Accounts show their addresses as pills.
 - Rows of a page are 8 dp from the edge, as Mail's are. They are drawn at 16 dp.
 - The lines between the rows of "Delete repeating event" are a little stronger.
 
@@ -46,8 +47,8 @@ Others follow from how the app works:
 - Day and 3 days open near the current hour. The drawing opens at 08:00.
 - "Next free time" goes away once everyone is free, as drawn. Nobody can step on to a later time.
 - On phones 360 dp wide, "New event" shows only its symbol, or the four views would not fit.
-- At large text the month's name shrinks down to the normal size before it fades. The date in the Save
-  bar keeps its size.
+- Where the month's full name has no room beside Today, at large text or on a phone 360 dp wide, it is
+  short, such as "Oct 2026". The date in the Save bar keeps its size.
 
 ## How it behaves
 
@@ -110,6 +111,7 @@ Others follow from how the app works:
 
 - With one account there is no switcher, no account name in the sidebar, and no heading in Calendars.
 - The default calendar is saved on the server for its account, and on the device for the app.
+- A new calendar gets the color that the user's calendars use least.
 - A read-only calendar has dimmed rows, without a reason.
 - Removing an account drops its changes that were not sent yet.
 - Reminders ring for shown calendars only, and once for an event that is in two accounts.
@@ -123,6 +125,11 @@ Mail uses the same parts, so five of its settings pictures change:
 
 - A row that waits for another setting is dimmed as a whole. Before, only its symbol was.
 - Long values, search queries, and page titles fade out. Before, they ended in "…" or were cut.
+- On the Theme page, a swipe on the phone scrolls once the phone cannot grow or shrink any further. In
+  landscape the phone fills the screen, and nothing under it could be reached.
+- While the theme follows the device, the Theme row says "System". It named the theme chosen before.
+- A field with text in it puts the cursor at the end, so a rename no longer starts in front of the name.
+- At large text the title of a sheet no longer runs into its button.
 
 Several shared parts still end in "…", such as the toast and the notice in a bar. They were left alone.
 
@@ -184,6 +191,8 @@ features. These are smaller:
   make the series a second time.
 - A change to one date is refused when another device has just taken back that date's last change.
 - A reminder that is due while the copy cannot be read waits for the next sync or start.
+- When two reminders ring together, Android puts them into one bundle, in Mail too. A tap on the closed
+  bundle opens Schedule and clears both. Opened up, each line opens its event.
 - A shared calendar in which the user may change only their own events counts as read-only.
 - A server limits how many people an event takes; Stalwart's limit is 20. The app does not check it, so
   a save with more fails with the usual toast.

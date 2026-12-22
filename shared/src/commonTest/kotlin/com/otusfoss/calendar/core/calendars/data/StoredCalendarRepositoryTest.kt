@@ -186,10 +186,11 @@ class StoredCalendarRepositoryTest {
             val repository = synced()
             device.alex.offline = true
 
-            assertEquals(ChangeResult.Waiting, repository.create(ALEX_ACCOUNT, "Work"))
+            assertEquals(ChangeResult.Waiting, repository.create(ALEX_ACCOUNT, "Work", "red"))
 
             val pending = repository.accounts { it.single().calendars.size == 2 }.single().calendars[1]
             assertEquals("Work", pending.name)
+            assertEquals("red", pending.color)
             assertEquals(true, pending.shown)
             assertEquals(CalendarAccess(), pending.access)
         }
@@ -199,7 +200,7 @@ class StoredCalendarRepositoryTest {
         runTest {
             val repository = synced()
             device.alex.offline = true
-            repository.create(ALEX_ACCOUNT, "Work")
+            repository.create(ALEX_ACCOUNT, "Work", "red")
             val pending = repository.accounts { it.single().calendars.size == 2 }.single().calendars[1]
             repository.rename(pending.key, "Office")
             device.alex.offline = false
@@ -216,7 +217,7 @@ class StoredCalendarRepositoryTest {
         runTest {
             val repository = synced()
             device.alex.offline = true
-            repository.create(ALEX_ACCOUNT, "Work")
+            repository.create(ALEX_ACCOUNT, "Work", "red")
             val pending = repository.accounts { it.single().calendars.size == 2 }.single().calendars[1]
             assertTrue(pending.pending)
             assertFalse(pending.access.editEvents)
@@ -234,7 +235,7 @@ class StoredCalendarRepositoryTest {
         runTest {
             val repository = synced()
             device.alex.losesAnswer = { "Calendar/set" in it }
-            assertEquals(ChangeResult.Waiting, repository.create(ALEX_ACCOUNT, "Work"))
+            assertEquals(ChangeResult.Waiting, repository.create(ALEX_ACCOUNT, "Work", "red"))
 
             device.alex.losesAnswer = { false }
             repository.rename(ALEX_HOME, "Family")

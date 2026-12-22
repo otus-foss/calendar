@@ -169,6 +169,7 @@ private fun loadOf(
 ): ScheduleLoad =
     when {
         !read -> ScheduleLoad.Reading
+        !status.connected -> ScheduleLoad.NoAccount
         status.loaded || !days.isEmpty -> ScheduleLoad.Ready
         status.problem != null -> ScheduleLoad.Failed
         else -> ScheduleLoad.Syncing

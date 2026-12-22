@@ -62,7 +62,14 @@ internal data class CopyState(
     val running: Boolean = false,
     val problem: SyncProblem? = null,
 ) {
-    val status: SyncStatus get() = SyncStatus(running, logins.values.any { it.synced }, problem)
+    val status: SyncStatus
+        get() =
+            SyncStatus(
+                running,
+                loaded = logins.values.any { it.synced },
+                problem,
+                connected = !read || loginsUnread || logins.isNotEmpty(),
+            )
 
     /** Whether all the device keeps was read, so what is not here is not kept. */
     val allRead: Boolean get() = !loginsUnread && logins.values.none { it.unread }

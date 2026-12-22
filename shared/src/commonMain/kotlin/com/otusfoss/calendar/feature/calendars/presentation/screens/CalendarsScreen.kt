@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
+import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.feature.calendars.presentation.CalendarsActions
@@ -73,13 +74,20 @@ private fun ListedCalendars(
     actions: CalendarsActions,
 ) {
     content.problem?.let { problem -> UnreadAccounts(content.unread, problem, actions) }
-    content.accounts.forEach { account ->
-        SettingsSection(account.name.takeIf { content.accounts.size > 1 }) {
-            // A column of their own, so no hairline parts the first row from its title.
-            Column { account.calendars.forEach { CalendarRow(it, actions) } }
-        }
+    val only = content.accounts.singleOrNull()
+    if (only == null) {
+        content.accounts.forEach { SettingsSection(it.name) { CalendarRows(it, actions) } }
+    } else {
+        CalendarRows(only, actions)
     }
 }
+
+/** A column of their own, so no hairline parts the first row from its title. */
+@Composable
+private fun CalendarRows(
+    account: CalendarAccount,
+    actions: CalendarsActions,
+) = Column { account.calendars.forEach { CalendarRow(it, actions) } }
 
 @Composable
 private fun CalendarRow(

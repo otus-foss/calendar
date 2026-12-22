@@ -58,6 +58,12 @@ class ScheduleScreenshotTest {
     }
 
     @Test
+    fun noAccount() {
+        val removed = SyncStatus(connected = false)
+        shot("schedule-no-account", ScheduleScene(events = FakeEventRepository(emptyList()), status = removed))
+    }
+
+    @Test
     fun offline() {
         val offline = SyncStatus(loaded = true, problem = SyncProblem.Offline)
         shot("schedule-offline", ScheduleScene(status = offline))

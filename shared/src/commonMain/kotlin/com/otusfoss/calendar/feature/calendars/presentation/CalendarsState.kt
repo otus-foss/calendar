@@ -3,6 +3,7 @@ package com.otusfoss.calendar.feature.calendars.presentation
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
+import com.otusfoss.calendar.core.calendars.domain.calendars
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
 import com.otusfoss.calendar.core.sync.presentation.Refusal
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
@@ -23,14 +24,29 @@ class CalendarsState(
         name: String,
     ) = changes.submit(Refusal.SaveCalendar) { calendars.rename(calendar, name.trim()) }
 
-    /** Gives [calendar] one of the eight colors, written as the CSS name that reads back as that color. */
+    /** Gives [calendar] one of the eight colors. */
     fun recolor(
         calendar: CalendarKey,
         color: FolderColor,
-    ) = changes.submit(Refusal.SaveCalendar) { calendars.recolor(calendar, color.label.lowercase()) }
+    ) = changes.submit(Refusal.SaveCalendar) { calendars.recolor(calendar, color.css) }
 
+    /** Makes a calendar called [name] in [account], in the color the user's calendars use least. */
     fun create(
         account: AccountKey,
         name: String,
-    ) = changes.submit(Refusal.CreateCalendar) { calendars.create(account, name.trim()) }
+    ) = changes.submit(Refusal.CreateCalendar) { calendars.create(account, name.trim(), leastUsedColor().css) }
+
+    /** The first in the order the color sheet lists them, when several are used as little. */
+    private fun leastUsedColor(): FolderColor {
+        val used =
+            calendars.accounts.value
+                .orEmpty()
+                .calendars
+                .groupingBy { FolderColor.nearest(it.color) }
+                .eachCount()
+        return (FolderColor.entries - FolderColor.Default).minBy { used[it] ?: 0 }
+    }
 }
+
+/** The CSS name that reads back as this color. */
+private val FolderColor.css: String get() = label.lowercase()
