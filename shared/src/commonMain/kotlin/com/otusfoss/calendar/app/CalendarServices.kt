@@ -116,7 +116,9 @@ class CalendarServices(
     }
     internal val availability: AvailabilitySource by lazy { JmapAvailabilitySource(connections) }
 
-    private val serverPeople by lazy { ServerPeople(connections, stores.sealed("people", false), work) }
+    private val serverPeople by lazy {
+        ServerPeople(connections, stores.sealed("people", false), work, computing)
+    }
 
     private val shownReminders by lazy { ShownReminders(stores.sealed("reminders", false)) }
 
