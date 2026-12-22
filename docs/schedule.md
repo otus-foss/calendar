@@ -7,7 +7,7 @@ The page the app opens on: `feature/schedule`, connected to the app by `app/page
 `ScheduleState` holds what the user picked in a `ScheduleSelection`, which the page saves:
 
 - One selected day drives all four views. No day means today, so the selection follows the date
-  past midnight.
+  past midnight. A day picked ahead does the same once it is today.
 - The month shown by the date room, the month card and the pill follows the selected day until the
   user turns it. Paging the Month view turns the month and keeps the day.
 - The Month view lists what is coming today and tomorrow. A tapped day, or any day other than

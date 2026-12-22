@@ -150,7 +150,8 @@ class ScheduleState(
         val time = clock.now()
         if (time == now) return
         now = time
-        change { this }
+        // A day picked ahead follows the date once it is today, as today's selection always does.
+        change { if (day == today) copy(day = null) else this }
     }
 
     private fun change(edit: ScheduleSelection.() -> ScheduleSelection) {
