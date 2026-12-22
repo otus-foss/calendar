@@ -52,7 +52,8 @@ Sample museum code and unrelated platform targets were removed.
 See [shared libraries](shared-libraries.md) for the core libraries Calendar uses.
 
 Read [AGENTS.md](../AGENTS.md), [architecture](architecture.md), and
-[quality checks](quality.md). UI follows elements → components → screens. Install the tools in the quality guide and
+[quality checks](quality.md). [Reminders and background work](reminders.md) covers the alarms,
+notifications, and workers. UI follows elements → components → screens. Install the tools in the quality guide and
 run `./gradlew checkAll` before submitting changes. Use `./gradlew formatAll` to format.
 
 ## Commit messages

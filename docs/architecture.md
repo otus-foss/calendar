@@ -81,6 +81,9 @@ and `sealedStore("<name>")`. Add it to the lifecycles of `accounts` when it stor
 so that removing the account removes the data, and hand its state to pages through
 `CalendarStates`.
 
+Code that runs without a screen, such as an alarm or a worker, reaches the app through
+`CalendarServices` as well. See [reminders](reminders.md).
+
 ## Shared libraries
 
 The design system and the account, settings, avatar, date-format, storage, and JMAP libraries come
