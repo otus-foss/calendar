@@ -6,9 +6,9 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +37,6 @@ import com.otusfoss.core.designsystem.shared.forms.elements.FormSwitchRow
 import com.otusfoss.core.designsystem.shared.rows.components.Collapsible
 import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
 import com.otusfoss.core.designsystem.theme.motion.motionTween
-import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 
@@ -144,7 +143,8 @@ private fun RangeRow(
     end: Choice,
     showsEnd: Boolean = true,
 ) {
-    FormRow(label, style = FormRowStyle.Regular) {
+    val style = FormRowStyle.Regular
+    FormRow(label, style = style) {
         ValueButton(
             start.value,
             start.description,
@@ -157,8 +157,12 @@ private fun RangeRow(
             enter = expandHorizontally(motionTween()) + fadeIn(motionTween()),
             exit = shrinkHorizontally(motionTween()) + fadeOut(motionTween()),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("to", Modifier.padding(horizontal = Spacing.s), style = panelTextStyle())
+            // The gap before "to" is the row's own.
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(style.labelGap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("to", style = panelTextStyle())
                 ValueButton(end.value, end.description, end.pick)
             }
         }
