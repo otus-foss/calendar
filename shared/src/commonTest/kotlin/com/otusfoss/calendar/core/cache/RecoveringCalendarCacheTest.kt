@@ -43,6 +43,7 @@ class RecoveringCalendarCacheTest {
                         override suspend fun readAll(
                             loginId: String,
                             kind: CacheKind,
+                            unopened: (accountId: String) -> Unit,
                         ): List<CachedObject> = throw CacheStorageException(IllegalStateException("corrupt"))
                     },
                 )

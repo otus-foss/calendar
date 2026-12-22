@@ -61,7 +61,10 @@ account ids, kinds, and object ids stay readable, because the database finds row
 two device stores must be `SealedMapStore`s: a waiting change carries event text.
 
 A text that does not open reads as missing. A missing event state means the next sync reads that
-account in full.
+account in full. So that no event stays missing, an account loses its state when one of its event
+rows no longer opens or reads, or when its events are kept but the account list does not name it.
+When the cache cannot be read at all, as while the database is locked, the next sync reads that
+login in full, whatever states are saved.
 
 ## Memory
 
@@ -94,7 +97,8 @@ An account is read in full when:
 - the server says there are more changes but does not move the state;
 - it is another user's account and the calendars the user may read in it changed, because sharing
   a calendar changes no event;
-- a kept event row no longer reads.
+- a kept event row no longer opens or reads;
+- the device's copy of the login could not be read.
 
 A full read asks for all ids in pages of `CalendarEvent/query` until a page is empty, then fetches
 them in groups of at most 256 and replaces the account's events in one write. If events change

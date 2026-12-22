@@ -22,10 +22,14 @@ data class CachedObject(
  * kind, and id, and named values such as sync states. It knows nothing of JMAP.
  */
 interface CalendarCache {
-    /** Every object of [kind] the cache holds for [loginId], of all its accounts. */
+    /**
+     * Every object of [kind] the cache holds for [loginId], of all its accounts. [unopened] is told
+     * the account of each row that is kept but no longer opens, which the result leaves out.
+     */
     suspend fun readAll(
         loginId: String,
         kind: CacheKind,
+        unopened: (accountId: String) -> Unit = {},
     ): List<CachedObject>
 
     /** The value saved under [key], such as an account's event state; null when none is. */

@@ -16,12 +16,14 @@ internal class LoginReading(
     /** The problem an account ran into, or null. A problem of the whole login is thrown. */
     suspend fun read(): SyncProblem? {
         val accounts = readAccounts()
+        // A saved state says nothing about what shows when the device's copy could not be read.
+        val full = copy.read().logins[loginId]?.unread == true
         var problem: SyncProblem? = null
         var ownRead = true
         accounts.forEach { account ->
             try {
                 AccountReading(AccountKey(loginId, account.id), calendars.account(account.id), session, cache, copy)
-                    .read()
+                    .read(full)
             } catch (error: JmapException) {
                 // Every further account would fail the same way.
                 if (error.problem() != SyncProblem.Server) throw error
@@ -29,7 +31,7 @@ internal class LoginReading(
                 if (account.own) ownRead = false
             }
         }
-        if (ownRead) markSynced()
+        if (ownRead) markSynced(all = problem == null)
         return problem
     }
 
@@ -51,12 +53,14 @@ internal class LoginReading(
         return now
     }
 
-    private suspend fun markSynced() =
+    /** Marks the login synced; once [all] its accounts were read, nothing is left unread. */
+    private suspend fun markSynced(all: Boolean) =
         session.commit {
             cache.save(loginId) { putValue(SYNCED, "true") }
             copy.update { state ->
                 val login = state.logins[loginId] ?: return@update state
-                state.copy(logins = state.logins + (loginId to login.copy(synced = true)))
+                val now = login.copy(synced = true, unread = login.unread && !all)
+                state.copy(logins = state.logins + (loginId to now))
             }
         }
 }

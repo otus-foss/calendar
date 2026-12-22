@@ -11,10 +11,14 @@ import com.otusfoss.core.jmap.calendars.CalendarEvent
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
-/** A saved login, by the [name] the user gave it; [synced] once a sync of it has finished. */
+/**
+ * A saved login, by the [name] the user gave it; [synced] once a sync of it has finished. [unread]
+ * while the device's copy of it could not be read, so a sync must not trust the saved states.
+ */
 internal data class StoredLogin(
     val name: String,
     val synced: Boolean = false,
+    val unread: Boolean = false,
 )
 
 /** One JMAP account that holds calendars. [own] is the login's own, the others are shared with it. */
