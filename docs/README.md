@@ -6,7 +6,8 @@ Development, pull requests, and issues use
 Kotlin Multiplatform + Compose app for Android and iOS, the calendar client in the Otus JMAP
 suite. The app walks through a first run, signs in to JMAP servers that offer calendars, and keeps a
 copy of them on the device, so everything but other people's free times works offline. The
-[client plan](plans/calendar-client.md) describes each page and what was left out.
+[client plan](plans/calendar-client.md) describes each page and what was left out, and the
+[open points](plans/calendar-client-open-points.md) list what still needs a decision.
 
 | To read about | See |
 | --- | --- |

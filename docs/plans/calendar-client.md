@@ -2,6 +2,7 @@
 
 Builds the whole client from the Figma page "Calendar · Rebuild". The architecture is in Core's
 decision 0022. This plan says how the app behaves, who builds what, and how it is checked.
+What was decided without a drawing or an answer is in the [open points](calendar-client-open-points.md).
 
 Contents: [Behavior](#behavior) · [Rules for all packages](#rules-for-all-packages) ·
 [Wave 1](#wave-1) · [Wave 2](#wave-2) · [Wave 3](#wave-3) · [Left out](#left-out)
