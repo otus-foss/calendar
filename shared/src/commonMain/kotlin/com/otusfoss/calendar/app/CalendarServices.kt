@@ -1,6 +1,10 @@
 package com.otusfoss.calendar.app
 
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
+import com.otusfoss.calendar.feature.reminders.domain.ReminderDevice
+import com.otusfoss.calendar.feature.reminders.domain.ReminderSources
+import com.otusfoss.calendar.feature.reminders.domain.Reminders
+import com.otusfoss.calendar.feature.reminders.domain.ShownReminders
 import com.otusfoss.core.accounts.data.JmapAccountRepository
 import com.otusfoss.core.accounts.domain.AccountRepository
 import com.otusfoss.core.accounts.domain.AccountService
@@ -49,6 +53,10 @@ class CalendarServices(
     /** The device's sealed store of a name, such as the changes waiting for the server. */
     internal val sealedStore: (name: String) -> StringMapStore = { InMemoryStringMapStore() },
     private val io: CoroutineContext = Dispatchers.IO,
+    /** The device's notifications and alarms; null where reminders are not built, such as on iOS. */
+    private val reminderDevice: ReminderDevice? = null,
+    /** What reminders and background work follow; connect it here once storage and the events exist. */
+    private val sources: CalendarServices.() -> ReminderSources? = { null },
     createClient: () -> JmapClient = { JmapClient() },
 ) {
     private val client by lazy(createClient)
@@ -63,8 +71,23 @@ class CalendarServices(
     }
 
     internal val accounts: AccountRepository by lazy {
-        JmapAccountRepository(client, connections, logins, CalendarAccountService, listOf(avatars))
+        val lifecycles = listOf(avatars, shownReminders)
+        JmapAccountRepository(client, connections, logins, CalendarAccountService, lifecycles)
     }
+
+    private val shownReminders by lazy { ShownReminders(sealedStore("reminders")) }
+
+    /** What background work keeps fresh and reminders read; null until both are connected. */
+    val reminderSources: ReminderSources? by lazy { sources() }
+
+    /** Reminders on this device; null without a device for them or [reminderSources]. */
+    val reminders: Reminders? by lazy {
+        val device = reminderDevice ?: return@lazy null
+        reminderSources?.let { Reminders(it, device, shownReminders, io) }
+    }
+
+    /** Whether reminders can show, and when to ask for that. */
+    val notifications = NotificationAccess()
 
     /** For work that outlives the screen it started on, such as taking a change back from its toast. */
     val work: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)

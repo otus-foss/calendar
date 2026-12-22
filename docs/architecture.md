@@ -83,6 +83,9 @@ so that removing the account removes the data, and hand its state to pages throu
 
 What the app keeps on the device and how it reaches the server is in [storage and sync](storage.md).
 
+Code that runs without a screen, such as an alarm or a worker, reaches the app through
+`CalendarServices` as well. See [reminders](reminders.md).
+
 ## Shared libraries
 
 The design system and the account, settings, avatar, date-format, storage, and JMAP libraries come

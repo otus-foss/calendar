@@ -18,23 +18,24 @@ import com.otusfoss.calendar.app.App
 import com.otusfoss.calendar.app.CalendarServices
 import com.otusfoss.calendar.app.FirstRun
 import com.otusfoss.calendar.app.LocalAllowNotifications
-import com.otusfoss.calendar.app.SavedAccounts
 import com.otusfoss.calendar.app.SharedSettings
 import com.otusfoss.core.designsystem.theme.colors.systemTheme
 import com.otusfoss.core.settings.presentation.AnimationSettingsState
 import com.otusfoss.core.settings.presentation.DateFormatSettingsState
 import com.otusfoss.core.settings.presentation.FontSettingsState
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { reportNotifications() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val services = (application as OtusCalendarApplication).services
-        if (savedInstanceState == null) askForNotifications(services)
+        askWhenReminderSaved(services)
         // A change of wallpaper or of light and dark mode recreates the activity, which reads them again.
         val theme = ThemeSettingsState(themeChoice(), systemTheme())
         // Until Compose draws, the window shows the theme's color.
@@ -71,9 +72,23 @@ class MainActivity : ComponentActivity() {
         (application as OtusCalendarApplication).services.visibility.show()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // The user may come back from the system's settings, where notifications are turned on and off.
+        reportNotifications()
+    }
+
     override fun onStop() {
         super.onStop()
         (application as OtusCalendarApplication).services.visibility.hide()
+        if (!isChangingConfigurations) SendChangesWorker.wake(this)
+    }
+
+    /** Tells the app whether reminders can show, and shows those that are due now that they can. */
+    private fun reportNotifications() {
+        val app = application as OtusCalendarApplication
+        app.services.notifications.report(app.reminderNotifications.allowed)
+        app.services.reminders?.let { app.services.work.launch { it.check() } }
     }
 
     /** Asks for permission to show reminders; null where there is nothing to ask. */
@@ -84,11 +99,18 @@ class MainActivity : ComponentActivity() {
         return if (needed) ({ notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }) else null
     }
 
-    /** Asks once per launch, and only when an account is saved, so there are events to remind of. */
-    private fun askForNotifications(services: CalendarServices) {
-        val ask = notificationRequest() ?: return
+    /** Besides the first run, asks once: when the user first saves an event with a reminder. */
+    private fun askWhenReminderSaved(services: CalendarServices) {
         lifecycleScope.launch {
-            if (services.savedAccounts() == SavedAccounts.Some) ask()
+            services.notifications.wanted.filter { it }.collect {
+                services.notifications.asked()
+                val asked = reminderAskChoice()
+                val ask = notificationRequest()
+                if (ask != null && asked.read() == null) {
+                    asked.write("true")
+                    ask()
+                }
+            }
         }
     }
 }
