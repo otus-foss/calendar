@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.otusfoss.calendar.core.settings.domain.ScheduleView
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleControls
@@ -44,6 +45,7 @@ internal fun SchedulePanel(
     dates: CalendarDates,
     room: DateRoomState,
     search: ScheduleSearch?,
+    strip: WeekStrip,
     onOpenNavigation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -58,10 +60,29 @@ internal fun SchedulePanel(
         // An empty action gives the pill the same inset at the end as the chevron has at the start.
         trailingAction = if (search != null) ({}) else null,
         chips = pills ?: {},
-        motion = panelMotion(ui, controls, dates, room, search),
+        motion = panelMotion(ui, controls, dates, room, search, strip),
     ) {
         Header(ui, controls, room, search)
     }
+}
+
+/** The week strip under the header: its [height] now, and how much of it is [missing]. */
+internal class WeekStrip(
+    val height: Dp,
+    val missing: Dp,
+)
+
+/** The strip, which the Month view does without and search takes away while it is open. */
+@Composable
+internal fun weekStrip(
+    ui: ScheduleUi,
+    room: DateRoomState,
+    search: ScheduleSearch?,
+): WeekStrip {
+    val month = ui.view == ScheduleView.Month
+    val full = room.motion {}.restingHeight
+    val height by animateDpAsState(if (month || search?.open == true) 0.dp else full, motionTween())
+    return WeekStrip(height, missing = if (month) 0.dp else (full - height).coerceAtLeast(0.dp))
 }
 
 /** The panel's room: the date room, search's, or none under the Month view's header. */
@@ -72,6 +93,7 @@ private fun panelMotion(
     dates: CalendarDates,
     room: DateRoomState,
     search: ScheduleSearch?,
+    strip: WeekStrip,
 ): PanelMotion {
     val month = ui.view == ScheduleView.Month
     val searching = search?.open == true
@@ -83,10 +105,15 @@ private fun panelMotion(
             !month || room.expansion.expanded -> PanelRoom.Dates
             else -> PanelRoom.None
         }
-    val strip = room.motion {}.restingHeight
-    val rest by animateDpAsState(if (month || searching) 0.dp else strip, motionTween())
+    // Over shown results the panel does not drag open: the room would have no button to show them with.
+    val drags =
+        if (searchRoom) {
+            search.expansion.takeIf { search.results == null || it.expanded }
+        } else {
+            room.expansion.takeIf { !month }
+        }
     return PanelMotion(
-        expansion = if (searchRoom) search.expansion else room.expansion.takeIf { !month },
+        expansion = drags,
         expanded = {
             Crossfade(shows, Modifier.fillMaxSize(), animationSpec = motionTween()) { held ->
                 when (held) {
@@ -96,7 +123,7 @@ private fun panelMotion(
                 }
             }
         },
-    ).resting(rest)
+    ).resting(strip.height)
 }
 
 /** Opens the sidebar, or leaves search while it is open. */
