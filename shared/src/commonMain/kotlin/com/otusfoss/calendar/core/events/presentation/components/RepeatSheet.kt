@@ -8,6 +8,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -16,10 +17,13 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.presentation.formatRepeat
 import com.otusfoss.calendar.core.events.presentation.formatRepeatLine
+import com.otusfoss.core.dateformat.firstDayOfWeek
+import com.otusfoss.core.designsystem.calendar.controls.elements.WeekdayPicker
 import com.otusfoss.core.designsystem.shared.rows.components.Collapsible
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
+import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
 import com.otusfoss.core.designsystem.shared.selection.components.SaveOnDone
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
@@ -29,8 +33,8 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
 /**
- * Picks how often an event that starts on [start] repeats. A weekly rule shows [weekdays] with the
- * chosen days, which always keep the day of [start], and reads the rule back under them. A rule the
+ * Picks how often an event that starts on [start] repeats. A weekly rule shows the weekdays, which
+ * always keep the day of [start], and reads the rule back under them. A rule the
  * app cannot make stands first under its own name and stays unless another row is picked. Done runs
  * [onPick] when the rule changed.
  */
@@ -40,10 +44,10 @@ fun RepeatSheet(
     start: LocalDate,
     onPick: (Repeat) -> Unit,
     onDismiss: () -> Unit,
-    weekdays: @Composable (chosen: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -> Unit) -> Unit,
 ) {
     val dates = LocalDateFormatter.current
     val startDay = start.dayOfWeek
+    val weekStart = remember { firstDayOfWeek() }
     var days by rememberSaveable(stateSaver = DaysSaver) {
         mutableStateOf((repeat as? Repeat.Weekly)?.days.orEmpty() + startDay)
     }
@@ -65,12 +69,18 @@ fun RepeatSheet(
                     Box {
                         Collapsible(row == RepeatRow.Weekly) {
                             WeeklyDays(dates.formatRepeatLine(Repeat.Weekly(days), start)) {
-                                weekdays(days) { days = it + startDay }
+                                WeekdayPicker(
+                                    days,
+                                    onToggle = { days = if (it in days) days - it else days + it },
+                                    weekStart = weekStart,
+                                    locked = startDay,
+                                )
                             }
                         }
                     }
                 },
             ),
+        style = PickStyle.Check,
     )
 }
 

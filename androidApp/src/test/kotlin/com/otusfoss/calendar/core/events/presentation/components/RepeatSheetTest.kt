@@ -1,16 +1,9 @@
 package com.otusfoss.calendar.core.events.presentation.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
@@ -25,9 +18,7 @@ import com.otusfoss.calendar.core.events.domain.RepeatUnit
 import com.otusfoss.calendar.core.showSheet
 import com.otusfoss.calendar.sample.SampleEvents
 import com.otusfoss.calendar.screenshot
-import com.otusfoss.core.dateformat.shortWeekday
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
-import com.otusfoss.core.designsystem.theme.tokens.core.Sizes
 import kotlinx.datetime.DayOfWeek
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -44,19 +35,17 @@ class RepeatSheetTest {
         repeat: Repeat = Repeat.Never,
         theme: ThemeBase = ThemeBase.Otus,
     ) = compose.showSheet(theme) { close ->
-        RepeatSheet(repeat, SampleEvents.day(14), { picked += it }, close) { chosen, onChange ->
-            Weekdays(chosen, onChange)
-        }
+        RepeatSheet(repeat, SampleEvents.day(14), { picked += it }, close)
     }
 
     private fun row(label: String) = compose.onNode(hasText(label) and isSelectable())
 
-    private fun day(label: String) = compose.onNode(hasText(label) and isToggleable())
+    private fun day(name: String) = compose.onNode(hasContentDescription(name) and isToggleable())
 
     private fun choose(label: String) = row(label).performScrollTo().performClick()
 
     private fun done() {
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.waitForIdle()
     }
 
@@ -71,7 +60,7 @@ class RepeatSheetTest {
 
         compose.onNodeWithText("On").assertIsDisplayed()
         compose.onNodeWithText("Every Wednesday from 14 October").assertIsDisplayed()
-        day("Wed").assertIsOn()
+        day("Wednesday").assertIsOn()
 
         choose("Every day")
 
@@ -82,7 +71,7 @@ class RepeatSheetTest {
     fun theLineReadsTheChosenDaysBackAndDoneReturnsThem() {
         show()
         choose("Every week")
-        day("Mon").performClick()
+        day("Monday").performClick()
 
         compose.onNodeWithText("Every Monday and Wednesday from 14 October").assertIsDisplayed()
         row("Every week").assertIsSelected()
@@ -94,9 +83,9 @@ class RepeatSheetTest {
     @Test
     fun theDayOfTheStartStaysChosen() {
         show(Repeat.Weekly(setOf(DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)))
-        day("Wed").performClick()
+        day("Wednesday").performClick()
 
-        day("Wed").assertIsOn()
+        day("Wednesday").assertIsOn()
         compose.onNodeWithText("Every Wednesday and Friday from 14 October").assertIsDisplayed()
     }
 
@@ -149,20 +138,5 @@ class RepeatSheetTest {
     fun repeatInLight() {
         show(Repeat.Weekly(setOf(DayOfWeek.WEDNESDAY)), ThemeBase.Light)
         compose.screenshot("sheet-repeat-light")
-    }
-}
-
-/** Stands in for the weekday circles, which the app passes into the sheet. */
-@Composable
-private fun Weekdays(
-    chosen: Set<DayOfWeek>,
-    onChange: (Set<DayOfWeek>) -> Unit,
-) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        DayOfWeek.entries.forEach { day ->
-            val toggle =
-                Modifier.toggleable(day in chosen) { on -> onChange(if (on) chosen + day else chosen - day) }
-            Text(shortWeekday(day), toggle.heightIn(min = Sizes.touchTarget))
-        }
     }
 }

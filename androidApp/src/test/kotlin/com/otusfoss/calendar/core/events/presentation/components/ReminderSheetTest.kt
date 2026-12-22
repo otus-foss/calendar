@@ -48,7 +48,7 @@ class ReminderSheetTest {
     }
 
     private fun done() {
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.waitForIdle()
     }
 

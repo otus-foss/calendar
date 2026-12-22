@@ -44,7 +44,7 @@ class CalendarPickSheetTest {
     private fun row(name: String) = compose.onNode(hasText(name) and isSelectable())
 
     private fun done() {
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.waitForIdle()
     }
 
