@@ -11,6 +11,10 @@ fun Context.themeChoice(): StoredChoice = StoredChoice(SharedPreferenceValues(th
 fun Context.firstRunChoice(): StoredChoice =
     StoredChoice(SharedPreferenceValues(this, "otus_calendar_first_run"), "first_run")
 
+/** Whether saving an event with a reminder has already asked for notifications. */
+fun Context.reminderAskChoice(): StoredChoice =
+    StoredChoice(SharedPreferenceValues(this, "otus_calendar_reminder_ask"), "asked")
+
 fun Context.animationChoice(): StoredChoice = StoredChoice(SharedPreferenceValues(this, "otus_animation"), "speed")
 
 fun Context.fontChoice(): StoredChoice = StoredChoice(SharedPreferenceValues(this, "otus_font"), "font")
