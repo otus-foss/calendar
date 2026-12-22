@@ -90,9 +90,9 @@ The first page's state, views and search slot are in [the Schedule](schedule.md)
 
 The event page closes when its event is deleted elsewhere while the page is open, and shows the
 invitation page for an event the user can only answer. The event form closes before its save is answered. A refused save shows a
-toast that stays; its action asks the app for the event, and the event page opens the form again
-with what was typed (`RefusedForm` in `app/pages/EventFormPage.kt`). The screen that saved may be
-gone by then, so the action does not use that screen's navigation.
+toast that stays. The screen that saved may be gone by then, so its action only says which form it
+wants, and `App` shows it, with what was typed, over whichever page is open. Back returns to that
+page as it was (`RefusedForm` in `app/pages/EventFormPage.kt`).
 
 Code that runs without a screen, such as an alarm or a worker, reaches the app through
 `CalendarServices` as well. See [reminders](reminders.md).

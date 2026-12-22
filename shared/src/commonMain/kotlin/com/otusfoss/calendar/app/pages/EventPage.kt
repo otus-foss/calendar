@@ -28,7 +28,6 @@ internal fun EventPage(
     val services = context.states.services
     val scope = rememberCoroutineScope()
     val state = remember(page) { EventState(page.key, services.events, services.calendars, scope, services.changes) }
-    ReopenRefusedForm(context)
     CloseWhenGone(page, state, context)
     val answersOnly =
         state.details
