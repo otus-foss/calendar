@@ -4,6 +4,7 @@ import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.storage.StoreSpec
 import com.otusfoss.calendar.core.storage.TextCodec
+import com.otusfoss.calendar.core.sync.domain.RefusedChange
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -96,6 +97,21 @@ internal fun List<WaitingChange>.nextFor(
     }
 }
 
+/**
+ * [create] and what followed it up to the destroy that takes it back, when that destroy may go: none
+ * of them is held, so nothing can be undone any more, and none waits for a change of another object.
+ * Null when the server has to hear of them.
+ */
+internal fun List<WaitingChange>.takenBack(create: WaitingChange): Set<String>? {
+    val same = filter { it.ref == create.ref }
+    val end = same.indexOfFirst { it.action == ChangeAction.Destroy }
+    if (end < 0) return null
+    val chain = same.take(end + 1)
+    val ids = chain.mapTo(HashSet()) { it.id }
+    val others = mapTo(HashSet()) { it.id } - ids
+    return ids.takeIf { chain.none { it.held || it.needs in others } }
+}
+
 /** The changes that wait, by login, written at once so they survive the app closing right after. */
 internal object WaitingChangeStore : StoreSpec<String, List<WaitingChange>>(
     "changes",
@@ -112,5 +128,13 @@ internal object EventNameStore : StoreSpec<String, Map<String, Map<String, Strin
     "event_names",
     TextCodec.Text,
     TextCodec.json(MapSerializer(String.serializer(), MapSerializer(String.serializer(), String.serializer()))),
+    commit = true,
+)
+
+/** The refusals the user was not told yet, by the refused change's id. */
+internal object UnheardStore : StoreSpec<String, RefusedChange>(
+    "refusals",
+    TextCodec.Text,
+    TextCodec({ it.name }, { name -> RefusedChange.entries.firstOrNull { it.name == name } }),
     commit = true,
 )
