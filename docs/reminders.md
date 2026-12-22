@@ -30,6 +30,13 @@ safe to run at any time, and runs never overlap. It runs:
 - after a restart, an app update, a change of the time or zone, or of the exact alarm permission;
 - after each background sync, and when the app comes to the front.
 
+Only a reminder that came due since the last check sounds. One that was past before the device knew
+its event, as when a 14:00 event is saved at 13:50 with a reminder 15 minutes before, or right after
+signing in, is noted as shown without a notification. With no check before, nothing in the past
+sounds. A phone that was off at the time still shows the reminder once it starts, while the event
+runs. The time of the last check is kept with the shown reminders, and moves only while
+notifications are allowed, so one that came due while they were off still shows.
+
 An alarm carries nothing. It only asks for another run, which reads the events again, so the alarm of
 a moved or deleted event shows nothing wrong. At most 64 alarms are set at once (Android allows 500),
 one of them a week ahead. The last one to fire plans the ones after it.
@@ -44,8 +51,9 @@ One channel, "Reminders", of high importance. A notification shows the title, th
 place; it opens the event, and goes when the event ends. On a locked screen the device's setting
 decides whether it shows in full or only as "Reminder".
 
-`ShownReminders` notes what was shown in the sealed `reminders` store until the event is over, so
-nothing shows twice and a cleared notification stays away. Removing an account forgets its entries.
+`ShownReminders` notes what was shown in the sealed `reminders` store until a week after the event
+ends, so nothing shows twice, also when the end is moved later, and a cleared notification stays
+away. Removing an account forgets its entries.
 Nothing is noted while notifications are off, so a reminder still shows once they are allowed.
 
 ## Permission
@@ -58,8 +66,15 @@ watches. `NotificationAccess.off` is true while reminders cannot show.
 
 | Worker | When | Does |
 | --- | --- | --- |
-| `SendChangesWorker` | a minute after the app leaves the screen, once there is a network | sends the changes that wait, and tries again while some do |
-| `CalendarSyncWorker` | every four hours with a network | syncs, then runs the reminders |
+| `SendChangesWorker` | once there is a network, after a send left changes waiting; also a minute after the app leaves the screen while some wait | sends them, and tries again while some do |
+| `CalendarSyncWorker` | every four hours, also offline | syncs when it can, then runs the reminders |
+
+A new wake never waits out a failing run's backoff: `UniqueRun`, copied from Mail, replaces the
+waiting run with one at the earlier of both times, and follows a running one.
+
+On Android 12 and 12L, turning off "Alarms & reminders" stops the app and cancels its exact alarms
+without a broadcast. The next `CalendarSyncWorker` run sets them again, inexact, which is why it
+runs without a network too.
 
 ## What it is connected to
 

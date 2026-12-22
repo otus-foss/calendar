@@ -48,6 +48,7 @@ open class OtusCalendarApplication :
                     cache = deviceCalendarCache(calendarCacheDriver(this, "otus_calendar_cache.db"), storageCipher),
                 ),
             reminderDevice = ReminderDevice(reminderNotifications, AndroidReminderAlarms(this)),
+            wakeSend = { SendChangesWorker.wake(this) },
         )
 
     /** The shared preferences file of the device store [name]; each store keeps its own. */

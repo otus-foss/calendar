@@ -20,7 +20,8 @@ class RecoveringCalendarCache(
     override suspend fun readAll(
         loginId: String,
         kind: CacheKind,
-    ): List<CachedObject> = recovering(reportFailure = false) { readAll(loginId, kind) }
+        unopened: (accountId: String) -> Unit,
+    ): List<CachedObject> = recovering(reportFailure = false) { readAll(loginId, kind, unopened) }
 
     override suspend fun value(
         loginId: String,

@@ -21,13 +21,16 @@ class SealedCalendarCache(
     override suspend fun readAll(
         loginId: String,
         kind: CacheKind,
+        unopened: (accountId: String) -> Unit,
     ): List<CachedObject> {
         val sealed = cache.readAll(loginId, kind)
         return withContext(opening) {
             sealed.mapNotNull { item ->
                 ensureActive()
                 val context = objectContext(loginId, kind, item.accountId, item.id)
-                cipher.open(item.json, context)?.let { item.copy(json = it) }
+                val json = cipher.open(item.json, context)
+                if (json == null) unopened(item.accountId)
+                json?.let { item.copy(json = it) }
             }
         }
     }

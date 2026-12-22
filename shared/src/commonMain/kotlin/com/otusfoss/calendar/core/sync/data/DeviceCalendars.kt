@@ -3,6 +3,7 @@ package com.otusfoss.calendar.core.sync.data
 import com.otusfoss.calendar.core.cache.CacheStorageException
 import com.otusfoss.calendar.core.cache.CalendarCache
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
+import com.otusfoss.calendar.core.sync.domain.RefusedChange
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.LoginLifecycle
 import com.otusfoss.core.jmap.login.LoginLifecycleException
@@ -10,6 +11,7 @@ import com.otusfoss.core.storage.StringMapStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlin.coroutines.CoroutineContext
 
@@ -19,7 +21,8 @@ import kotlin.coroutines.CoroutineContext
  *
  * [stores] gives the sealed store of a name; with `commit`, a write is on disk when it returns. The
  * device's copy is read in [scope] at once, so it shows before the first sync. A login that was just
- * saved syncs there too, so its events show without waiting for the next sync.
+ * saved syncs there too, so its events show without waiting for the next sync. [wake] is called
+ * once a send leaves changes waiting, so the platform can try again in the background.
  */
 class DeviceCalendars(
     private val connections: JmapConnections,
@@ -28,15 +31,22 @@ class DeviceCalendars(
     private val scope: CoroutineScope,
     io: CoroutineContext = Dispatchers.IO,
     work: CoroutineContext = Dispatchers.Default,
+    wake: () -> Unit = {},
 ) : LoginLifecycle {
     internal val copy = DeviceCopy(cache, stores, connections::savedLogins, io, work)
     private val guard = LoginGuard()
     private val orders = LoginLocks()
-    private val sender = ChangeSender(connections, cache, copy, guard, orders)
+    private val sender = ChangeSender(connections, cache, copy, guard, orders, wake, work)
     internal val queue = ChangeQueue(copy, sender)
 
     val events = StoredEvents(copy, queue)
-    val sync: CalendarSync = JmapCalendarSync(connections, cache, copy, guard, orders, sender)
+    val sync: CalendarSync = JmapCalendarSync(connections, cache, copy, guard, orders, sender, work)
+
+    /**
+     * What a server refused with no caller waiting for the result, such as during a sync. Each is
+     * given once, also after the app closed in between.
+     */
+    val refusals: Flow<List<RefusedChange>> get() = copy.unheard
 
     init {
         scope.launch { copy.read() }
@@ -47,6 +57,11 @@ class DeviceCalendars(
      * when some still wait for the network or the server.
      */
     suspend fun sendWaiting(): Boolean = queue.sendWaiting()
+
+    /** Whether a change waits to reach its server, also one still held for Undo. */
+    val hasWaiting: Boolean get() =
+        copy.state.value.waiting
+            .isNotEmpty()
 
     override suspend fun connected(loginId: String) {
         guard.renew(loginId)

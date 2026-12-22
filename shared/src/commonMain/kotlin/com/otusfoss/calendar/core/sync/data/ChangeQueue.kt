@@ -2,6 +2,8 @@ package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.sync.domain.HeldChange
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /**
  * Saves changes to the queue, which shows them at once, and sends them. A change is saved before it
@@ -24,15 +26,27 @@ internal class ChangeQueue(
         var added = emptyList<WaitingChange>()
         copy.update { state ->
             added = make(state)
-            state.adding(added)
+            // Whoever gets these back hears what becomes of them.
+            state.copy(awaited = state.awaited + added.map { it.id }).adding(added)
         }
         return added
     }
 
     private suspend fun send(changes: List<WaitingChange>): ChangeResult {
-        sender.send(changes.mapTo(HashSet()) { it.loginId })
-        return copy.read().resultOf(changes.map { it.id })
+        val ids = changes.mapTo(HashSet()) { it.id }
+        var failed = true
+        try {
+            sender.send(changes.mapTo(HashSet()) { it.loginId })
+            failed = false
+            return release(ids).resultOf(ids)
+        } finally {
+            // The caller gets no result, so a later refusal is news again.
+            if (failed) withContext(NonCancellable) { release(ids) }
+        }
     }
+
+    /** From here on a refusal of [ids] is told by [DeviceCopy.unheard]. */
+    private suspend fun release(ids: Set<String>): CopyState = copy.update { it.copy(awaited = it.awaited - ids) }
 
     private inner class Held(
         private val changes: List<WaitingChange>,
@@ -43,8 +57,10 @@ internal class ChangeQueue(
         override suspend fun undo() {
             copy.update { state ->
                 val held = state.waiting.filter { it.id in ids && it.held }.mapTo(HashSet()) { it.id }
-                state.without(state.withDependents(held))
+                state.without(state.withDependents(held)).copy(awaited = state.awaited - ids)
             }
+            // What waited behind the held change may go now.
+            sender.send(changes.mapTo(HashSet()) { it.loginId })
         }
 
         override suspend fun send(): ChangeResult {

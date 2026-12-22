@@ -196,4 +196,17 @@ class ChangeQueueTest {
 
             assertEquals("Lunch", calendars.title(alexEvent(lunch)))
         }
+
+    @Test
+    fun undoSendsWhatWaitedBehindTheHeldChange() =
+        runTest {
+            val lunch = server.putEvent(event("Lunch"))
+            val calendars = synced()
+            val held = calendars.events.hold { delete(alexEvent(lunch)) }
+            calendars.events.save { patch(alexEvent(lunch), titled("Dinner")) }
+
+            held.undo()
+
+            assertEquals(listOf("Dinner"), server.titles())
+        }
 }

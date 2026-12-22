@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
 
 /**
  * For every saved login: sends the changes that wait, then fetches what changed. One run happens at
@@ -31,6 +32,8 @@ internal class JmapCalendarSync(
     private val guard: LoginGuard,
     private val orders: LoginLocks,
     private val sender: ChangeSender,
+    /** Where a run happens, since it reads answers and builds maps of thousands of events. */
+    private val work: CoroutineContext,
 ) : CalendarSync {
     override val status: StateFlow<SyncStatus> = copy.status
 
@@ -45,7 +48,7 @@ internal class JmapCalendarSync(
             // A run that started after this was asked has done it already.
             if (answered >= mine) return
             val covers = count.withLock { asked }
-            run()
+            withContext(work) { run() }
             answered = covers
         }
     }

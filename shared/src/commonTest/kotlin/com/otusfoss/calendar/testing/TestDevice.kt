@@ -21,6 +21,7 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestScope
 import kotlinx.io.IOException
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
 /** Alex's login at `cal.test`: one account `a` with the calendar `home`. */
@@ -55,7 +56,11 @@ class TestDevice(
     /** The device's sealed stores by name. */
     val stores = mutableMapOf<String, InMemoryStringMapStore>()
 
-    fun start(scope: CoroutineScope): DeviceCalendars {
+    fun start(
+        scope: CoroutineScope,
+        work: CoroutineContext = EmptyCoroutineContext,
+        wake: () -> Unit = {},
+    ): DeviceCalendars {
         val connections = JmapConnections(JmapClient(engine()), logins, EmptyCoroutineContext)
         return DeviceCalendars(
             connections,
@@ -63,7 +68,8 @@ class TestDevice(
             stores = { name, _ -> stores.getOrPut(name) { InMemoryStringMapStore() } },
             scope = scope,
             io = EmptyCoroutineContext,
-            work = EmptyCoroutineContext,
+            work = work,
+            wake = wake,
         )
     }
 

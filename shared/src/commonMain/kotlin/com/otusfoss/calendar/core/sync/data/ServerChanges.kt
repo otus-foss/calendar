@@ -2,6 +2,7 @@ package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
+import com.otusfoss.calendar.core.sync.domain.RefusedChange
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -70,13 +71,19 @@ internal fun CopyState.replacingEvents(
     return withEvents(account, now, gone)
 }
 
-/** Without anything of [loginId]. */
-internal fun CopyState.withoutLogin(loginId: String): CopyState =
-    withAccounts(loginId, emptyList()).copy(
-        logins = logins - loginId,
-        waiting = waiting.filterNot { it.loginId == loginId },
-        refused = refused + waiting.filter { it.loginId == loginId }.map { it.id },
-    )
+/**
+ * Without anything of [loginId]. What needs one of its changes is taken back too, whoever's it is:
+ * the delete of a move into this login would otherwise go out without the create.
+ */
+internal fun CopyState.withoutLogin(loginId: String): CopyState {
+    val mine = waiting.filter { it.loginId == loginId }.mapTo(HashSet()) { it.id }
+    val gone = withDependents(mine)
+    // The user knows what went with the login, but not what another login lost with it.
+    val news = (gone - mine - awaited).associateWith { RefusedChange.SaveEvent }
+    return without(gone)
+        .withAccounts(loginId, emptyList())
+        .copy(logins = logins - loginId, refused = refused + gone, unheard = unheard + news)
+}
 
 /** Takes each new event in [put] that a waiting create made for that create. */
 private fun CopyState.adopting(

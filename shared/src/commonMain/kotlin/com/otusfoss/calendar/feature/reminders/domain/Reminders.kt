@@ -59,23 +59,26 @@ class Reminders(
     }
 
     /**
-     * One notification per event, from its latest due reminder. A new one sounds, one on screen is
+     * One notification per event, from its latest due reminder. One that came due since the last
+     * check sounds; one that was past before, as of an event saved just now or right after signing
+     * in, is only noted as shown. One on screen is
      * brought up to date without a sound, one the user cleared stays away, and one whose event no
      * longer holds it goes, as when the event moved to later.
      */
-    private fun post(
+    private suspend fun post(
         due: List<Reminder>,
         now: Instant,
     ) {
         val showing = device.notifications.showing()
+        val since = shown.lastCheck ?: now
         val events =
             due.groupBy { it.content }.values.map { ofEvent ->
                 val latest = ofEvent.maxBy { it.at }
                 latest.copy(copies = ofEvent.flatMap { it.keys }.distinct() - latest.occurrence.key)
             }
         events.forEach { reminder ->
-            val unseen = reminder !in shown
-            if (unseen || reminder.keys.any { it in showing }) device.notifications.show(reminder, silent = !unseen)
+            val sounds = reminder.at >= since && reminder !in shown
+            if (sounds || reminder.keys.any { it in showing }) device.notifications.show(reminder, silent = !sounds)
         }
         (showing - events.map { it.occurrence.key }.toSet()).forEach(device.notifications::remove)
         shown.add(due, now)

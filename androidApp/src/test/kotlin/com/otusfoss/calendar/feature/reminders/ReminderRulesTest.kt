@@ -68,6 +68,10 @@ class ReminderRulesTest {
         val fair = SampleEvents.printFair
         phone.remind(fair, listOf(1.days))
         phone.have(fair, review)
+        // A check the evening before, so the fair's reminder comes due after the last one.
+        phone.clock.moveTo(13, "23:00")
+        phone.check()
+        phone.clock.moveTo(14, "13:40")
         phone.check()
         assertEquals(listOf("Print fair"), phone.titles())
         phone.clearNotifications()

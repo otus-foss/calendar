@@ -5,15 +5,21 @@ import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.storage.DeviceStore
+import com.otusfoss.calendar.core.sync.domain.RefusedChange
 import com.otusfoss.calendar.core.sync.domain.SyncStatus
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.core.storage.StringMapStore
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -34,6 +40,7 @@ internal class DeviceCopy(
     private val waitingStore =
         DeviceStore(stores(WaitingChangeStore.name, WaitingChangeStore.commit), WaitingChangeStore)
     private val nameStore = DeviceStore(stores(EventNameStore.name, EventNameStore.commit), EventNameStore)
+    private val unheardStore = DeviceStore(stores(UnheardStore.name, UnheardStore.commit), UnheardStore)
     private val lock = Mutex()
     private val mutableState = MutableStateFlow(CopyState())
     private val mutableEvents = MutableStateFlow<Map<EventKey, CalendarEvent>?>(null)
@@ -45,14 +52,23 @@ internal class DeviceCopy(
     val calendars: StateFlow<Map<CalendarKey, JsonObject>?> = mutableCalendars.asStateFlow()
     val status: StateFlow<SyncStatus> = mutableStatus.asStateFlow()
 
+    /** Refusals nobody was told, taken off the list once the collector has had them. */
+    val unheard: Flow<List<RefusedChange>> =
+        flow {
+            state.map { it.unheard }.distinctUntilChanged().filter { it.isNotEmpty() }.collect { news ->
+                emit(news.values.toList())
+                update { it.copy(unheard = it.unheard - news.keys) }
+            }
+        }
+
     /** The state, once the device's copy has been read. */
     suspend fun read(): CopyState = update { it }
 
     /** Applies [change] and returns the new state. */
     suspend fun update(change: (CopyState) -> CopyState): CopyState =
         lock.withLock {
-            if (!mutableState.value.read) publish(load())
-            publish(change(mutableState.value))
+            if (!mutableState.value.read) publish(withContext(work) { load() })
+            publish(withContext(work) { change(mutableState.value) })
         }
 
     /** Reads [login]'s kept copy unless it is in the state already, and takes its name from it. */
@@ -80,8 +96,10 @@ internal class DeviceCopy(
             withContext(io) { nameStore.read() }
                 .flatMap { (loginId, accounts) -> accounts.map { (id, mine) -> AccountKey(loginId, id) to mine } }
                 .toMap()
+        val unheard = withContext(io) { unheardStore.read() }
         // This is the app's next start, so what was held goes out with the next sync.
-        var state = CopyState(read = true, names = names, waiting = waiting.map { it.copy(held = false) })
+        val released = waiting.map { it.copy(held = false) }
+        var state = CopyState(read = true, names = names, waiting = released, unheard = unheard)
         saved.forEach { state = state.withKept(it, cache.kept(it.id, work)) }
         return state
     }
@@ -109,6 +127,8 @@ internal class DeviceCopy(
     ) = withContext(io) {
         // Names first: a create still in the queue beside its name is simply named again.
         if (before.names != next.names) nameStore.write(next.names.byLogin())
+        // Before the queue, so a refused change is never gone without a word about it.
+        if (before.unheard != next.unheard) unheardStore.write(next.unheard)
         if (before.waiting != next.waiting) waitingStore.write(next.waiting.groupBy { it.loginId })
     }
 }

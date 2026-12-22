@@ -21,11 +21,14 @@ internal class KeptLogin(
     val calendars: List<Pair<String, JsonObject>> = emptyList(),
     val events: List<Pair<String, CalendarEvent>> = emptyList(),
     val synced: Boolean = false,
+    /** Whether the cache could not be read, so what it keeps is unknown. */
+    val unread: Boolean = false,
 )
 
 /**
  * What the cache kept of [loginId], read on [work]; nothing when it cannot be read. An account with
- * a row that no longer reads loses its event state, so the next sync reads it in full.
+ * events that do not show, because a row no longer opens or reads or the account itself is not
+ * listed, loses its event state, so the next sync reads it in full.
  */
 internal suspend fun CalendarCache.kept(
     loginId: String,
@@ -34,14 +37,16 @@ internal suspend fun CalendarCache.kept(
     try {
         val accounts = value(loginId, ACCOUNTS)?.decodedOrNull(AccountList).orEmpty()
         val calendarRows = readAll(loginId, CacheKind.Calendar)
-        val eventRows = readAll(loginId, CacheKind.Event)
+        val unopened = mutableSetOf<String>()
+        val eventRows = readAll(loginId, CacheKind.Event, unopened::add)
         val synced = value(loginId, SYNCED) != null
         val calendars = withContext(work) { calendarRows.parsed { it } }
         val events = withContext(work) { eventRows.parsed(::CalendarEvent) }
-        forgetStates(loginId, events.unread)
+        val unlisted = events.read.map { it.first }.toSet() - accounts.map { it.id }.toSet()
+        forgetStates(loginId, unopened + events.unread + unlisted)
         KeptLogin(accounts, calendars.read, events.read, synced)
     } catch (expected: CacheStorageException) {
-        KeptLogin()
+        KeptLogin(unread = true)
     }
 
 /** With what [kept] holds of [login]. */
@@ -56,7 +61,7 @@ internal fun CopyState.withKept(
             event.id?.let { eventKey(account, it) to event }
         }
     return copy(
-        logins = logins + (login.id to StoredLogin(login.name, kept.synced)),
+        logins = logins + (login.id to StoredLogin(login.name, kept.synced, kept.unread)),
         accounts = accounts + kept.accounts.associateBy { AccountKey(login.id, it.id) },
         calendars =
             calendars +

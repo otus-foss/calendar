@@ -19,8 +19,9 @@ internal class AccountReading(
     private val cache: CalendarCache,
     private val copy: DeviceCopy,
 ) {
-    suspend fun read() {
-        val saved = cache.readValue(account.loginId, eventStateName(account.accountId))
+    /** With [full], the events are read in full, whatever state is saved. */
+    suspend fun read(full: Boolean) {
+        val saved = if (full) null else cache.readValue(account.loginId, eventStateName(account.accountId))
         val answer = calls.read(saved)
         val reread = keep(answer)
         if (saved == null || reread || !apply(saved, pageOrNull { answer.changes() })) readAll()

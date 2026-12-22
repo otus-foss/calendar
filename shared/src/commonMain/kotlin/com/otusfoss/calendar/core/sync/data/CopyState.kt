@@ -4,16 +4,21 @@ import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
+import com.otusfoss.calendar.core.sync.domain.RefusedChange
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
 import com.otusfoss.calendar.core.sync.domain.SyncStatus
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
-/** A saved login, by the [name] the user gave it; [synced] once a sync of it has finished. */
+/**
+ * A saved login, by the [name] the user gave it; [synced] once a sync of it has finished. [unread]
+ * while the device's copy of it could not be read, so a sync must not trust the saved states.
+ */
 internal data class StoredLogin(
     val name: String,
     val synced: Boolean = false,
+    val unread: Boolean = false,
 )
 
 /** One JMAP account that holds calendars. [own] is the login's own, the others are shared with it. */
@@ -45,6 +50,10 @@ internal data class CopyState(
     val waiting: List<WaitingChange> = emptyList(),
     /** Changes of this process the server turned down, or that went with one it did. */
     val refused: Set<String> = emptySet(),
+    /** Changes a caller waits for, which tells the user itself when they are refused. */
+    val awaited: Set<String> = emptySet(),
+    /** Refusals nobody was told, by the change's id. They are saved, so none is lost. */
+    val unheard: Map<String, RefusedChange> = emptyMap(),
     val running: Boolean = false,
     val problem: SyncProblem? = null,
 ) {

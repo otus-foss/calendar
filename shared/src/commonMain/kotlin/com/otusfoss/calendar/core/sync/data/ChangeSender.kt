@@ -9,6 +9,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
 
 /** What one pass over the queue has tried. */
 internal class SendRun {
@@ -35,21 +37,25 @@ internal class ChangeSender(
     private val copy: DeviceCopy,
     private val guard: LoginGuard,
     private val orders: LoginLocks,
+    /** Asks for a later run, once something is left that waits for the network or the server. */
+    private val wake: () -> Unit,
+    private val work: CoroutineContext,
 ) {
     private val triesLock = Mutex()
     private val tries = QueueTries()
 
     /** Sends what waits of [logins], or of every login, until nothing more can go. */
-    suspend fun send(logins: Set<String>? = null): SendRun {
-        val run = SendRun()
-        do {
-            val before = run.taken
-            val waiting = copy.read().waiting.map { it.loginId }
-            waiting.distinct().filter { logins == null || it in logins }.forEach { send(it, run) }
-            // A change may have waited for one of another login.
-        } while (run.taken > before)
-        return run
-    }
+    suspend fun send(logins: Set<String>? = null): SendRun =
+        withContext(work) {
+            val run = SendRun()
+            do {
+                val before = run.taken
+                val waiting = copy.read().waiting.map { it.loginId }
+                waiting.distinct().filter { logins == null || it in logins }.forEach { send(it, run) }
+                // A change may have waited for one of another login.
+            } while (run.taken > before)
+            run
+        }
 
     private suspend fun send(
         loginId: String,
@@ -73,7 +79,7 @@ internal class ChangeSender(
     ) {
         var unclear = 0
         while (loginId !in run.stopped) {
-            val change = copy.read().waiting.nextFor(loginId, run.passed) ?: return
+            val change = copy.read().waiting.nextFor(loginId, run.passed) ?: break
             when (val delivery = attempt(change)) {
                 is Delivery.Answered -> {
                     record(session, change, delivery)
@@ -96,6 +102,7 @@ internal class ChangeSender(
                 }
             }
         }
+        if (run.retry) wake()
     }
 
     private suspend fun attempt(change: WaitingChange): Delivery =

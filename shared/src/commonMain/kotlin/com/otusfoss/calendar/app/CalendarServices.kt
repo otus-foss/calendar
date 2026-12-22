@@ -66,10 +66,14 @@ class CalendarServices(
     private val avatarStore: AvatarStore = EmptyAvatarStore,
     private val stores: CalendarDeviceStores = CalendarDeviceStores(),
     private val io: CoroutineContext = Dispatchers.IO,
+    /** Where sync and the change queue do their heavy work; tests keep it on their own thread. */
+    private val computing: CoroutineContext = Dispatchers.Default,
     /** The device's notifications and alarms; null where reminders are not built, such as on iOS. */
     private val reminderDevice: ReminderDevice? = null,
     /** What reminders and background work follow in place of the device's calendars, for tests. */
     private val sources: ReminderSources? = null,
+    /** Has the platform send later what a send left waiting. */
+    private val wakeSend: () -> Unit = {},
     createClient: () -> JmapClient = { JmapClient() },
 ) {
     private val client by lazy(createClient)
@@ -89,7 +93,12 @@ class CalendarServices(
     }
 
     /** The device's copy of the calendars, its sync, and the queue of changes; see docs/storage.md. */
-    private val deviceCalendars by lazy { DeviceCalendars(connections, stores.cache, stores.sealed, work, io) }
+    private val deviceCalendars by lazy {
+        DeviceCalendars(connections, stores.cache, stores.sealed, work, io, computing, wakeSend)
+    }
+
+    /** Whether a change waits to reach its server, for the app that leaves the screen. */
+    val changesWait: Boolean get() = deviceCalendars.hasWaiting
 
     internal val sync: CalendarSync get() = deviceCalendars.sync
     internal val calendars: CalendarRepository by lazy { StoredCalendarRepository(deviceCalendars, work) }
@@ -134,7 +143,7 @@ class CalendarServices(
     val visibility = CalendarVisibility()
 
     /** Says what became of the user's changes, with Undo for those that wait for it. */
-    internal val changes by lazy { ChangeToasts(toasts, work, visibility.shown) }
+    internal val changes by lazy { ChangeToasts(toasts, work, visibility.shown, deviceCalendars.refusals) }
 
     /** What the platform asks the app to open. */
     val requests = CalendarRequests()

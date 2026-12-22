@@ -22,6 +22,7 @@ class InMemoryCalendarCache : CalendarCache {
     override suspend fun readAll(
         loginId: String,
         kind: CacheKind,
+        unopened: (accountId: String) -> Unit,
     ): List<CachedObject> =
         lock.withLock {
             logins[loginId]

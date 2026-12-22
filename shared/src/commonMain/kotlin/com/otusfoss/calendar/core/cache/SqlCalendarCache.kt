@@ -19,6 +19,7 @@ class SqlCalendarCache(
     override suspend fun readAll(
         loginId: String,
         kind: CacheKind,
+        unopened: (accountId: String) -> Unit,
     ): List<CachedObject> =
         io {
             objects

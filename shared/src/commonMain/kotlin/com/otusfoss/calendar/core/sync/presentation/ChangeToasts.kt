@@ -3,15 +3,18 @@ package com.otusfoss.calendar.core.sync.presentation
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.sync.domain.HeldChange
+import com.otusfoss.calendar.core.sync.domain.RefusedChange
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
@@ -20,7 +23,8 @@ import kotlin.time.Duration.Companion.seconds
  * Says what became of changes that already show on screen. A held change, such as a deletion,
  * shows with Undo and leaves the device once when its toast goes, by its timer or a swipe. Changes
  * of one kind count up in one toast, such as "2 events deleted", whose Undo takes all of them back.
- * A change the server refuses is taken back and named.
+ * A change the server refuses is taken back and named, also one refused [later], with nobody
+ * waiting for it; that waits until the app is on screen.
  *
  * Every change runs in [work], on the main thread, which outlives pages and activities as the
  * toasts do, so a page can close at once. A toast only counts its time while it is drawn, so once
@@ -30,12 +34,16 @@ class ChangeToasts(
     val toasts: ToastState,
     private val work: CoroutineScope,
     shown: StateFlow<Boolean>,
+    later: Flow<List<RefusedChange>> = emptyFlow(),
 ) {
     /** The held changes each toast counts, by the toast's group. */
     private val counted = mutableMapOf<HeldKind, List<Held>>()
 
     /** Every held change that was neither sent nor taken back, also one whose toast is on its way out. */
     private val waiting = mutableSetOf<Held>()
+
+    /** How many refusals each refusal toast counts. */
+    private val refused = mutableMapOf<Refusal, Int>()
 
     /** How many changes were held so far, so one that arrives off screen gets an Undo window of its own. */
     private val heldCount = MutableStateFlow(0)
@@ -46,6 +54,11 @@ class ChangeToasts(
                 if (visible) return@collectLatest
                 delay(UNDO_WINDOW)
                 sendAll()
+            }
+        }
+        work.launch {
+            shown.collectLatest { visible ->
+                if (visible) later.collect { news -> news.forEach { refuse(it.refusal) } }
             }
         }
     }
@@ -108,7 +121,14 @@ class ChangeToasts(
         result: ChangeResult,
         refusal: Refusal,
     ) {
-        if (result == ChangeResult.Refused) toasts.show(ToastMessage(refusal.text, group = refusal))
+        if (result == ChangeResult.Refused) refuse(refusal)
+    }
+
+    /** Refusals of one kind count up in one toast. */
+    private fun refuse(refusal: Refusal) {
+        val count = 1 + (refused[refusal]?.takeIf { toasts.isShowing(refusal) } ?: 0)
+        refused[refusal] = count
+        toasts.show(ToastMessage(refusal.text(count), group = refusal))
     }
 
     /** A change that is settled once, by Undo or by leaving the device, whichever comes first. */

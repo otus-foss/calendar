@@ -80,8 +80,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        (application as OtusCalendarApplication).services.visibility.hide()
-        if (!isChangingConfigurations) SendChangesWorker.wake(this)
+        val services = (application as OtusCalendarApplication).services
+        services.visibility.hide()
+        if (!isChangingConfigurations) SendChangesWorker.leaving(this, services.changesWait)
     }
 
     /** Tells the app whether reminders can show, and shows those that are due now that they can. */

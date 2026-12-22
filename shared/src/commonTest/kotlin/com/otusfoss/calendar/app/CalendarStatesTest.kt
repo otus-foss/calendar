@@ -50,7 +50,7 @@ class CalendarStatesTest {
     private fun TestScope.states(vararg logins: String): CalendarStates {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
-        val services = CalendarServices(SavedLogins(logins.toList()), io = dispatcher)
+        val services = CalendarServices(SavedLogins(logins.toList()), io = dispatcher, computing = dispatcher)
         var chosen: AccountKey? = null
         return CalendarStates(services, CoroutineScope(dispatcher), { chosen }, { chosen = it })
     }

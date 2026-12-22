@@ -45,6 +45,8 @@ so every object is kept by account too.
 | `event_names` | The device id of each event made here, by login, account, and server id | at once (`commit`) |
 | `people` | Each login's contacts and directory entries, for the people search | soon after (`apply`) |
 
+| `refusals` | What kind of change was refused, while the user has not been told | at once (`commit`) |
+
 An event made on this device gets a `device:` id. The server later gives it another, and the name
 store keeps the first one as its key, also after the cache is lost. A JMAP id holds no colon, so
 the two cannot clash. A calendar made here keeps no device id: once the server names it, its key
@@ -65,7 +67,10 @@ account ids, kinds, and object ids stay readable, because the database finds row
 two device stores must be `SealedMapStore`s: a waiting change carries event text.
 
 A text that does not open reads as missing. A missing event state means the next sync reads that
-account in full.
+account in full. So that no event stays missing, an account loses its state when one of its event
+rows no longer opens or reads, or when its events are kept but the account list does not name it.
+When the cache cannot be read at all, as while the database is locked, the next sync reads that
+login in full, whatever states are saved.
 
 ## Memory
 
@@ -75,6 +80,9 @@ laid over it. With no change waiting it is the server's map itself, so it is not
 of the state is saved first and shown after, and the two cannot be split by a canceled caller.
 
 ## Sync
+
+A sync, a send, and each change to the state run on `Dispatchers.Default`, not on the caller's
+thread: they parse the server's answers and build maps of every event.
 
 The app syncs each time it comes on screen, and once a login has been saved. A background job syncs
 a few times a day; see [reminders](reminders.md).
@@ -98,7 +106,8 @@ An account is read in full when:
 - the server says there are more changes but does not move the state;
 - it is another user's account and the calendars the user may read in it changed, because sharing
   a calendar changes no event;
-- a kept event row no longer reads.
+- a kept event row no longer opens or reads;
+- the device's copy of the login could not be read.
 
 A full read asks for all ids in pages of `CalendarEvent/query` until a page is empty, then fetches
 them in groups of at most 256 and replaces the account's events in one write. If events change
@@ -131,10 +140,15 @@ one step, so nothing flickers.
 
 A new calendar shows at once but takes no events until the server has it.
 
+`save` and `HeldChange.send` return what became of the change, and their caller tells the user.
+A change refused with nobody waiting for it, such as during a sync, is in
+`DeviceCalendars.refusals`. `ChangeToasts` collects it while the app is on screen. The kind is read
+from what the change does, so a refusal is counted once with what depended on it.
+
 ### Holds
 
 `hold` returns a `HeldChange`. The change shows but does not leave the device. `send` lets it go,
-and `undo` removes it with what was added on top of it. A sync never sends a held change. A held
+and `undo` removes it with what was added on top of it, then sends what waited behind it. A sync never sends a held change. A held
 change still waiting when the app starts again is let go then. Later changes of the same event
 wait behind it.
 
@@ -156,6 +170,10 @@ A change that needs a refused one is refused with it, as is every change to an e
 was refused. Mail keeps a change to a read-only account; Calendar drops it, because one login has
 several accounts and a read-only share must not stop the changes of the others.
 
+An event made and deleted before the server has it is not sent at all: once the delete may go,
+it is dropped with the create and what is between them, so its people hear nothing. A create that
+went out without an answer is first looked up by its `uid`; if the server has it, the delete is sent.
+
 When the answer to a request is lost, or the app closes between send and answer:
 
 - a patch is sent again, which changes nothing more;
@@ -168,14 +186,17 @@ Other failures:
 - **A problem of one login** leaves the others running. The status shows the problem the user can
   do most about: `SignIn`, then `Server`, then `Offline`.
 - **A login removed while it syncs**: its requests are canceled and nothing it fetched is saved.
-  Its rows, waiting changes, and names are deleted. A change still waiting for it is lost.
+  Its rows, waiting changes, and names are deleted. A change still waiting for it is lost, and so
+  is one of another login that needs it, such as the delete of a move into the removed login, so the
+  event stays where it was.
 - **A cache that cannot be erased** stops the removal (`LoginLifecycleException`).
 - **A broken database**: after a lasting failure the cache continues in memory until the next
   start, and sync reads everything again. A locked database fails only that operation.
 - **A disk that cannot save**: what came from the server still shows.
 
-`DeviceCalendars.sendWaiting` sends what may go and returns true while something still waits for
-the network or the server, for a background job to try again.
+A send that leaves something waiting for the network or the server, from a change or from a sync,
+calls the platform back, which queues a background job. `DeviceCalendars.sendWaiting` sends what
+may go and returns true while something still waits, for that job to try again.
 
 ## Stalwart notes
 
