@@ -2,7 +2,6 @@ package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.sync.domain.HeldChange
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
@@ -35,13 +34,14 @@ internal class ChangeQueue(
 
     private suspend fun send(changes: List<WaitingChange>): ChangeResult {
         val ids = changes.mapTo(HashSet()) { it.id }
-        return try {
+        var failed = true
+        try {
             sender.send(changes.mapTo(HashSet()) { it.loginId })
-            release(ids).resultOf(ids)
-        } catch (left: CancellationException) {
-            // Nobody waits any more, so a later refusal is news again.
-            withContext(NonCancellable) { release(ids) }
-            throw left
+            failed = false
+            return release(ids).resultOf(ids)
+        } finally {
+            // The caller gets no result, so a later refusal is news again.
+            if (failed) withContext(NonCancellable) { release(ids) }
         }
     }
 
