@@ -2,7 +2,9 @@ package com.otusfoss.calendar
 
 import android.app.Application
 import androidx.work.Configuration
+import com.otusfoss.calendar.app.CalendarDeviceStores
 import com.otusfoss.calendar.app.CalendarServices
+import com.otusfoss.calendar.core.cache.deviceCalendarCache
 import com.otusfoss.calendar.feature.reminders.domain.ReminderDevice
 import com.otusfoss.core.avatar.FileAvatarStore
 import com.otusfoss.core.dateformat.DateFormatter
@@ -39,9 +41,20 @@ open class OtusCalendarApplication :
         CalendarServices(
             AndroidLoginStore(this),
             avatarStore = FileAvatarStore(File(cacheDir, "avatars-v1").absolutePath),
-            sealedStore = { name -> SealedMapStore(PreferenceMap(this, "otus_calendar_$name"), storageCipher, name) },
+            stores =
+                CalendarDeviceStores(
+                    sealed = { name, commit -> SealedMapStore(preferences(name, commit), storageCipher, name) },
+                    settings = preferences("settings"),
+                    cache = deviceCalendarCache(calendarCacheDriver(this, "otus_calendar_cache.db"), storageCipher),
+                ),
             reminderDevice = ReminderDevice(reminderNotifications, AndroidReminderAlarms(this)),
         )
+
+    /** The shared preferences file of the device store [name]; each store keeps its own. */
+    private fun preferences(
+        name: String,
+        commit: Boolean = false,
+    ) = PreferenceMap(this, "otus_calendar_$name", commit)
 
     override fun onCreate() {
         super.onCreate()

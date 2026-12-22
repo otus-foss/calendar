@@ -98,7 +98,7 @@ internal fun List<WaitingChange>.nextFor(
 
 /** The changes that wait, by login, written at once so they survive the app closing right after. */
 internal object WaitingChangeStore : StoreSpec<String, List<WaitingChange>>(
-    "calendar_changes",
+    "changes",
     TextCodec.Text,
     TextCodec.json(ListSerializer(WaitingChange.serializer())),
     commit = true,
@@ -109,7 +109,7 @@ internal object WaitingChangeStore : StoreSpec<String, List<WaitingChange>>(
  * key stays the same after the server names it, and after the cache is lost.
  */
 internal object EventNameStore : StoreSpec<String, Map<String, Map<String, String>>>(
-    "calendar_event_names",
+    "event_names",
     TextCodec.Text,
     TextCodec.json(MapSerializer(String.serializer(), MapSerializer(String.serializer(), String.serializer()))),
     commit = true,

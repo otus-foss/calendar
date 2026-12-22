@@ -8,6 +8,7 @@ import android.service.notification.StatusBarNotification
 import com.otusfoss.calendar.AndroidReminderAlarms
 import com.otusfoss.calendar.AndroidReminderNotifications
 import com.otusfoss.calendar.OtusCalendarApplication
+import com.otusfoss.calendar.app.CalendarDeviceStores
 import com.otusfoss.calendar.app.CalendarServices
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.Occurrence
@@ -71,7 +72,7 @@ open class ReminderTestApplication : OtusCalendarApplication() {
 
     override fun createServices(): CalendarServices =
         CalendarServices(
-            sealedStore = { name -> stores.getOrPut(name) { InMemoryStringMapStore() } },
+            stores = CalendarDeviceStores({ name, _ -> stores.getOrPut(name) { InMemoryStringMapStore() } }),
             io = Dispatchers.Unconfined,
             reminderDevice =
                 ReminderDevice(
@@ -81,12 +82,11 @@ open class ReminderTestApplication : OtusCalendarApplication() {
                     AndroidReminderAlarms(this),
                     clock.device,
                 ),
-            sources = {
+            sources =
                 ReminderSources(events, sync) {
                     sends++
                     waiting
-                }
-            },
+                },
         ) { JmapClient(fakeCalendarServer()) }
 
     override fun onCreate() {

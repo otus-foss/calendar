@@ -1,6 +1,18 @@
 package com.otusfoss.calendar.app
 
+import com.otusfoss.calendar.core.calendars.data.StoredCalendarRepository
+import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
+import com.otusfoss.calendar.core.events.domain.EventRepository
+import com.otusfoss.calendar.core.events.domain.EventSearch
+import com.otusfoss.calendar.core.events.domain.InvitationRepository
+import com.otusfoss.calendar.core.people.domain.AvailabilitySource
+import com.otusfoss.calendar.core.people.domain.PeopleSearch
+import com.otusfoss.calendar.core.settings.data.StoredSettingsRepository
+import com.otusfoss.calendar.core.settings.domain.SettingsRepository
+import com.otusfoss.calendar.core.sync.data.DeviceCalendars
+import com.otusfoss.calendar.core.sync.domain.CalendarSync
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
+import com.otusfoss.calendar.feature.reminders.domain.AskingEventRepository
 import com.otusfoss.calendar.feature.reminders.domain.ReminderDevice
 import com.otusfoss.calendar.feature.reminders.domain.ReminderSources
 import com.otusfoss.calendar.feature.reminders.domain.Reminders
@@ -23,8 +35,6 @@ import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.core.jmap.login.LoginStoreException
-import com.otusfoss.core.storage.InMemoryStringMapStore
-import com.otusfoss.core.storage.StringMapStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -43,20 +53,19 @@ enum class SavedAccounts { None, Some, Unreadable }
  * that outlives every screen. Each platform passes its protected [LoginStore] and app-private
  * stores; the defaults keep everything in memory.
  *
- * Repositories go here, each a `lazy` property built from [connections] and [sealedStore]. A
- * repository that keeps data for a login also joins the lifecycles of [accounts], so removing
- * the account clears it.
+ * Repositories go here, each a `lazy` property. What Calendar shows and changes goes through
+ * [deviceCalendars]; what else keeps data for a login joins the lifecycles of [accounts], so
+ * removing the account clears it.
  */
 class CalendarServices(
     private val logins: LoginStore = InMemoryLoginStore(),
     private val avatarStore: AvatarStore = EmptyAvatarStore,
-    /** The device's sealed store of a name, such as the changes waiting for the server. */
-    internal val sealedStore: (name: String) -> StringMapStore = { InMemoryStringMapStore() },
+    private val stores: CalendarDeviceStores = CalendarDeviceStores(),
     private val io: CoroutineContext = Dispatchers.IO,
     /** The device's notifications and alarms; null where reminders are not built, such as on iOS. */
     private val reminderDevice: ReminderDevice? = null,
-    /** What reminders and background work follow; connect it here once storage and the events exist. */
-    private val sources: CalendarServices.() -> ReminderSources? = { null },
+    /** What reminders and background work follow in place of the device's calendars, for tests. */
+    private val sources: ReminderSources? = null,
     createClient: () -> JmapClient = { JmapClient() },
 ) {
     private val client by lazy(createClient)
@@ -71,19 +80,34 @@ class CalendarServices(
     }
 
     internal val accounts: AccountRepository by lazy {
-        val lifecycles = listOf(avatars, shownReminders)
+        val lifecycles = listOf(deviceCalendars, avatars, shownReminders)
         JmapAccountRepository(client, connections, logins, CalendarAccountService, lifecycles)
     }
 
-    private val shownReminders by lazy { ShownReminders(sealedStore("reminders")) }
+    /** The device's copy of the calendars, its sync, and the queue of changes; see docs/storage.md. */
+    private val deviceCalendars by lazy { DeviceCalendars(connections, stores.cache, stores.sealed, work, io) }
 
-    /** What background work keeps fresh and reminders read; null until both are connected. */
-    val reminderSources: ReminderSources? by lazy { sources() }
+    internal val sync: CalendarSync get() = deviceCalendars.sync
+    internal val calendars: CalendarRepository by lazy { StoredCalendarRepository(deviceCalendars, work) }
+    internal val settings: SettingsRepository by lazy { StoredSettingsRepository(stores.settings) }
 
-    /** Reminders on this device; null without a device for them or [reminderSources]. */
+    /** The events; saving one with a reminder asks for the permission to show it. */
+    internal val events: EventRepository by lazy { AskingEventRepository(NoEvents, notifications::ask) }
+    internal val eventSearch: EventSearch get() = NoEvents
+    internal val invitations: InvitationRepository get() = NoEvents
+    internal val people: PeopleSearch get() = NoEvents
+    internal val availability: AvailabilitySource get() = NoEvents
+
+    private val shownReminders by lazy { ShownReminders(stores.sealed("reminders", false)) }
+
+    /** What background work keeps fresh and reminders read. */
+    val reminderSources: ReminderSources by lazy {
+        sources ?: ReminderSources(events, sync, deviceCalendars::sendWaiting)
+    }
+
+    /** Reminders on this device; null without a device for them. */
     val reminders: Reminders? by lazy {
-        val device = reminderDevice ?: return@lazy null
-        reminderSources?.let { Reminders(it, device, shownReminders, io) }
+        reminderDevice?.let { Reminders(reminderSources, it, shownReminders, io) }
     }
 
     /** Whether reminders can show, and when to ask for that. */

@@ -285,7 +285,8 @@ Owns `shared/actionbar`, `shared/sidebar`, `shared/forms` (new), `calendar/event
   screen readers. The selection slides. With large text the labels stay readable.
 - `EventRow` and `EventGroup`: time column, color bar (hollow for a proposed event), title, place;
   "All day"; rows in one card. `CalendarChip`: dot, name, optional chevron, for the panel's edge.
-  `WeekdayPicker` in the order of the week start. `CalendarPickRow`: dot, name, check.
+  `WeekdayPicker` in the order of the week start. `ChoiceSheet` in `PickStyle.Check` lists the
+  calendars: dot, name, check.
 - Form rows: a label column and a slot, a row with a text field, a row with a switch, and a
   collapsible row. Move Mail's `ComposeLine`, `ComposeField`, `RecipientLine`, and `AddressInput` to
   `shared/forms` when they fit, else build on their parts.
@@ -367,7 +368,8 @@ Owns `core/*/presentation`. Text and sheets that two or more features need. Pict
   "Every Monday and Wednesday from 14 October"), reminders ("15 minutes before", "At start time", "1 day
   before", "None", "15 minutes before and 1 more"), answers, "Untitled event"; `ScopeSheet`,
   `RepeatSheet`, `ReminderSheet`.
-- `core/calendars/presentation`: CSS color to `FolderColor`, `CalendarPickSheet` grouped by account.
+- `core/calendars/presentation`: CSS color to `FolderColor`, `CalendarPickSheet` with every calendar
+  in one card, as drawn.
 - `core/sync/presentation`: `ChangeToasts`, which shows a held change with Undo, sends it when its
   toast goes, says when a change was refused, and lives in the process's scope as Mail's `MoveToasts`.
 - Tests for every label with plural, year change, and both day orders; for the sheets; for toasts:

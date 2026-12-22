@@ -23,7 +23,7 @@ class SendChangesWorker(
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val services = (applicationContext as OtusCalendarApplication).services
-        val waiting = services.reminderSources?.sendWaiting?.invoke() ?: return Result.success()
+        val waiting = services.reminderSources.sendWaiting()
         // A change the server refused is taken back, which can move a reminder.
         services.reminders?.check()
         return if (waiting) Result.retry() else Result.success()

@@ -21,8 +21,7 @@ class CalendarSyncWorker(
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val services = (applicationContext as OtusCalendarApplication).services
-        val sources = services.reminderSources ?: return Result.success()
-        sources.sync.refresh()
+        services.reminderSources.sync.refresh()
         services.reminders?.check()
         return Result.success()
     }

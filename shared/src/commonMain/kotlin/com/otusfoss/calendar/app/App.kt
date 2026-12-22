@@ -19,6 +19,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.calendar.app.pages.AppSidebar
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import com.otusfoss.calendar.core.events.presentation.components.EventDeletionSheets
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastHost
 import com.otusfoss.core.designsystem.shared.pages.components.BottomClearance
 import com.otusfoss.core.designsystem.shared.pages.components.LocalBottomClearance
@@ -30,6 +31,7 @@ import com.otusfoss.core.designsystem.theme.motion.LocalMotionScale
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.core.settings.presentation.components.rememberDateFormatter
 import com.otusfoss.core.storage.inMemoryChoice
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 /** Calendar: the first run, or the pages with the sidebar over them. */
@@ -60,6 +62,7 @@ fun App(
         navigation.go(page.withEvent(key))
         sidebar.close()
     }
+    SyncOnScreen(services)
     val onboarding = rememberOnboarding(services, firstRun)
     AppTheme(settings) {
         Box(Modifier.fillMaxSize()) {
@@ -75,6 +78,7 @@ fun App(
                         }
                     }
                 }
+                EventDeletionSheets(states.deletion)
                 ToastHost(states.toasts, Modifier.align(Alignment.BottomCenter))
                 AppSidebar(sidebar, page.destination, context)
             }
@@ -96,6 +100,16 @@ private fun AppTheme(
             LocalBottomClearance provides remember { BottomClearance() },
             content = content,
         )
+    }
+}
+
+/** Fetches what changed elsewhere each time the app comes on screen, and finishes when it leaves. */
+@Composable
+private fun SyncOnScreen(services: CalendarServices) {
+    LaunchedEffect(services) {
+        services.visibility.shown.filter { it }.collect {
+            services.work.launch { services.sync.refresh() }
+        }
     }
 }
 

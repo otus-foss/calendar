@@ -1,6 +1,10 @@
 package com.otusfoss.calendar
 
+import app.cash.sqldelight.driver.native.NativeSqliteDriver
+import com.otusfoss.calendar.app.CalendarDeviceStores
 import com.otusfoss.calendar.app.CalendarServices
+import com.otusfoss.calendar.core.cache.CalendarDatabase
+import com.otusfoss.calendar.core.cache.deviceCalendarCache
 import com.otusfoss.core.avatar.FileAvatarStore
 import com.otusfoss.core.jmap.login.IosLoginStore
 import com.otusfoss.core.storage.KeychainTextCipher
@@ -17,6 +21,15 @@ internal fun iosCalendarServices(): CalendarServices {
     return CalendarServices(
         IosLoginStore(),
         avatarStore = FileAvatarStore("$caches/avatars-v1"),
-        sealedStore = { name -> SealedMapStore(UserDefaultsMap("otus.calendar.$name"), cipher, name) },
+        stores =
+            CalendarDeviceStores(
+                sealed = { name, _ -> SealedMapStore(UserDefaultsMap("otus.calendar.$name"), cipher, name) },
+                settings = UserDefaultsMap("otus.calendar.settings"),
+                cache =
+                    deviceCalendarCache(
+                        NativeSqliteDriver(CalendarDatabase.Schema, "otus_calendar_cache.db"),
+                        cipher,
+                    ),
+            ),
     )
 }

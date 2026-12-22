@@ -8,12 +8,13 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
+import com.otusfoss.calendar.core.events.presentation.EventDeletion
 import com.otusfoss.core.accounts.presentation.AccountsState
 import com.otusfoss.core.avatar.ui.presentation.OwnAvatarsState
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import kotlinx.coroutines.CoroutineScope
 
-/** What outlives a page: the chosen account, the accounts, their avatars, and the toasts. */
+/** What outlives a page: the chosen account, the accounts, their avatars, the toasts, and a deletion. */
 internal class CalendarStates(
     val services: CalendarServices,
     scope: CoroutineScope,
@@ -31,6 +32,9 @@ internal class CalendarStates(
     var chosenAccount: AccountKey?
         get() = chosen()?.takeIf { key -> accounts.loading || accounts.accounts.any { it.id == key.loginId } }
         set(value) = choose(value)
+
+    /** Deletes an event from any page; `App` shows what it asks. */
+    val deletion = EventDeletion(services.events, services.changes)
 
     val ownAvatars = OwnAvatarsState(services.ownAvatars(), photos = null, scope)
 }

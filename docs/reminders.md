@@ -61,19 +61,14 @@ watches. `NotificationAccess.off` is true while reminders cannot show.
 | `SendChangesWorker` | a minute after the app leaves the screen, once there is a network | sends the changes that wait, and tries again while some do |
 | `CalendarSyncWorker` | every four hours with a network | syncs, then runs the reminders |
 
-## Connecting
+## What it is connected to
 
-Storage, the event repository, and the Settings page are separate work. Join them like this:
+`CalendarServices` gives reminders and workers its events, its sync, and the queue as
+`ReminderSources`. Its `events` are an `AskingEventRepository`, so saving a reminder asks for the
+permission. The Reminder row in Settings reads "Notifications are off" while
+`services.notifications.off` is true.
 
-1. In `CalendarServices`, give `sources` a default that returns
-   `ReminderSources(events, devices.sync, devices::sendWaiting)`. `events` is the `EventRepository`
-   and `devices` is the `DeviceCalendars`.
-2. Hand screens `AskingEventRepository(events, notifications::ask)`, so saving a reminder asks for
-   the permission.
-3. In Settings, give the Reminder row "Notifications are off" while `services.notifications.off` is
-   true.
-
-The repository must keep these promises:
+Reminders rely on three promises of `EventRepository`:
 
 - `occurrences` emits nothing before the device's copy is read. An early empty list would cancel the
   alarms and remove the notifications on screen.

@@ -41,8 +41,8 @@ so every object is kept by account too.
 
 | Store | Holds | Written |
 | --- | --- | --- |
-| `calendar_changes` | The waiting changes, by login | at once (`commit`) |
-| `calendar_event_names` | The device id of each event made here, by login, account, and server id | at once (`commit`) |
+| `changes` | The waiting changes, by login | at once (`commit`) |
+| `event_names` | The device id of each event made here, by login, account, and server id | at once (`commit`) |
 
 An event made on this device gets a `device:` id. The server later gives it another, and the name
 store keeps the first one as its key, also after the cache is lost. A JMAP id holds no colon, so
@@ -70,6 +70,9 @@ laid over it. With no change waiting it is the server's map itself, so it is not
 of the state is saved first and shown after, and the two cannot be split by a canceled caller.
 
 ## Sync
+
+The app syncs each time it comes on screen, and once a login has been saved. A background job syncs
+a few times a day; see [reminders](reminders.md).
 
 `CalendarSync.refresh` runs one sync at a time. Calls made while one runs share the next one.
 Logins run side by side. For each login:

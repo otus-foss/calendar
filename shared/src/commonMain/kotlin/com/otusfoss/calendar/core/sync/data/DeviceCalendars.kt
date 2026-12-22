@@ -18,13 +18,14 @@ import kotlin.coroutines.CoroutineContext
  * and the queue behind both. `app` makes one per process and registers it as a [LoginLifecycle].
  *
  * [stores] gives the sealed store of a name; with `commit`, a write is on disk when it returns. The
- * device's copy is read in [scope] at once, so it shows before the first sync.
+ * device's copy is read in [scope] at once, so it shows before the first sync. A login that was just
+ * saved syncs there too, so its events show without waiting for the next sync.
  */
 class DeviceCalendars(
     private val connections: JmapConnections,
     private val cache: CalendarCache,
     stores: (name: String, commit: Boolean) -> StringMapStore,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     io: CoroutineContext = Dispatchers.IO,
     work: CoroutineContext = Dispatchers.Default,
 ) : LoginLifecycle {
@@ -47,7 +48,10 @@ class DeviceCalendars(
      */
     suspend fun sendWaiting(): Boolean = queue.sendWaiting()
 
-    override suspend fun connected(loginId: String) = guard.renew(loginId)
+    override suspend fun connected(loginId: String) {
+        guard.renew(loginId)
+        scope.launch { sync.refresh() }
+    }
 
     /** Removes everything of the login; a change still waiting for it is lost. */
     override suspend fun removing(loginId: String) {

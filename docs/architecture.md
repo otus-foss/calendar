@@ -61,8 +61,8 @@ defined.
 ## App shell
 
 `App` takes three things from the platform: `SharedSettings` (theme, font, date format, animation
-speed), `CalendarServices` (login store, sealed stores, accounts, avatars, the process's work
-scope), and `FirstRun`. Android builds the services once in `OtusCalendarApplication`, iOS once per
+speed), `CalendarServices` (login store, device stores, accounts, avatars, the calendars and their
+sync, the process's work scope), and `FirstRun`. Android builds the services once in `OtusCalendarApplication`, iOS once per
 process in `MainViewController`.
 
 - `CalendarPage` is the page on screen. A page knows its parent, which system back and the chevron
@@ -76,12 +76,15 @@ process in `MainViewController`.
   settings, and the navigation, and pages with a key also take their page. A page file connects a
   feature's screen to them and holds no behavior of its own.
 
-To add a repository, make it a `by lazy` property of `CalendarServices`, built from `connections`
-and `sealedStore("<name>")`. Add it to the lifecycles of `accounts` when it stores data per login,
-so that removing the account removes the data, and hand its state to pages through
-`CalendarStates`.
+To add a repository, make it a `by lazy` property of `CalendarServices`. One over calendars or
+events is built from `deviceCalendars`. One that keeps something else per login opens its store with
+`stores.sealed` and joins the lifecycles of `accounts`, so that removing the account removes the
+data. Hand its state to pages through `CalendarStates`.
 
 What the app keeps on the device and how it reaches the server is in [storage and sync](storage.md).
+
+What a held event offers is the same on every page: `eventActions(page)` gives a page the menu, and
+`App` shows what deleting asks.
 
 Code that runs without a screen, such as an alarm or a worker, reaches the app through
 `CalendarServices` as well. See [reminders](reminders.md).
