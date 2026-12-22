@@ -2,6 +2,8 @@ package com.otusfoss.calendar.feature.event.presentation
 
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
+import com.otusfoss.calendar.core.calendars.domain.readCalendar
+import com.otusfoss.calendar.core.calendars.domain.saved
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.EventDraft
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
@@ -129,28 +131,29 @@ private fun Repeat.shifted(days: Int): Repeat {
     return Repeat.Weekly(this.days.map { week[(it.ordinal + days).mod(week.size)] }.toSet())
 }
 
+/** What a form without a calendar writes in the calendar's place. */
+private val NoCalendar = CalendarKey(AccountKey("", ""), "")
+
 private fun EventForm.encoded(): List<String> =
-    listOf(
-        calendar?.account?.loginId.orEmpty(),
-        calendar?.account?.accountId.orEmpty(),
-        calendar?.id.orEmpty(),
-        first.toString(),
-        from.toString(),
-        to.toString(),
-        last.toString(),
-        title,
-        allDay.toString(),
-        place,
-        repeat.encoded(),
-        reminders.joinToString(",") { it.toIsoString() },
-        reminderPicked.toString(),
-    )
+    (calendar ?: NoCalendar).saved() +
+        listOf(
+            first.toString(),
+            from.toString(),
+            to.toString(),
+            last.toString(),
+            title,
+            allDay.toString(),
+            place,
+            repeat.encoded(),
+            reminders.joinToString(",") { it.toIsoString() },
+            reminderPicked.toString(),
+        )
 
 /** Reads the fields in the order [encoded] writes them. */
 private fun decodedForm(fields: List<String>): EventForm {
     val text = fields.iterator()
     return EventForm(
-        calendar = decodedKey(login = text.next(), account = text.next(), id = text.next()),
+        calendar = text.readCalendar().takeUnless { it == NoCalendar },
         first = LocalDate.parse(text.next()),
         from = LocalTime.parse(text.next()),
         to = LocalTime.parse(text.next()),
@@ -163,12 +166,6 @@ private fun decodedForm(fields: List<String>): EventForm {
         reminderPicked = text.next().toBoolean(),
     )
 }
-
-private fun decodedKey(
-    login: String,
-    account: String,
-    id: String,
-): CalendarKey? = CalendarKey(AccountKey(login, account), id).takeUnless { id.isEmpty() }
 
 private fun decodedReminders(text: String) = text.split(",").filter { it.isNotEmpty() }.map(Duration::parseIsoString)
 

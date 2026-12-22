@@ -15,10 +15,11 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.core.calendars.domain.find
+import com.otusfoss.calendar.core.calendars.domain.readCalendar
+import com.otusfoss.calendar.core.calendars.domain.saved
 import com.otusfoss.calendar.core.calendars.presentation.components.CalendarPickSheet
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.EventRepository
@@ -149,10 +150,7 @@ private fun rememberClashes(
 }
 
 private val PickedCalendarSaver: Saver<CalendarKey?, List<String>> =
-    Saver(
-        save = { key -> key?.let { listOf(it.account.loginId, it.account.accountId, it.id) } },
-        restore = { (login, account, id) -> CalendarKey(AccountKey(login, account), id) },
-    )
+    Saver(save = { it?.saved() }, restore = { it.iterator().readCalendar() })
 
 /** [shown] is null until the event is read, and [onPickCalendar] when there is no other calendar. */
 @Composable

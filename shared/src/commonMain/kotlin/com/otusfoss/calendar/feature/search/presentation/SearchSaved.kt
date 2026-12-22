@@ -2,8 +2,8 @@ package com.otusfoss.calendar.feature.search.presentation
 
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
-import com.otusfoss.calendar.core.calendars.domain.AccountKey
-import com.otusfoss.calendar.core.calendars.domain.CalendarKey
+import com.otusfoss.calendar.core.calendars.domain.readCalendar
+import com.otusfoss.calendar.core.calendars.domain.saved
 import com.otusfoss.calendar.core.events.domain.EventQuery
 import com.otusfoss.calendar.core.people.domain.Person
 import kotlinx.datetime.LocalDate
@@ -30,7 +30,7 @@ fun written(saved: SearchSaved): List<Any> =
                 .orEmpty(),
         ),
         ArrayList(saved.query.people.flatMap { listOf(it.email, it.name.orEmpty()) }),
-        ArrayList(saved.query.calendars.flatMap { listOf(it.account.loginId, it.account.accountId, it.id) }),
+        ArrayList(saved.query.calendars.flatMap { it.saved() }),
     )
 
 fun readSearch(values: List<Any>): SearchSaved {
@@ -43,11 +43,7 @@ fun readSearch(values: List<Any>): SearchSaved {
                 text = values[TEXT_AT] as String,
                 people =
                     people.chunked(PERSON_PARTS).map { (email, name) -> Person(email, name.ifEmpty { null }) }.toSet(),
-                calendars =
-                    calendars
-                        .chunked(CALENDAR_PARTS)
-                        .map { (login, account, id) -> CalendarKey(AccountKey(login, account), id) }
-                        .toSet(),
+                calendars = calendars.chunked(CALENDAR_PARTS).map { it.iterator().readCalendar() }.toSet(),
                 days = days.takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it[0])..LocalDate.parse(it[1]) },
             ),
     )

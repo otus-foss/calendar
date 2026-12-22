@@ -15,6 +15,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
+import com.otusfoss.calendar.core.calendars.domain.readAccount
+import com.otusfoss.calendar.core.calendars.domain.saved
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
@@ -30,10 +32,7 @@ import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 
 private val PickedAccount =
-    listSaver<AccountKey, String>(
-        save = { listOf(it.loginId, it.accountId) },
-        restore = { (login, account) -> AccountKey(login, account) },
-    )
+    listSaver<AccountKey, String>(save = { it.saved() }, restore = { it.iterator().readAccount() })
 
 /**
  * Names a new calendar for one of [accounts]. With several, a row picks which, starting with
