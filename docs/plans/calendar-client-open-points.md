@@ -89,7 +89,9 @@ Others follow from how the app works:
 - The list and its number cover every account, whichever one the sidebar shows.
 - An invitation that has ended leaves the list within a minute.
 - Next free time is the closest free slot between 08:00 and 18:00, up to two weeks ahead.
-- Whole-day events and timed ones do not count as a clash.
+- "Also at this time" lists what keeps the user busy, and invitations that await an answer.
+- Whole-day events and timed ones do not count as a clash. In Availability the user's own whole-day
+  events do not block a timed meeting. Other people's do, because servers do not say which they are.
 - Stalwart tells nothing about other people's time unless they allow it, so it often reads "unknown".
 - Send stays off, without a reason, while "To" holds text that is no address.
 - People have initials, not their contact photos.
@@ -156,7 +158,8 @@ features. These are smaller:
 
 - An app icon. Android shows its placeholder, and iOS the template's.
 - A line for the current time in Day and 3 days.
-- The name of the account beside a calendar in the pickers. Two calendars called "Work" look alike.
+- The name of the account beside a calendar in the pickers, and on an invitation. With two accounts,
+  two calendars called "Personal" look alike, and nothing says which account was invited.
 - A month pill on the large phone of the Theme page.
 - Search in Settings, and picking a photo for an account.
 - Notifications on iOS.

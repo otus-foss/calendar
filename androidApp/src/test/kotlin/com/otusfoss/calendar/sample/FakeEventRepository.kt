@@ -53,7 +53,9 @@ class FakeEventRepository(
         time: EventTime,
         except: EventKey?,
     ): Flow<List<Occurrence>> =
-        events.map { all -> all.filter { it.busy && it.key.event != except && it.time.clashesWith(time) } }
+        events.map { all ->
+            all.filter { (it.busy || it.awaitsAnswer) && it.key.event != except && it.time.clashesWith(time) }
+        }
 
     override suspend fun save(
         draft: EventDraft,

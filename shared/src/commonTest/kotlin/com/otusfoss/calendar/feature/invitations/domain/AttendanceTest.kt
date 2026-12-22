@@ -39,8 +39,19 @@ class AttendanceTest {
     fun anOwnEventThatDoesNotKeepBusyAndTheMeetingItselfDoNotCount() {
         val own = listOf(occurrence("lunch", busy = false), occurrence("meeting", busy = true))
 
-        assertTrue(ownBusyTimes(own, EventKey(studio, "meeting")).isEmpty())
-        assertEquals(listOf(meeting), ownBusyTimes(own, EventKey(studio, "other")))
+        assertTrue(ownBusyTimes(own, occurrence("meeting", busy = true)).isEmpty())
+        assertEquals(listOf(meeting), ownBusyTimes(own, occurrence("other", busy = true)))
+    }
+
+    @Test
+    fun anOwnWholeDayEventFillsNoHoursOfATimedMeeting() {
+        val whole = EventTime.wholeDays(meeting.start.date)
+        val fair = occurrence("fair", busy = true).copy(time = whole)
+        val call = occurrence("call", busy = true)
+
+        assertEquals(listOf(meeting), ownBusyTimes(listOf(fair, call), occurrence("meeting", busy = true)))
+        val wholeMeeting = occurrence("meeting", busy = true).copy(time = whole)
+        assertEquals(listOf(whole), ownBusyTimes(listOf(fair, call), wholeMeeting))
     }
 
     @Test

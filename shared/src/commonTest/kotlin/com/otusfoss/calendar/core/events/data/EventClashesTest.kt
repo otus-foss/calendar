@@ -30,7 +30,7 @@ class EventClashesTest {
 
             val repository = with(events) { synced() }
 
-            assertEquals(listOf("Overlap"), repository.clashing("Itself"))
+            assertEquals(listOf("Asked", "Overlap"), repository.clashing("Itself"))
         }
 
     @Test

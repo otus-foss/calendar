@@ -1,6 +1,5 @@
 package com.otusfoss.calendar.feature.invitations.domain
 
-import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.people.domain.Availability
@@ -46,13 +45,16 @@ private fun Map<Person, Availability>.busyFrom(
         ?.filter { it.overlaps(time) }
         ?.minOfOrNull { maxOf(it.start, time.start) }
 
-/** When the user's own events keep them busy, leaving out the meeting [event] itself. */
+/**
+ * When the user's own events keep them from the [meeting], leaving out the meeting itself. As in
+ * [clashesWith][EventTime.clashesWith], a whole-day event fills no hours of a timed one.
+ */
 fun ownBusyTimes(
     occurrences: List<Occurrence>,
-    event: EventKey,
+    meeting: Occurrence,
 ): List<EventTime> =
     occurrences
-        .filter { it.busy && it.key.event != event }
+        .filter { it.busy && it.key.event != meeting.key.event && it.time.allDay == meeting.time.allDay }
         .map { it.time }
 
 /**

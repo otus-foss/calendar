@@ -20,7 +20,10 @@ interface EventRepository {
     /** One occurrence; null when it is gone. */
     fun event(key: OccurrenceKey): Flow<EventDetails?>
 
-    /** What else keeps the user busy and [clashes][EventTime.clashesWith] with [time], besides the event [except]. */
+    /**
+     * What else [clashes][EventTime.clashesWith] with [time], besides the event [except]: what keeps
+     * the user busy, and invitations that await their answer.
+     */
     fun clashes(
         time: EventTime,
         except: EventKey? = null,
