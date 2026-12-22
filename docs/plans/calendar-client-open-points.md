@@ -169,7 +169,8 @@ Several shared parts still end in "…", such as the toast and the notice in a b
 Not drawn, or waiting for a decision. The plan's [Left out](calendar-client.md#left-out) has the
 features. These are smaller:
 
-- An app icon. Android shows its placeholder, and iOS the template's.
+- The app icon in the launcher. Core has the logo as `CalendarAppIcon`, but Android still shows its placeholder
+  there, and iOS the template's.
 - A line for the current time in Day and 3 days.
 - The name of the account beside a calendar in the pickers, and on an invitation. With two accounts,
   two calendars called "Personal" look alike, and nothing says which account was invited.
