@@ -8,6 +8,9 @@ import com.otusfoss.calendar.core.events.domain.EventRepository
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
@@ -63,27 +66,33 @@ class ScheduleDays internal constructor(
 
 /**
  * The events of the weeks around the selected day and of the months around the shown one. Each range
- * is read on its own, and keeps its old events until the new ones are there.
+ * is read on its own, and keeps its old events until the new ones are there. It lasts longer than the
+ * page, so a page that comes back draws its days at once.
  */
-internal class ScheduleWindow(
+class ScheduleWindow(
     private val events: EventRepository,
     scope: CoroutineScope,
-    /** Runs at each read. The events also emit again when the device's zone changes, which can move the date. */
-    private val onRead: () -> Unit,
 ) {
     private var near by mutableStateOf<LoadedDays?>(null)
     private var months by mutableStateOf<LoadedDays?>(null)
     private val wantedNear = MutableStateFlow<LocalDateRange?>(null)
     private val wantedMonths = MutableStateFlow<LocalDateRange?>(null)
+    private val read = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    val loaded: List<LoadedDays> get() = listOfNotNull(near, months)
+    internal val loaded: List<LoadedDays> get() = listOfNotNull(near, months)
+
+    /** Whether the days around the selected one have been read at least once. */
+    internal val started: Boolean get() = near != null
+
+    /** One item per read. The events also emit again when the device's zone changes, which can move the date. */
+    internal val reads: Flow<Unit> get() = read
 
     init {
         scope.watch(wantedNear) { near = it }
         scope.watch(wantedMonths) { months = it }
     }
 
-    fun want(
+    internal fun want(
         selected: LocalDate,
         month: YearMonth,
         weekStart: DayOfWeek,
@@ -106,7 +115,7 @@ internal class ScheduleWindow(
         launch(start = CoroutineStart.UNDISPATCHED) {
             wanted.filterNotNull().collectLatest { range ->
                 events.occurrences(range).collect {
-                    onRead()
+                    read.tryEmit(Unit)
                     keep(LoadedDays(range, it))
                 }
             }

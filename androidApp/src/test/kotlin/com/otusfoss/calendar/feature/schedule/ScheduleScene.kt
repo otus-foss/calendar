@@ -9,6 +9,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -18,14 +21,17 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.otusfoss.calendar.MainActivity
+import com.otusfoss.calendar.core.events.domain.EventRepository
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.settings.domain.CalendarSettings
 import com.otusfoss.calendar.core.settings.domain.ScheduleView
 import com.otusfoss.calendar.core.showInTheme
 import com.otusfoss.calendar.core.sync.domain.SyncStatus
+import com.otusfoss.calendar.feature.schedule.presentation.ScheduleSelection
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleSources
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleState
+import com.otusfoss.calendar.feature.schedule.presentation.ScheduleWindow
 import com.otusfoss.calendar.feature.schedule.presentation.components.ScheduleActions
 import com.otusfoss.calendar.feature.schedule.presentation.components.ScheduleSearch
 import com.otusfoss.calendar.feature.schedule.presentation.screens.ScheduleScreen
@@ -49,7 +55,7 @@ import kotlinx.datetime.DayOfWeek
 /** A Schedule screen over the sample data, and what it asked of the app. */
 internal class ScheduleScene(
     view: ScheduleView = ScheduleView.Agenda,
-    val events: FakeEventRepository = FakeEventRepository(),
+    val events: EventRepository = FakeEventRepository(),
     status: SyncStatus = SyncStatus(loaded = true),
 ) {
     val settings = FakeSettingsRepository(CalendarSettings(view))
@@ -57,6 +63,9 @@ internal class ScheduleScene(
     val asked = mutableListOf<String>()
     lateinit var state: ScheduleState
     val search = FakeScheduleSearch()
+
+    /** Whether another page is open, which takes the Schedule out of the composition as the app does. */
+    var away by mutableStateOf(false)
 
     fun AndroidComposeTestRule<*, MainActivity>.show(
         theme: ThemeBase = ThemeBase.Otus,
@@ -70,19 +79,34 @@ internal class ScheduleScene(
                 LocalDensity provides Density(density.density, fontScale),
                 LocalLayoutDirection provides direction,
             ) {
-                Screen(clock)
+                // Both outlast the page, as they do in the app.
+                val pages = rememberSaveableStateHolder()
+                val kept = rememberCoroutineScope()
+                val days = remember { ScheduleWindow(events, kept) }
+                if (!away) pages.SaveableStateProvider("schedule") { Screen(clock, days) }
             }
         }
     }
 
     @Composable
-    private fun Screen(clock: MovingClock) {
+    private fun Screen(
+        clock: MovingClock,
+        days: ScheduleWindow,
+    ) {
         val scope = rememberCoroutineScope()
+        val stateOf = { selection: ScheduleSelection ->
+            val sources = ScheduleSources(events, FakeCalendarRepository(), settings, sync)
+            ScheduleState(sources, clock.device, scope, DayOfWeek.MONDAY, selection, days)
+        }
+        // Saved as the app's page saves it.
         state =
-            remember {
-                val sources = ScheduleSources(events, FakeCalendarRepository(), settings, sync)
-                ScheduleState(sources, clock.device, scope, DayOfWeek.MONDAY)
-            }
+            rememberSaveable(
+                saver =
+                    Saver<ScheduleState, Any>(
+                        save = { with(ScheduleSelection.Saver) { save(it.selection) } },
+                        restore = { saved -> ScheduleSelection.Saver.restore(saved)?.let(stateOf) },
+                    ),
+            ) { stateOf(ScheduleSelection()) }
         search.expansion = rememberPanelExpansion(listOf(300.dp), skips = false)
         val actions =
             ScheduleActions(

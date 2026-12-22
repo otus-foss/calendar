@@ -62,6 +62,24 @@ class ScheduleStateTest {
         }
 
     @Test
+    fun aDaySelectedAheadFollowsTheDateOnceItIsToday() =
+        runTest {
+            val schedule = ScheduleFixture(this)
+            val visible = MutableStateFlow(true)
+            schedule.scope.launch { schedule.state.keepTime(visible) }
+            schedule.state.select(october(15))
+
+            schedule.clock.set(LocalDateTime(2026, 10, 15, 0, 0))
+            advanceTimeBy(1.minutes)
+            runCurrent()
+            schedule.clock.set(LocalDateTime(2026, 10, 16, 0, 0))
+            advanceTimeBy(1.minutes)
+            runCurrent()
+
+            assertEquals(october(16), schedule.ui.selected)
+        }
+
+    @Test
     fun aSelectedDayStaysWhenTheAppComesBackAnotherDay() =
         runTest {
             val schedule = ScheduleFixture(this)

@@ -16,8 +16,8 @@ import com.otusfoss.calendar.feature.schedule.presentation.components.ScheduleBo
 import com.otusfoss.calendar.feature.schedule.presentation.components.SchedulePanel
 import com.otusfoss.calendar.feature.schedule.presentation.components.ScheduleSearch
 import com.otusfoss.calendar.feature.schedule.presentation.components.calendarDates
+import com.otusfoss.calendar.feature.schedule.presentation.components.rememberKeptDateRoom
 import com.otusfoss.core.designsystem.calendar.grid.components.pinchSteps
-import com.otusfoss.core.designsystem.calendar.month.components.rememberDateRoomState
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
 import kotlinx.datetime.LocalDateTime
@@ -38,7 +38,7 @@ fun ScheduleScreen(
         isBackEnabled = search?.open == true,
         onBackCompleted = { search?.close() },
     )
-    val room = rememberDateRoomState(ui.month, ui.weekStart)
+    val room = rememberKeptDateRoom(ui.month, ui.weekStart)
     val dates = calendarDates(ui)
     val bar: @Composable () -> Unit = {
         ScheduleBar(ui.view, onView = controls::open, onNewEvent = { actions.newEvent(newEventStart()) })

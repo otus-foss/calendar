@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.presentation.formatTimes
 import com.otusfoss.calendar.core.events.presentation.shownTitle
+import com.otusfoss.calendar.core.settings.domain.ScheduleView
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleControls
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleUi
 import com.otusfoss.calendar.feature.schedule.presentation.step
@@ -33,13 +34,15 @@ import kotlinx.datetime.LocalTime
 @Composable
 internal fun DayView(
     ui: ScheduleUi,
+    /** The view this grid draws, which is not the chosen one while it fades out. */
+    view: ScheduleView,
     controls: ScheduleControls,
     actions: ScheduleActions,
     padding: PaddingValues,
 ) {
-    val scroll = rememberTimeGridScroll(opensAt(ui))
-    DayPager(ui.selected, ui.view.step, onPage = controls::page) { first ->
-        DayPage(ui.shownDays(first), ui, actions, scroll, padding)
+    val scroll = rememberTimeGridScroll(opensAt(ui, view))
+    DayPager(ui.selected, view.step, onTurn = controls::select) { first ->
+        DayPage(ui.shownDays(first, view), ui, actions, scroll, padding)
     }
 }
 
@@ -75,13 +78,8 @@ private fun Occurrence.block(
     id: String,
     ui: ScheduleUi,
 ): GridBlock {
-    val spoken =
-        listOfNotNull(
-            shownTitle,
-            formatTimes(time),
-            "${ui.calendarNames[calendar].orEmpty()} calendar",
-            "proposed".takeIf { awaitsAnswer },
-        )
+    // The grid's card adds "proposed" itself.
+    val spoken = listOf(shownTitle, formatTimes(time), "${ui.calendarNames[calendar].orEmpty()} calendar")
     return GridBlock(
         id = id,
         title = shownTitle,
@@ -99,8 +97,11 @@ private fun Occurrence.block(
  * The full hour the grid opens on, so no line or title is cut at its top: the one before now when
  * today shows, else before the first event, else eight.
  */
-private fun opensAt(ui: ScheduleUi): LocalTime {
-    val shown = ui.shownDays()
+private fun opensAt(
+    ui: ScheduleUi,
+    view: ScheduleView,
+): LocalTime {
+    val shown = ui.shownDays(view = view)
     val firstEvent =
         shown
             .flatMap { ui.days.on(it).orEmpty() }

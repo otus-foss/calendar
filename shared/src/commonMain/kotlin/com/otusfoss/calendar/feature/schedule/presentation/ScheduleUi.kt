@@ -32,8 +32,11 @@ data class ScheduleUi(
     val problem: SyncProblem? = null,
     val syncing: Boolean = false,
 ) {
-    /** The days the Day or 3 days view shows from [first]. */
-    fun shownDays(first: LocalDate = selected): List<LocalDate> = List(view.step) { first.plus(it, DateTimeUnit.DAY) }
+    /** The days that [view], Day or 3 days, shows from [first]. */
+    fun shownDays(
+        first: LocalDate = selected,
+        view: ScheduleView = this.view,
+    ): List<LocalDate> = List(view.step) { first.plus(it, DateTimeUnit.DAY) }
 
     /** Whether Today has somewhere to lead back from. */
     val awayFromToday: Boolean get() = selected != today || month != today.yearMonth

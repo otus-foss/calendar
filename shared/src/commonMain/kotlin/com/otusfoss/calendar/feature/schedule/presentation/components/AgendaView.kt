@@ -31,7 +31,7 @@ internal fun AgendaView(
     actions: ScheduleActions,
     padding: PaddingValues,
 ) {
-    DayPager(ui.selected, step = 1, onPage = controls::page) { day ->
+    DayPager(ui.selected, step = 1, onTurn = controls::select) { day ->
         AgendaDay(day, ui.days.on(day), ui, actions, padding)
     }
 }
@@ -45,24 +45,35 @@ private fun AgendaDay(
     padding: PaddingValues,
 ) {
     val heading = LocalDateFormatter.current.formatLongDay(day)
-    if (events?.isEmpty() == true) {
-        Column(Modifier.fillMaxSize().pageSideInset()) {
-            PageHeading(heading)
-            Box(Modifier.weight(1f)) {
-                EmptyState("No events", description = null, icon = Res.drawable.symbol_calendar_today)
-            }
-        }
-        return
-    }
+    val empty = events?.isEmpty() == true
     LazyColumn(
         Modifier.fillMaxSize().pageSideInset(),
-        contentPadding = padding,
+        // The empty state centers on the whole page, also the part behind the bar.
+        contentPadding = if (empty) PaddingValues() else padding,
         verticalArrangement = Arrangement.spacedBy(EntryTokens.gap),
     ) {
+        if (empty) {
+            // In the list, so a pull anywhere on the page syncs.
+            item(key = "empty") { EmptyDay(heading, Modifier.fillParentMaxSize()) }
+            return@LazyColumn
+        }
         item(key = "heading") { PageHeading(heading) }
         val shown = events.orEmpty()
         itemsIndexed(shown, key = { _, event -> event.blockId }) { index, event ->
             ScheduleRow(event, day, ui, actions, entryNeighbors(index, shown.size), Modifier.animateItem())
+        }
+    }
+}
+
+@Composable
+private fun EmptyDay(
+    heading: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
+        PageHeading(heading)
+        Box(Modifier.weight(1f)) {
+            EmptyState("No events", description = null, icon = Res.drawable.symbol_calendar_today)
         }
     }
 }

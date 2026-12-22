@@ -49,6 +49,8 @@ class ScheduleState(
     private val scope: CoroutineScope,
     private val weekStart: DayOfWeek,
     start: ScheduleSelection = ScheduleSelection(),
+    /** The days read so far, which the app keeps while other pages are open. */
+    private val window: ScheduleWindow = ScheduleWindow(sources.events, scope),
     /** The account whose events show, or null for every account. */
     private val account: () -> AccountKey? = { null },
 ) : ScheduleControls {
@@ -60,7 +62,6 @@ class ScheduleState(
     private var settings by mutableStateOf(sources.settings.settings.value)
     private var accounts by mutableStateOf(sources.calendars.accounts.value)
     private var status by mutableStateOf(sources.sync.status.value)
-    private val window = ScheduleWindow(sources.events, scope, onRead = ::tick)
 
     private val today: LocalDate get() = now.date
     private val selected: LocalDate get() = selection.day ?: today
@@ -68,6 +69,7 @@ class ScheduleState(
     override val view: ScheduleView get() = settings.view
 
     init {
+        scope.keep(window.reads) { tick() }
         change { this }
         scope.keep(sources.settings.settings) { settings = it }
         scope.keep(sources.calendars.accounts) { accounts = it }
@@ -85,7 +87,7 @@ class ScheduleState(
                 selected = selected,
                 month = month,
                 weekStart = weekStart,
-                load = loadOf(days, selected, accounts != null, status),
+                load = loadOf(days, read = accounts != null && window.started, status),
                 days = days,
                 upcoming = if (listed) null else days.upcoming(now),
                 calendarNames = accounts.orEmpty().calendars.associate { it.key to it.name },
@@ -148,7 +150,8 @@ class ScheduleState(
         val time = clock.now()
         if (time == now) return
         now = time
-        change { this }
+        // A day picked ahead follows the date once it is today, as today's selection always does.
+        change { if (day == today) copy(day = null) else this }
     }
 
     private fun change(edit: ScheduleSelection.() -> ScheduleSelection) {
@@ -160,12 +163,12 @@ class ScheduleState(
 /** How far the events are: what the device has shows as soon as there is any, or the sync has run. */
 private fun loadOf(
     days: ScheduleDays,
-    selected: LocalDate,
-    accountsRead: Boolean,
+    /** Whether the accounts and some days have been read. A day that is not loaded yet shows empty. */
+    read: Boolean,
     status: SyncStatus,
 ): ScheduleLoad =
     when {
-        !accountsRead || days.on(selected) == null -> ScheduleLoad.Reading
+        !read -> ScheduleLoad.Reading
         status.loaded || !days.isEmpty -> ScheduleLoad.Ready
         status.problem != null -> ScheduleLoad.Failed
         else -> ScheduleLoad.Syncing

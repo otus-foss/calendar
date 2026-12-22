@@ -46,6 +46,7 @@ private fun rememberScheduleState(context: PageContext): ScheduleState {
             scope,
             weekStart,
             selection,
+            context.states.scheduleDays,
         ) { context.states.chosenAccount }
     }
     val saver =

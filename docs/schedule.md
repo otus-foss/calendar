@@ -7,9 +7,10 @@ The page the app opens on: `feature/schedule`, connected to the app by `app/page
 `ScheduleState` holds what the user picked in a `ScheduleSelection`, which the page saves:
 
 - One selected day drives all four views. No day means today, so the selection follows the date
-  past midnight.
+  past midnight. A day picked ahead does the same once it is today.
 - The month shown by the date room, the month card and the pill follows the selected day until the
   user turns it. Paging the Month view turns the month and keeps the day.
+  An open date room is saved with the page, so it comes back open on the month that was browsed.
 - The Month view lists what is coming today and tomorrow. A tapped day, or any day other than
   today, lists that day instead.
 
@@ -19,13 +20,22 @@ The state loads two ranges of events: three weeks around the selected day, and t
 its neighbors. A swipe therefore never shows an empty page first. `keepTime` moves today and the
 time on while the app is on screen.
 
+The app keeps what was read (`ScheduleWindow` in `CalendarStates`) while other pages are open, so
+coming back draws at once. The page is blank only before the first read. After that, a day that is
+not read yet shows its heading.
+
 New event starts on the selected day: at the next full hour today, at 09:00 on another day.
 
 ## Views
 
-Agenda, Day and 3 days page sideways through `DayPager`. Day and 3 days are one grid and keep one
-scroll position. Changing the view keeps the day. Spreading two fingers steps from Month to 3 days
-to Day, and closing them steps back. Agenda takes no part.
+Agenda, Day and 3 days page sideways through `DayPager`. The page at rest is the selected day: a
+swipe, or a touch that stops a slide, moves the selection there. A day at most a page away slides
+in, and a farther one shows at once. `DayPages` numbers the pages anew only at rest, so a page on
+screen never changes its days.
+
+Day and 3 days are one grid and keep one scroll position. Changing the view keeps the day.
+Spreading two fingers steps from Month to 3 days to Day, and closing them steps back. Agenda takes
+no part.
 
 ## Search
 
