@@ -115,7 +115,7 @@ class SearchScreenTest {
     @Test
     fun nothingFoundSaysSoAndCannotBeShown() {
         show()
-        search("dentist")
+        search("galery")
         compose.onNodeWithText("No matching events").assertExists()
         compose.screenshot("search-none")
         tap("Show 0 events")

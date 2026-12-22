@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.feature.search.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -98,7 +99,7 @@ private fun ResultList(
         )
     LazyColumn(modifier, list, padding, verticalArrangement = Arrangement.spacedBy(EntryTokens.gap)) {
         if (days.isEmpty()) {
-            item(key = "none") { PageNote("No matching events") }
+            item(key = "none") { Box(Modifier.padding(top = Spacing.l)) { PageNote("No matching events") } }
         }
         days.forEach { day -> resultDay(panel, day, heading) }
     }
