@@ -18,7 +18,7 @@ Each of these needs a yes or a no.
 | Settings | Appearance, with Mail's Theme page | Theme, font, date format, animations |
 | New calendar | An Account row, only with several accounts | Says which account gets the calendar |
 | Schedule, Invitations, Calendars | "Loading events" and the like, and "Couldn't load events" with Try again | The first sync, and when it fails |
-| The same pages | One line above the list, such as "Couldn't reach the server." | What shows may be old |
+| Schedule, Invitations, Calendars | One line above the list, such as "Couldn't reach the server." | What shows may be old |
 | Event rows and blocks | A menu when held, with the actions of the event's page | Long-press options from the whiteboard |
 | Invitations | Swipe right accepts, swipe left declines | Swipe actions from the whiteboard |
 | Pending invitations | A dashed block in the grids, a hollow bar in lists | Not decided yet |
@@ -36,7 +36,7 @@ Parts of Core that Mail uses were kept as they are:
 
 - The time picker's minutes do not wrap around. The search and edit symbols are two-tone.
 - Letters in setting rows and sheets stand further apart. Names in lists of people are regular, not semibold.
-- "To" has a wider label and smaller avatars. A toast is as wide as its text.
+- The people in "To" are smaller. A toast is as wide as its text.
 - Accounts show their addresses as pills, and the heading has a help button.
 - Rows of a page are 8 dp from the edge, as Mail's are. They are drawn at 16 dp.
 - The lines between the rows of "Delete repeating event" are a little stronger.
@@ -176,6 +176,7 @@ features. These are smaller:
   make the series a second time.
 - A change to one date is refused when another device has just taken back that date's last change.
 - A reminder that is due while the copy cannot be read waits for the next sync or start.
+- A shared calendar in which the user may change only their own events counts as read-only.
 - A server limits how many people an event takes; Stalwart's limit is 20. The app does not check it, so
   a save with more fails with the usual toast.
 
@@ -212,7 +213,7 @@ For reference. None of these holds anything up.
 - Going back from Availability drops the moved time.
 - People who were already invited count as free at the event's own time. The status lines use first names.
 - People invited elsewhere while the page is open stay invited, but "To" does not show them.
-- Blocks in Availability do not say where an event takes place.
+- Blocks in Availability do not say where an event takes place. A tentative time counts as busy.
 - Reminders are private, so changing them tells nobody. "This and future events" always tells the
   guests, because it makes a new series.
 - Someone invited to a single date counts as a guest of the series.

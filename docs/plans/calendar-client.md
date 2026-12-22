@@ -264,8 +264,8 @@ Owns `shared/panels`, `shared/dates`, and the new `calendar/month`. Pictures `ag
 
 - `ContextPanel` gets an optional resting room below its header, which is always there. The panel's
   stops count from its height. Every page that has none looks and behaves as before.
-- `WeekStrip`, `MonthGrid`, `YearGrid`, and `DateRoom`, which holds the three as the panel's stops: the
-  strip's week grows into the month's row and the month into its place in the year, following the
+- `WeekStrip`, `MonthGrid`, and `DateRoom`, which holds week, month, and year as the panel's stops:
+  the strip's week grows into the month's row and the month into its place in the year, following the
   finger, with the paging described under Schedule. Values and callbacks only: shown month, selected
   days (one or three), today, dots by day, week start.
 - `MonthPill`: label, chevron, optional Today, optional arrows. `MonthCard` for the page.
@@ -306,8 +306,8 @@ Owns the new `shared/day` and `calendar/grid`, and in `mail/read` the day blocks
 - Move `DayBlock`, `placeBlocks`, `DayBlockCard`, `DayTimeline`, and `ColorBar` with their tokens to
   `shared/day`. Mail's invite card stays as it is, with new imports.
 - `TimeGrid` for one to three days: hours, lines, day labels, the whole-day row with blocks across
-  days, blocks side by side (`Beside`) or inset (`Inset`), proposed blocks, taps on a block, holding an
-  empty time, scroll state from the caller, clear room for the bar. An event before midnight and one
+  days, blocks side by side on one day and inset on several, proposed blocks, taps on a block, holding
+  an empty time, scroll state from the caller, clear room for the bar. An event before midnight and one
   after are cut at the day's edge. Blocks shorter than 30 minutes keep a readable height and do not
   cover a neighbor.
 - `AvailabilityGrid`: a column per person, "Busy" blocks, the outline across all columns, sideways
