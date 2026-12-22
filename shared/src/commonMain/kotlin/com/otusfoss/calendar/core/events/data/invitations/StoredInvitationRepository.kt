@@ -5,6 +5,7 @@ import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
 import com.otusfoss.calendar.core.events.data.Participation
 import com.otusfoss.calendar.core.events.data.identityOf
+import com.otusfoss.calendar.core.events.data.names
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.Invitation
@@ -71,7 +72,6 @@ class StoredInvitationRepository(
         calendar: CalendarKey,
     ): HeldChange {
         require(calendar.account == event.account) { "an invitation stays in its account" }
-        val stored = events.events.filterNotNull().first()[event] ?: return ImpossibleChange
         val addresses =
             calendars.accounts
                 .filterNotNull()
@@ -79,6 +79,12 @@ class StoredInvitationRepository(
                 .firstOrNull { it.key == event.account }
                 ?.addresses
                 .orEmpty()
+        // An answer nobody takes would send nothing, and still read as saved.
+        val stored =
+            events.events
+                .filterNotNull()
+                .first()[event]
+                ?.takeIf { it.names(addresses) } ?: return ImpossibleChange
         val patch = eventPatch(stored, stored.edited { answer(addresses.map(::identityOf), answer.status) })
         return events.hold {
             if (calendar.id in stored.calendarIds) {

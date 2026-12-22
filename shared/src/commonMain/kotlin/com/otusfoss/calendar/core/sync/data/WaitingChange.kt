@@ -65,6 +65,8 @@ internal data class WaitingChange(
     val notify: Boolean = false,
     /** Whether a request with it went out, so only the answer may be missing. */
     val sent: Boolean = false,
+    /** What to queue if this is refused: the deletes of the events the same save made before it. */
+    val onRefusal: List<WaitingChange> = emptyList(),
 ) {
     val account: AccountKey get() = AccountKey(loginId, accountId)
 

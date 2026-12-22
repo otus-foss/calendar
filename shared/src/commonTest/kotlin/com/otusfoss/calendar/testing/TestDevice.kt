@@ -10,6 +10,8 @@ import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.jmap.login.LoginStore
+import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
@@ -50,6 +52,18 @@ class TestDevice(
     val cache: CalendarCache = InMemoryCalendarCache(),
 ) {
     val logins = InMemoryLoginStore().apply { logins.forEach { save(it, PASSWORD) } }
+
+    /** Whether the saved logins fail to read, as while the device keeps their store locked. */
+    var loginsLocked = false
+
+    private val loginStore =
+        object : LoginStore by this.logins {
+            override fun logins(): List<JmapLogin> {
+                if (loginsLocked) throw LoginStoreException("locked")
+                return this@TestDevice.logins.logins()
+            }
+        }
+
     val alex = server("cal.test", "alex@cal.test")
     val nina = server("home.test", "nina@home.test")
 
@@ -61,7 +75,7 @@ class TestDevice(
         work: CoroutineContext = EmptyCoroutineContext,
         wake: () -> Unit = {},
     ): DeviceCalendars {
-        val connections = JmapConnections(JmapClient(engine()), logins, EmptyCoroutineContext)
+        val connections = JmapConnections(JmapClient(engine()), loginStore, EmptyCoroutineContext)
         return DeviceCalendars(
             connections,
             cache,

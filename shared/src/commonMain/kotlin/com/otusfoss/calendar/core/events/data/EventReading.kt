@@ -65,12 +65,11 @@ internal class EventReading(
     fun reminders(): List<Duration> = event.reminderTimes(calendars.holding(key, event))
 }
 
-/** The display alerts before the start: the event's own, or the defaults of its [calendars] while it uses those. */
+/** How long before the start it reminds: its own, or the defaults of its [calendars] while it uses those. */
 internal fun CalendarEvent.reminderTimes(calendars: List<EventCalendar>): List<Duration> =
     effectiveAlerts(calendars.mapNotNull { it.stored })
-        .filter { it.action == "display" && !it.fromEnd }
+        .filter { it.isReminder }
         .mapNotNull { it.before }
-        .filterNot { it.isNegative() }
         .distinct()
         .sorted()
 

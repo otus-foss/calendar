@@ -20,18 +20,17 @@ internal fun EventChanges.write(
     return when {
         target == null -> false
         key == null -> add(snapshot, target, draft)
-        else -> change(snapshot.editOf(draft, key, target, scope, moves), key, moves)
+        else -> change(snapshot.editOf(draft, key, target, scope, moves), moves)
     }
 }
 
 private fun EventChanges.change(
     edit: EventEdit?,
-    asked: OccurrenceKey,
     moves: EventMoves,
 ): Boolean {
     if (edit == null) return false
     return allowedByRule {
-        if (!edit.changesNothing) with(edit) { apply() }?.let { moves.record(asked, it) }
+        if (!edit.changesNothing) with(edit) { apply() }?.let { moves.record(edit.from, it) }
     }
 }
 

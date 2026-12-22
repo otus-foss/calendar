@@ -13,6 +13,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.hours
 
 /** A weekly series on Wednesdays at 09:30: 14, 21, and 28 October. */
 class SeriesSavingTest {
@@ -95,6 +96,79 @@ class SeriesSavingTest {
             assertEquals(2, server.events.size)
             val followed = repository.event(second).first { it?.occurrence?.title == "Retro" }
             assertEquals("Retro", followed?.occurrence?.title)
+        }
+
+    @Test
+    fun aSplitTellsTheGuestsWhenOnlyTheReminderOrTheCalendarChanged() =
+        runTest {
+            server.addCalendar("Work", "work")
+            weekly(people(organizer("alex@cal.test"), guest("nina@home.test")))
+            server.putEvent(
+                stored(
+                    "Review",
+                    "2026-10-15T09:30:00",
+                    extra = arrayOf(rule("weekly"), people(organizer("alex@cal.test"), guest("eli@home.test"))),
+                ),
+            )
+            val repository = with(events) { synced() }
+            val sets = events.recordSets()
+
+            repository.edit(repository.listed()[2], SeriesScope.Following) { it.copy(reminders = listOf(1.hours)) }
+            val work = repository.listed()[3].calendar.copy(id = "work")
+            repository.edit(repository.listed()[3], SeriesScope.Following) { it.copy(calendar = work) }
+
+            assertEquals(listOf(true, true, true, true), sets.map { it.telling() })
+        }
+
+    @Test
+    fun aSplitTellsTheGuestsOfALaterEventAlone() =
+        runTest {
+            val invited = people(organizer("alex@cal.test"), guest("nina@home.test"))
+            val later = "2026-10-28T09:30:00" to JsonObject(mapOf(invited))
+            weekly(
+                "organizerCalendarAddress" to text("mailto:alex@cal.test"),
+                "recurrenceOverrides" to JsonObject(mapOf(later)),
+            )
+            val repository = with(events) { synced() }
+            val sets = events.recordSets()
+
+            repository.edit(repository.week(1), SeriesScope.Following) { it.copy(reminders = listOf(1.hours)) }
+
+            assertEquals(listOf(true, true), sets.map { it.telling() })
+        }
+
+    @Test
+    fun undoingADeletionKeepsALaterChangeOfTheSeries() =
+        runTest {
+            weekly()
+            val repository = with(events) { synced() }
+
+            val held = repository.delete(repository.week(1).key, SeriesScope.This)
+            repository.edit(repository.week(1), SeriesScope.This) { it.copy(title = "Retro") }
+            held.undo()
+
+            assertEquals(listOf("Standup", "Standup", "Retro"), repository.listed().map { it.title })
+            val overrides = serverSeries().getValue("recurrenceOverrides").jsonObject
+            assertEquals(listOf("2026-10-28T09:30:00"), overrides.keys.toList())
+        }
+
+    @Test
+    fun aRefusedDeletionKeepsALaterChangeOfTheSeries() =
+        runTest {
+            weekly()
+            val repository = with(events) { synced() }
+            events.device.alex.offline = true
+            repository.delete(repository.week(1).key, SeriesScope.This).send()
+            repository.edit(repository.week(1), SeriesScope.This) { it.copy(title = "Retro") }
+
+            var refusals = 1
+            events.device.alex.setError = { _, _ -> "forbidden".takeIf { refusals-- > 0 } }
+            events.device.alex.offline = false
+            events.calendars.sendWaiting()
+
+            assertEquals(listOf("Standup", "Standup", "Retro"), repository.listed().map { it.title })
+            val overrides = serverSeries().getValue("recurrenceOverrides").jsonObject
+            assertEquals(listOf("2026-10-28T09:30:00"), overrides.keys.toList())
         }
 
     @Test

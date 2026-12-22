@@ -1,0 +1,42 @@
+package com.otusfoss.calendar.core.sync.data
+
+import com.otusfoss.calendar.core.events.domain.EventKey
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * Without the changes [ids], which the server never gets. Those that stay may have written into
+ * what only one of these had made, so each is made to fit the event it now applies to.
+ */
+internal fun CopyState.takingBack(ids: Set<String>): CopyState {
+    val rest = without(ids)
+    // Each event as the changes before the next one leave it.
+    val shown = HashMap<EventKey, JsonObject>()
+    val fitted = ArrayList<WaitingChange>()
+    for (change in rest.waiting) {
+        val key = change.eventKey.takeIf { change.kind == ObjectKind.Event }
+        val action = change.action
+        if (key != null && action is ChangeAction.Create) shown[key] = action.properties
+        val event = key?.let { shown[it] ?: rest.events[it]?.json }
+        if (key == null || event == null || action !is ChangeAction.Update) {
+            fitted += change
+        } else {
+            val patch = action.patch.fittedTo(event)
+            shown[key] = event.patched(patch)
+            // A change with nothing left to say is not sent.
+            if (patch.isNotEmpty() || action.patch.isEmpty()) {
+                fitted += change.copy(action = ChangeAction.Update(patch))
+            }
+        }
+    }
+    return rest.copy(waiting = fitted)
+}
+
+/**
+ * The deletes that the refusal of [ids] calls for. None for an event whose create is among them,
+ * since the server never made it.
+ */
+internal fun CopyState.deletesAfter(ids: Set<String>): List<WaitingChange> {
+    val refused = waiting.filter { it.id in ids }
+    val unmade = refused.filter { it.action is ChangeAction.Create }.mapTo(HashSet()) { it.ref }
+    return refused.flatMap { it.onRefusal }.filterNot { it.ref in unmade }
+}

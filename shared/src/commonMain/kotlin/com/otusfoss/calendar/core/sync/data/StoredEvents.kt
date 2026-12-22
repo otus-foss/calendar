@@ -37,5 +37,5 @@ class StoredEvents internal constructor(
     private fun changes(
         held: Boolean,
         build: EventChanges.() -> Unit,
-    ): (CopyState) -> List<WaitingChange> = { EventChanges(it, held).apply(build).added }
+    ): (CopyState) -> List<WaitingChange> = { EventChanges(it, held).apply(build).queued() }
 }

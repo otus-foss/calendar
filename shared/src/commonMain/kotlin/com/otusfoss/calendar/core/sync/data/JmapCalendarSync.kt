@@ -8,13 +8,10 @@ import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStoreException
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -69,6 +66,7 @@ internal class JmapCalendarSync(
             } catch (expected: LoginStoreException) {
                 return SyncProblem.SignIn
             }
+        if (copy.read().loginsUnread) adoptAll(logins)
         val results =
             coroutineScope {
                 logins.map { login -> async { login.id to sync(login) } }.awaitAll()
@@ -77,9 +75,17 @@ internal class JmapCalendarSync(
         return results.mapNotNull { it.second }.maxByOrNull { it.weight }
     }
 
+    /** Takes in the logins the copy was read without, before any of them waits for its server. */
+    private suspend fun adoptAll(logins: List<JmapLogin>) {
+        logins.forEach { login ->
+            guard.sessionWhileSaved(login.id) { session -> session.commit { copy.adopt(login) } }
+        }
+        copy.update { it.copy(loginsUnread = false) }
+    }
+
     private suspend fun sync(login: JmapLogin): SyncProblem? =
         try {
-            guard.session(login.id) { session ->
+            guard.sessionWhileSaved(login.id) { session ->
                 orders.of(login.id).withLock {
                     session.commit { copy.adopt(login) }
                     sender.drain(session, login.id, SendRun())
@@ -90,10 +96,6 @@ internal class JmapCalendarSync(
             error.problem()
         } catch (expected: LoginStoreException) {
             SyncProblem.SignIn
-        } catch (expected: CancellationException) {
-            // The login was removed meanwhile; only the caller's own cancellation goes on.
-            currentCoroutineContext().ensureActive()
-            null
         }
 
     private suspend fun read(

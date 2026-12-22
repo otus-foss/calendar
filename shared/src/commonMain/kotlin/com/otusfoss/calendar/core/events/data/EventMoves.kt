@@ -14,31 +14,44 @@ internal data class MovedOccurrence(
     val start: LocalDateTime,
 )
 
+/** One edit: the occurrence [from] it changed, and where [to] it took it. */
+internal data class Move(
+    val from: OccurrenceKey,
+    val to: MovedOccurrence,
+)
+
 /**
- * The keys edits of this process replaced. A new time for a whole series renames its occurrences,
- * and "this and future" or another account makes a new event, so a page that holds the old key
- * follows it here.
+ * The edits of this process, the oldest first. A new time for a whole series renames its
+ * occurrences, and "this and future" or another account makes a new event, so a page that holds an
+ * old key follows them from there.
  */
 internal class EventMoves {
-    private val moved = MutableStateFlow<Map<OccurrenceKey, MovedOccurrence>>(emptyMap())
-    val all: StateFlow<Map<OccurrenceKey, MovedOccurrence>> = moved.asStateFlow()
+    private val made = MutableStateFlow<List<Move>>(emptyList())
+    val all: StateFlow<List<Move>> = made.asStateFlow()
 
+    /** [from] is the key the edit changed, which may be one that an earlier edit gave. */
     fun record(
         from: OccurrenceKey,
         to: MovedOccurrence,
-    ) {
-        if (from == to.to) return
-        moved.update { all -> all.mapValues { if (it.value.to == from) to else it.value } + (from to to) }
-    }
+    ) = made.update { it + Move(from, to) }
 }
 
 /**
- * The occurrence [key] stands for now. It follows an edit only while the edit holds, so a refused
- * one leads back to the old key.
+ * The occurrence [key] stands for now: where the latest edit that still holds took it. A refused
+ * edit does not hold, which leads back to where the one before it did.
  */
 internal fun EventSnapshot.follow(
     key: OccurrenceKey,
-    moved: Map<OccurrenceKey, MovedOccurrence>,
+    moves: List<Move>,
 ): EventDetails? =
-    moved[key]?.let { move -> details(move.to)?.takeIf { it.occurrence.time.start == move.start } }
+    moves
+        .since(key)
+        .asReversed()
+        .firstNotNullOfOrNull { moved -> details(moved.to)?.takeIf { it.occurrence.time.start == moved.start } }
         ?: details(key)
+
+/** Where the edits of [key], and of what they made of it, took it, the oldest first. */
+private fun List<Move>.since(key: OccurrenceKey): List<MovedOccurrence> {
+    val reached = mutableSetOf(key)
+    return mapNotNull { move -> move.to.takeIf { move.from in reached }?.also { reached += it.to } }
+}

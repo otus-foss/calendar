@@ -49,7 +49,7 @@ internal suspend fun CalendarCache.kept(
         KeptLogin(unread = true)
     }
 
-/** With what [kept] holds of [login]. */
+/** With what [kept] holds of [login]. What the state has of it already is newer, so that stays. */
 internal fun CopyState.withKept(
     login: JmapLogin,
     kept: KeptLogin,
@@ -60,16 +60,17 @@ internal fun CopyState.withKept(
             val account = keys[accountId] ?: return@mapNotNull null
             event.id?.let { eventKey(account, it) to event }
         }
+    val theirs =
+        kept.calendars.mapNotNull { (accountId, calendar) ->
+            val account = keys[accountId] ?: return@mapNotNull null
+            calendar.text("id")?.let { CalendarKey(account, it) to calendar }
+        }
+    val synced = kept.synced || logins[login.id]?.synced == true
     return copy(
-        logins = logins + (login.id to StoredLogin(login.name, kept.synced, kept.unread)),
-        accounts = accounts + kept.accounts.associateBy { AccountKey(login.id, it.id) },
-        calendars =
-            calendars +
-                kept.calendars.mapNotNull { (accountId, calendar) ->
-                    val account = keys[accountId] ?: return@mapNotNull null
-                    calendar.text("id")?.let { CalendarKey(account, it) to calendar }
-                },
-        events = events + mine,
+        logins = logins + (login.id to StoredLogin(login.name, synced, kept.unread)),
+        accounts = kept.accounts.associateBy { AccountKey(login.id, it.id) } + accounts,
+        calendars = theirs.toMap() + calendars,
+        events = mine.toMap() + events,
     )
 }
 

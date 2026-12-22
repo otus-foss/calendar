@@ -5,6 +5,7 @@ import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.sync.data.EventChanges
 import com.otusfoss.calendar.core.sync.data.patched
 import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.recurrence.Frequency
 import com.otusfoss.core.jmap.calendars.recurrence.endedBefore
 import com.otusfoss.core.jmap.calendars.recurrence.excludedOccurrence
 import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
@@ -35,9 +36,8 @@ private fun EventChanges.remove(
     key: OccurrenceKey,
     scope: SeriesScope,
 ) {
-    val occurrence = stored.occurrence(key.recurrenceId, zone)
-    val notify = stored.hasGuests() || occurrence?.event?.hasGuests() == true
-    val id = occurrence?.recurrenceId
+    val notify = stored.hasGuests()
+    val id = stored.occurrence(key.recurrenceId, zone)?.recurrenceId
     if (scope == SeriesScope.All || !stored.isRecurring) {
         delete(key.event, notify)
     } else if (id != null) {
@@ -58,12 +58,17 @@ private fun CalendarEvent.without(
         endedBefore(id)
     }
 
-private fun CalendarEvent.hasGuests(): Boolean = Participation(this, emptyList()).hasPeople
-
 /** Whether a series with an end has no occurrence left. */
 private fun CalendarEvent.isSpent(): Boolean {
-    val span = span() ?: return false
-    val rule = recurrence
-    val endless = if (rule == null) "recurrenceRule" in json else rule.count == null && rule.until == null
-    return !endless && occurrences(span.first, span.first.plus(1, DateTimeUnit.CENTURY), TimeZone.UTC).isEmpty()
+    val span = span()?.takeUnless { mayHaveMore() } ?: return false
+    return occurrences(span.first, span.first.plus(1, DateTimeUnit.CENTURY), TimeZone.UTC).isEmpty()
+}
+
+/**
+ * Whether the series can have events that Core does not list: its rule has no end, does not read,
+ * or repeats within a day, where Core lists only the first.
+ */
+private fun CalendarEvent.mayHaveMore(): Boolean {
+    val rule = recurrence ?: return "recurrenceRule" in json
+    return rule.frequency > Frequency.Daily || (rule.count == null && rule.until == null)
 }

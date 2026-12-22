@@ -68,13 +68,16 @@ two device stores must be `SealedMapStore`s: a waiting change carries event text
 A text that does not open reads as missing. A missing event state means the next sync reads that
 account in full. So that no event stays missing, an account loses its state when one of its event
 rows no longer opens or reads, or when its events are kept but the account list does not name it.
-When the cache cannot be read at all, as while the database is locked, the next sync reads that
-login in full, whatever states are saved.
+When the cache cannot be read at all, as while the database is locked, the login counts as unread.
+The next sync reads its kept copy again before it asks the server, so its events come back offline
+too. If the copy still cannot be read, that sync reads the login in full, whatever states are saved.
+Saved logins that cannot be listed are listed again by the next sync in the same way. Until
+everything was read, `DeviceCalendars.isAllRead` is false.
 
 ## Memory
 
-The device's copy is read once, when `DeviceCalendars` is made. After that everything is in one
-immutable state, and `StoredEvents.events` is a map of every event by key with the waiting changes
+The device's copy is read once, when `DeviceCalendars` is made; a sync reads again only what could
+not be read then. Everything is in one immutable state, and `StoredEvents.events` is a map of every event by key with the waiting changes
 laid over it. With no change waiting it is the server's map itself, so it is not rebuilt. A change
 of the state is saved first and shown after, and the two cannot be split by a canceled caller.
 
@@ -87,8 +90,9 @@ events that can touch it.
 
 - A change of an event's reminders alone is emitted, although an `Occurrence` does not carry them.
 - The device's zone is checked every five seconds.
-- An edit can give an occurrence a new key, as when a series moves or splits. `event` follows the old
-  key while the app runs.
+- An edit can give an occurrence a new key, as when a series moves or splits. `event` follows every
+  key an edit replaced while the app runs, through later edits too. When one of them is refused, it
+  shows where the one before took the occurrence.
 
 ## Sync
 
@@ -144,6 +148,8 @@ calendars.events.save {
 The changes of one block show together and are sent in order: each needs the one before it. So put
 what destroys last. A move into another account is a create there under the same `uid` and then a
 destroy here, which may be on another login. `notify = true` sends `sendSchedulingMessages`.
+"This and future events" tells the guests whatever changed, a reminder included: their series ends
+and one with a new `uid` starts. Only an organizer's split does.
 
 Changes of one object go out in the order they were made, one sender per login at a time. No
 `ifInState` is sent. After a change is accepted, the object is read back and replaces the change in
@@ -166,9 +172,15 @@ follows `UserCalendar.defaultWaits` for the late answers, since a `RefusedChange
 ### Holds
 
 `hold` returns a `HeldChange`. The change shows but does not leave the device. `send` lets it go,
-and `undo` removes it with what was added on top of it, then sends what waited behind it. A sync never sends a held change. A held
+and `undo` takes it back, then sends what waited behind it. A sync never sends a held change. A held
 change still waiting when the app starts again is let go then. Later changes of the same event
 wait behind it.
+
+With a change that is undone or refused go those that cannot stand alone, such as a change of an
+event whose create is taken back. The others stay, and are made to fit the event they now apply to.
+A patch path into a map that only the change taken back had made, such as `recurrenceOverrides`,
+sets the whole map instead. A path further down, into an entry that is not there, is dropped, as is
+the removal of one.
 
 ## What happens when something fails
 
@@ -185,8 +197,14 @@ wait behind it.
 | The login or its account is gone | Dropped; `Refused` | |
 
 A change that needs a refused one is refused with it, as is every change to an event whose create
-was refused. Mail keeps a change to a read-only account; Calendar drops it, because one login has
-several accounts and a read-only share must not stop the changes of the others.
+was refused. The changes that stay are fitted as above. Mail keeps a change to a read-only account;
+Calendar drops it, because one login has several accounts and a read-only share must not stop the
+changes of the others.
+
+Some saves make an event to replace part of another: "this and future events" adds a series and then
+ends the old one, and a move to another account adds a copy and then deletes the original. When the
+last change of such a save is refused, what the others made is deleted again, and its people are
+told if making it told them. Removing a login deletes nothing this way.
 
 An event made and deleted before the server has it is not sent at all: once the delete may go,
 it is dropped with the create and what is between them, so its people hear nothing. A create that

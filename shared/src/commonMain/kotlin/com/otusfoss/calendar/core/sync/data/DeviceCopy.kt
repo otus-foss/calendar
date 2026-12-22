@@ -71,14 +71,15 @@ internal class DeviceCopy(
             publish(withContext(work) { change(mutableState.value) })
         }
 
-    /** Reads [login]'s kept copy unless it is in the state already, and takes its name from it. */
+    /** Reads [login]'s kept copy unless the state has it whole, and takes its name from it. */
     suspend fun adopt(login: JmapLogin) {
-        val kept = if (login.id in read().logins) null else cache.kept(login.id, work)
+        val before = read().logins[login.id]
+        val kept = if (before == null || before.unread) cache.kept(login.id, work) else null
         update { state ->
             val known = state.logins[login.id]
             when {
-                known != null -> state.copy(logins = state.logins + (login.id to known.copy(name = login.name)))
                 kept != null -> state.withKept(login, kept)
+                known != null -> state.copy(logins = state.logins + (login.id to known.copy(name = login.name)))
                 else -> state.copy(logins = state.logins + (login.id to StoredLogin(login.name)))
             }
         }
@@ -89,7 +90,7 @@ internal class DeviceCopy(
             try {
                 savedLogins()
             } catch (expected: LoginStoreException) {
-                emptyList()
+                null
             }
         val waiting = withContext(io) { waitingStore.read() }.values.flatten()
         val names =
@@ -99,8 +100,9 @@ internal class DeviceCopy(
         val unheard = withContext(io) { unheardStore.read() }
         // This is the app's next start, so what was held goes out with the next sync.
         val released = waiting.map { it.copy(held = false) }
-        var state = CopyState(read = true, names = names, waiting = released, unheard = unheard)
-        saved.forEach { state = state.withKept(it, cache.kept(it.id, work)) }
+        val empty = CopyState(read = true, loginsUnread = saved == null)
+        var state = empty.copy(names = names, waiting = released, unheard = unheard)
+        saved.orEmpty().forEach { state = state.withKept(it, cache.kept(it.id, work)) }
         return state
     }
 
