@@ -93,7 +93,7 @@ class CalendarServices(
 
     internal val accounts: AccountRepository by lazy {
         val lifecycles = listOf(deviceCalendars, avatars, shownReminders, serverPeople)
-        JmapAccountRepository(client, connections, logins, CalendarAccountService, lifecycles)
+        JmapAccountRepository(client, connections, logins, CalendarAccountService, lifecycles, io)
     }
 
     /** The device's copy of the calendars, its sync, and the queue of changes; see docs/storage.md. */
