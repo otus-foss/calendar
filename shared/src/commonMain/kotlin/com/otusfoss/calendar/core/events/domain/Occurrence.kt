@@ -36,7 +36,18 @@ data class Occurrence(
     /** Whether its organizer waits for the user's answer, so it is only proposed yet. */
     val awaitsAnswer: Boolean = false,
     val access: EventAccess = EventAccess(),
-)
+    /** The id every copy of its event shares, in whichever account it is; null where the server gives none. */
+    val uid: String? = null,
+) {
+    /** The same for every copy of its event, so two accounts' copies are known as one. */
+    val identity: Any get() = eventIdentity(uid, key.event)
+}
+
+/** What tells one event from another: its [uid], or its [key] where a server gives none. */
+fun eventIdentity(
+    uid: String?,
+    key: EventKey,
+): Any = uid ?: key
 
 /** What the user may do with an event. */
 data class EventAccess(

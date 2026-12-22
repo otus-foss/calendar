@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.feature.reminders
 
 import androidx.test.core.app.ApplicationProvider
+import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
@@ -87,8 +88,9 @@ class ReminderRulesTest {
 
     @Test
     fun oneEventInTwoAccountsRemindsOnceAndTheOtherCopyTakesOverQuietly() {
-        val work = SampleEvents.event(14, "19:00", "20:00", "Dinner", "Bar Centrale", SampleCalendars.work)
-        val home = SampleEvents.event(14, "19:00", "20:00", "Dinner", "Bar Centrale", SampleCalendars.personal)
+        val work = dinner(SampleCalendars.work, uid = "dinner")
+        // Its own title and place, as a copy that is behind has them.
+        val home = dinner(SampleCalendars.personal, uid = "dinner").copy(title = "Dinner?", place = null)
         phone.have(work, home)
         phone.clock.moveTo(14, "18:45")
         phone.check()
@@ -99,7 +101,7 @@ class ReminderRulesTest {
         val other = if ("studio.test" in shown) home else work
         phone.have(other)
         phone.check()
-        assertEquals(listOf("Dinner"), phone.titles())
+        assertEquals(listOf(other.title), phone.titles())
         assertTrue(phone.posted().single().tag != shown)
         assertTrue(phone.posted().single().quiet)
 
@@ -108,6 +110,19 @@ class ReminderRulesTest {
         phone.check()
         assertEquals(emptyList<String>(), phone.titles())
     }
+
+    @Test
+    fun twoEventsThatOnlyLookAlikeRemindEach() {
+        phone.have(dinner(SampleCalendars.work, uid = "team"), dinner(SampleCalendars.personal, uid = null))
+        phone.clock.moveTo(14, "18:45")
+        phone.check()
+        assertEquals(listOf("Dinner", "Dinner"), phone.titles())
+    }
+
+    private fun dinner(
+        calendar: UserCalendar,
+        uid: String?,
+    ) = SampleEvents.event(14, "19:00", "20:00", "Dinner", "Bar Centrale", calendar).copy(uid = uid)
 
     @Test
     fun aNewTitleShowsWithoutSounding() {

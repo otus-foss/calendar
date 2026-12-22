@@ -59,14 +59,13 @@ class ShownReminders(
         }
 
     /**
-     * What a reminder is known by. Its events' keys hold when the title changes, and what it says
-     * holds when the event turns up under another key. When the device's zone changes, the instant
-     * holds for an event with a zone and the clock time for one without, such as a whole-day one.
+     * What a reminder is known by. Its events' keys hold when the title changes, and its `uid` holds
+     * when the event turns up under another key. When the device's zone changes, the instant holds for
+     * an event with a zone and the clock time for one without, such as a whole-day one.
      */
     private fun Reminder.marks(): List<String> {
         val times = listOf(at.toString(), "${occurrence.time.start} $before")
-        val names =
-            keys.map { it.tag } + "${content.title}\n${content.time.start}\n${content.time.end}\n${content.place}"
+        val names = keys.map { it.tag } + listOfNotNull(occurrence.uid)
         return names.flatMap { name -> times.map { "$it $name" } }
     }
 }

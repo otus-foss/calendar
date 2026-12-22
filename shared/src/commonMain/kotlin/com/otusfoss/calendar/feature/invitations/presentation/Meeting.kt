@@ -37,11 +37,11 @@ internal class Meeting(
 
     /** The user's other events in their column. Whole-day ones would fill it beside a timed meeting. */
     private val others =
-        occurrences.filter { it.key.event != event.key.event && (event.time.allDay || !it.time.allDay) }
+        occurrences.filter { it.identity != event.identity && (event.time.allDay || !it.time.allDay) }
     private val own = ownBusyTimes(occurrences, event)
     private val known =
         asked.orEmpty().without(
-            occurrences.filter { it.key.event == event.key.event }.map { it.time }.toSet() + event.time,
+            occurrences.filter { it.identity == event.identity }.map { it.time }.toSet() + event.time,
             details.guests(),
         )
 

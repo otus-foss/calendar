@@ -57,6 +57,7 @@ class EventClashesTest {
             val repository = with(events) { synced() }
 
             assertEquals(2, repository.listed().size)
+            assertEquals(1, repository.listed().distinctBy { it.identity }.size)
             assertEquals(emptyList(), repository.clashes(hour(14, 9, 30), except = alexEvent("e1")).titles())
             assertEquals(listOf("Planning", "Planning"), repository.clashes(hour(14, 9, 30)).titles())
         }

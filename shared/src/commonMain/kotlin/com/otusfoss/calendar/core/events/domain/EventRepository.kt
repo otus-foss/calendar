@@ -21,8 +21,8 @@ interface EventRepository {
     fun event(key: OccurrenceKey): Flow<EventDetails?>
 
     /**
-     * What else [clashes][EventTime.clashesWith] with [time], besides the event [except]: what keeps
-     * the user busy, and invitations that await their answer.
+     * What else [clashes][EventTime.clashesWith] with [time], besides the event [except] and its copies
+     * in other accounts: what keeps the user busy, and invitations that await their answer.
      */
     fun clashes(
         time: EventTime,

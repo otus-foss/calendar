@@ -9,6 +9,7 @@ import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.OccurrenceOrder
 import com.otusfoss.calendar.core.events.domain.SeriesScope
+import com.otusfoss.calendar.core.events.domain.eventIdentity
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.sync.domain.HeldChange
@@ -58,14 +59,12 @@ class StoredEventRepository(
     ): Flow<List<Occurrence>> =
         snapshots
             .map { snapshot ->
-                // A copy of the event in another account is the event itself.
-                val uid = except?.let { snapshot.events[it]?.uid }
+                val left = except?.let { eventIdentity(snapshot.events[it]?.uid, it) }
                 snapshot
                     .shown(time.days)
                     .map { it.occurrence() }
                     .sortedWith(ListOrder)
-                    .filter { (it.busy || it.awaitsAnswer) && it.time.clashesWith(time) && it.key.event != except }
-                    .filterNot { uid != null && snapshot.events[it.key.event]?.uid == uid }
+                    .filter { (it.busy || it.awaitsAnswer) && it.time.clashesWith(time) && it.identity != left }
             }.distinctUntilChanged()
             .flowOn(work)
 

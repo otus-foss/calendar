@@ -57,6 +57,7 @@ internal class EventReading(
             busy = !awaits && event.freeBusyStatus != "free",
             awaitsAnswer = awaits,
             access = EventAccess(edit = rights.editEvents && own, answer = participation.invited && rights.answer),
+            uid = event.uid,
         )
     }
 

@@ -76,7 +76,7 @@ class Reminders(
         val showing = device.notifications.showing()
         val since = shown.lastCheck ?: now
         val events =
-            due.groupBy { it.content }.values.map { ofEvent ->
+            due.groupBy { it.subject }.values.map { ofEvent ->
                 val latest = ofEvent.maxBy { it.at }
                 latest.copy(copies = ofEvent.flatMap { it.keys }.distinct() - latest.occurrence.key)
             }

@@ -57,7 +57,7 @@ fun ownBusyTimes(
     meeting: Occurrence,
 ): List<EventTime> =
     occurrences
-        .filter { it.busy && it.key.event != meeting.key.event && it.time.allDay == meeting.time.allDay }
+        .filter { it.busy && it.identity != meeting.identity && it.time.allDay == meeting.time.allDay }
         .map { it.time }
 
 /**

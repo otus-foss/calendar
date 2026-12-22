@@ -31,8 +31,8 @@ private val SHORTEST_STAY = 15.minutes
 /**
  * The reminders of events that are not over which are due, or come due within [PLANNED_AHEAD],
  * soonest first. The repository leaves out hidden calendars and declined and called-off events; one
- * that still awaits an answer does not remind either. An event in several accounts reminds once at
- * a time.
+ * that still awaits an answer does not remind either. An event in several accounts reminds once for
+ * each start.
  */
 suspend fun EventRepository.reminders(clock: DeviceClock): List<Reminder> {
     val now = clock.clock.now()
@@ -75,10 +75,10 @@ fun reminderTime(
 private fun Occurrence.ends(zone: TimeZone): Instant =
     maxOf(time.end.toInstant(zone), time.start.toInstant(zone) + SHORTEST_STAY)
 
-/** One reminder per event and time. The user's own copy stands for the others, or else the first. */
+/** One reminder per event, start, and time it is due. The user's own copy stands for the others, or else the first. */
 private fun List<Reminder>.merged(): List<Reminder> =
     sortedWith(compareByDescending<Reminder> { it.occurrence.access.edit }.thenBy { it.occurrence.key.tag })
-        .groupBy { it.content to it.at }
+        .groupBy { it.subject to it.at }
         .values
         .map { same ->
             same.first().copy(copies = same.map { it.occurrence.key }.distinct().drop(1))

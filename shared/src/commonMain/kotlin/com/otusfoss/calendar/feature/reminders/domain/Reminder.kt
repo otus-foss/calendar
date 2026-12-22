@@ -1,8 +1,8 @@
 package com.otusfoss.calendar.feature.reminders.domain
 
-import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import kotlinx.datetime.LocalDateTime
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -20,13 +20,6 @@ data class Reminder(
 ) {
     val keys: List<OccurrenceKey> get() = listOf(occurrence.key) + copies
 
-    /** What it says of the event. Copies of one event say the same in whichever account they are. */
-    val content: ReminderContent
-        get() = ReminderContent(occurrence.title.trim(), occurrence.time, occurrence.place.orEmpty().trim())
+    /** The event and the start it reminds of. One notification stands for every copy of it. */
+    val subject: Pair<Any, LocalDateTime> get() = occurrence.identity to occurrence.time.start
 }
-
-data class ReminderContent(
-    val title: String,
-    val time: EventTime,
-    val place: String,
-)

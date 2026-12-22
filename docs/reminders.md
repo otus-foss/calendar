@@ -13,8 +13,8 @@ Nothing reminds until the pieces in [Connecting](#connecting) are in place.
 - Events of shown calendars. The repository already leaves out declined and called-off ones, and an
   event that still awaits an answer is skipped.
 - Events that are not over. An event that takes no time counts as 15 minutes long.
-- One per event and time across accounts. An occurrence carries no `uid`, so copies are recognized by
-  what a notification would say: title, time, and place.
+- One notification per event and start time across accounts. Copies of an event share its `uid`; where a
+  server gives none, each key is an event of its own.
 - Whole days count on the calendar: "1 day before" keeps its clock time when the clocks change, and a
   whole-day event counts from midnight on the device's clock.
 

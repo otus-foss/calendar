@@ -171,7 +171,8 @@ returns to the view as it was. ✕ clears the text, then the filters, and puts t
 Alarms on the device, so they work offline. They follow edits, sync, time zone changes, and restarts.
 A notification shows the title, the time, and the place, and opens the event. Events of hidden
 calendars, declined, called-off, and unanswered ones do not remind. One event at one time reminds
-once, even when it is in two accounts.
+once, even when it is in two accounts. Copies of an event are known by its `uid`, and by their keys where
+a server gives none.
 
 ## Rules for all packages
 

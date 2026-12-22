@@ -54,7 +54,8 @@ class FakeEventRepository(
         except: EventKey?,
     ): Flow<List<Occurrence>> =
         events.map { all ->
-            all.filter { (it.busy || it.awaitsAnswer) && it.key.event != except && it.time.clashesWith(time) }
+            val left = all.firstOrNull { it.key.event == except }?.identity
+            all.filter { (it.busy || it.awaitsAnswer) && it.identity != left && it.time.clashesWith(time) }
         }
 
     override suspend fun save(

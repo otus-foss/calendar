@@ -238,7 +238,8 @@ For reference. None of these holds anything up.
 - Someone invited to a single date counts as a guest of the series.
 - An answer the server cannot match to a guest counts as refused.
 - Invitations come only from calendars the user may answer in. A shared calendar has to be subscribed.
-- Copies of an event in two accounts match by title, time, and place.
+- Copies of an event in two accounts are known by its `uid`. Where a server gives none, each is an event of
+  its own. A copy neither clashes with the event nor shows in your Availability column.
 - Contacts are read again after 5 minutes, a search finds up to 20 people, and answers about free time
   are kept for a minute.
 
