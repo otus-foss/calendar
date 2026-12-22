@@ -86,6 +86,12 @@ What the app keeps on the device and how it reaches the server is in [storage an
 What a held event offers is the same on every page: `eventActions(page)` gives a page the menu, and
 `App` shows what deleting asks.
 
+The event page closes when its event is deleted elsewhere while the page is open, and takes the
+invitation page as a slot. The event form closes before its save is answered. A refused save shows a
+toast that stays; its action asks the app for the event, and the event page opens the form again
+with what was typed (`RefusedForm` in `app/pages/EventFormPage.kt`). The screen that saved may be
+gone by then, so the action does not use that screen's navigation.
+
 Code that runs without a screen, such as an alarm or a worker, reaches the app through
 `CalendarServices` as well. See [reminders](reminders.md).
 
