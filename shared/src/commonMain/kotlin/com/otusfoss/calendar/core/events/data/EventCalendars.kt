@@ -16,6 +16,8 @@ internal data class EventCalendar(
     val shownAs: UserCalendar,
     /** The addresses the user takes part as in its account, the default first. */
     val addresses: List<String>,
+    /** The name that goes with the default address. */
+    val userName: String,
     /** The server's object, which holds the default alerts. */
     val stored: Calendar? = null,
 )
@@ -55,7 +57,8 @@ internal fun CopyState.eventCalendars(): EventCalendars {
     return EventCalendars(
         calendarAccounts()
             .flatMap { account ->
-                account.calendars.map { EventCalendar(it, account.addresses, stored[it.key]?.calendar()) }
+                val name = accounts[account.key]?.userName.orEmpty()
+                account.calendars.map { EventCalendar(it, account.addresses, name, stored[it.key]?.calendar()) }
             }.associateBy { it.shownAs.key },
     )
 }

@@ -5,6 +5,7 @@ import com.otusfoss.calendar.core.cache.CalendarCache
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.bareAddress
 import com.otusfoss.core.jmap.isTemporary
 import kotlinx.serialization.json.JsonObject
 
@@ -35,12 +36,11 @@ internal class AccountReading(
         val calendars = answer.calendars()
         val state = copy.read()
         val known = state.accounts[account] ?: return false
-        val addresses = addresses(answer) ?: known.addresses
+        val updated = account to known.named(answer)
         val before = state.calendars.filterKeys { it.account == account }.values
         val reread = !known.own && readable(before) != readable(calendars)
         session.commit {
             // Other logins are read at the same time, so the map is only changed, never put back.
-            val updated = account to known.copy(addresses = addresses)
             val next = copy.update { it.copy(accounts = it.accounts + updated).withCalendars(account, calendars) }
             cache.save(account.loginId) {
                 replaceCalendars(account.accountId, calendars)
@@ -51,11 +51,16 @@ internal class AccountReading(
         return reread
     }
 
-    private fun addresses(answer: AccountAnswer): List<String>? =
+    /** This account with who the user is in it, or as it was when the server does not say. */
+    private fun StoredAccount.named(answer: AccountAnswer): StoredAccount =
         try {
-            answer.addresses()
+            val identities = answer.identities()
+            copy(
+                addresses = identities.map { it.calendarAddress.bareAddress() }.distinct(),
+                userName = identities.firstOrNull()?.name.orEmpty(),
+            )
         } catch (expected: JmapException.MethodError) {
-            null
+            this
         }
 
     private fun readable(calendars: Collection<JsonObject>): Set<String> =

@@ -191,6 +191,7 @@ class FakeCalendarServer(
                     account.addresses.mapIndexed { index, address ->
                         buildJsonObject {
                             put("id", JsonPrimitive("i$index"))
+                            put("name", JsonPrimitive(account.userName))
                             put("calendarAddress", JsonPrimitive("mailto:$address"))
                             put("isDefault", JsonPrimitive(index == 0))
                         }

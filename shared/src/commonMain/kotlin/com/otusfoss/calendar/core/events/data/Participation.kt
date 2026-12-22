@@ -88,6 +88,8 @@ internal fun CalendarEvent.names(addresses: List<String>): Boolean =
 private fun CalendarEvent.anywhere(holds: (CalendarEvent) -> Boolean): Boolean =
     holds(this) || overrides().values.any { holds(CalendarEvent(json.patched(it))) }
 
-/** Someone who takes part, or invites, under [address]. */
-internal fun identityOf(address: String): ParticipantIdentity =
-    ParticipantIdentity(id = "", calendarAddress = "mailto:" + address.bareAddress())
+/** Someone who takes part, or invites, under [address] and, when it is known, [name]. */
+internal fun identityOf(
+    address: String,
+    name: String = "",
+): ParticipantIdentity = ParticipantIdentity(id = "", name = name, calendarAddress = "mailto:" + address.bareAddress())

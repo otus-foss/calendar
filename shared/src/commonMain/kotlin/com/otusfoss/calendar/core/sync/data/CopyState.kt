@@ -31,6 +31,8 @@ internal data class StoredAccount(
     val mayCreateCalendar: Boolean = false,
     /** The addresses the user takes part in events as, the default first. */
     val addresses: List<String> = emptyList(),
+    /** The name that goes with the default address. */
+    val userName: String = "",
 )
 
 /**

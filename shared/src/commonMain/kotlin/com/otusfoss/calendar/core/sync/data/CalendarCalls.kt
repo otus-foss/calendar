@@ -66,13 +66,13 @@ internal suspend fun JmapConnections.calendarsOf(login: JmapLogin): LoginCalenda
 /** What an account says about itself. A part that failed throws when it is read. */
 internal class AccountAnswer(
     private val calendarList: () -> List<JsonObject>,
-    private val addressList: () -> List<String>,
+    private val identityList: () -> List<ParticipantIdentity>,
     private val changePage: (() -> EventChangesPage)?,
 ) {
     fun calendars(): List<JsonObject> = calendarList()
 
-    /** The addresses the account takes part in events as, the default first. */
-    fun addresses(): List<String> = addressList()
+    /** Who the account takes part in events as, the default first. Each has an address. */
+    fun identities(): List<ParticipantIdentity> = identityList()
 
     /** The first page of changes; null when no state was passed. */
     fun changes(): EventChangesPage? = changePage?.invoke()
@@ -115,13 +115,11 @@ internal class CalendarAccountCalls(
             }
         return AccountAnswer(
             calendarList = { response[calendars].list },
-            addressList = {
+            identityList = {
                 response[identities]
                     .list
+                    .filter { it.calendarAddress.bareAddress().isNotEmpty() }
                     .sortedByDescending { it.isDefault }
-                    .map { it.calendarAddress.bareAddress() }
-                    .filter { it.isNotEmpty() }
-                    .distinct()
             },
             changePage = changes?.let { calls -> { calls.page(response) } },
         )

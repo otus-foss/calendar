@@ -39,8 +39,9 @@ internal class LoginReading(
     private suspend fun readAccounts(): List<StoredAccount> {
         val known = copy.read().accounts
         val now =
-            calendars.accounts.map {
-                it.copy(addresses = known[AccountKey(loginId, it.id)]?.addresses.orEmpty())
+            calendars.accounts.map { account ->
+                val before = known[AccountKey(loginId, account.id)] ?: return@map account
+                account.copy(addresses = before.addresses, userName = before.userName)
             }
         val gone = known.keys.filter { key -> key.loginId == loginId && now.none { it.id == key.accountId } }
         session.commit {
