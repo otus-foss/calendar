@@ -40,6 +40,7 @@ kotlin {
             implementation(libs.ktor.client.mock)
         }
         getByName("androidHostTest").dependencies {
+            implementation(kotlin("reflect"))
             implementation(libs.robolectric)
             implementation(appLibs.sqldelight.sqlite.driver)
         }

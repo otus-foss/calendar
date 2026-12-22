@@ -1,0 +1,69 @@
+package com.otusfoss.calendar.app
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class CalendarNavigationTest {
+    private var shown: CalendarPage? = null
+    private val forgotten = mutableListOf<CalendarPage>()
+    private val navigation = CalendarNavigation({ shown = it }, { forgotten += it }, openSidebar = {})
+
+    @Test
+    fun backFromEveryPageLeadsToTheOneItOpenedFrom() {
+        parents.forEach { (page, parent) ->
+            navigation.back(page)
+            assertEquals(parent, shown, "$page")
+        }
+    }
+
+    @Test
+    fun backFromTheScheduleStaysThere() {
+        navigation.back(CalendarPage.Schedule)
+        assertNull(shown)
+        assertEquals(emptyList(), forgotten)
+    }
+
+    @Test
+    fun aClosedPageStartsOverAndASidebarDestinationKeepsItsState() {
+        navigation.back(CalendarPage.Invitations)
+        navigation.back(CalendarPage.Settings)
+        assertEquals(emptyList(), forgotten)
+        navigation.back(CalendarPage.Accounts)
+        navigation.back(CalendarPage.Event(occurrenceKey))
+        assertEquals(listOf(CalendarPage.Accounts, CalendarPage.Event(occurrenceKey)), forgotten)
+    }
+
+    @Test
+    fun eachPageBelongsToTheSidebarDestinationItWasOpenedUnder() {
+        assertEquals(CalendarPage.Schedule, CalendarPage.Schedule.destination)
+        assertEquals(CalendarPage.Invitations, CalendarPage.Invitations.destination)
+        assertEquals(CalendarPage.Settings, CalendarPage.Theme.destination)
+        assertEquals(CalendarPage.Settings, CalendarPage.Calendar(calendarKey).destination)
+        assertEquals(CalendarPage.Invitations, CalendarPage.Invitation(eventKey).destination)
+        assertEquals(CalendarPage.Schedule, CalendarPage.InvitePeople(occurrenceKey).destination)
+    }
+
+    @Test
+    fun depthCountsTheStepsBackToTheSchedule() {
+        assertEquals(0, CalendarPage.Schedule.depth)
+        assertEquals(1, CalendarPage.Settings.depth)
+        assertEquals(3, CalendarPage.Theme.depth)
+        assertEquals(2, CalendarPage.InvitePeople(occurrenceKey).depth)
+    }
+
+    private val parents: Map<CalendarPage, CalendarPage> =
+        mapOf(
+            CalendarPage.Invitations to CalendarPage.Schedule,
+            CalendarPage.Settings to CalendarPage.Schedule,
+            CalendarPage.Accounts to CalendarPage.Settings,
+            CalendarPage.Appearance to CalendarPage.Settings,
+            CalendarPage.Theme to CalendarPage.Appearance,
+            CalendarPage.Calendars to CalendarPage.Settings,
+            CalendarPage.Calendar(calendarKey) to CalendarPage.Calendars,
+            CalendarPage.Event(occurrenceKey) to CalendarPage.Schedule,
+            CalendarPage.EventForm(EventFormTarget.New()) to CalendarPage.Schedule,
+            CalendarPage.Invitation(eventKey) to CalendarPage.Invitations,
+            CalendarPage.InvitePeople(occurrenceKey) to CalendarPage.Event(occurrenceKey),
+        )
+}
