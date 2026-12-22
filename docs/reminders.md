@@ -44,8 +44,9 @@ One channel, "Reminders", of high importance. A notification shows the title, th
 place; it opens the event, and goes when the event ends. On a locked screen the device's setting
 decides whether it shows in full or only as "Reminder".
 
-`ShownReminders` notes what was shown in the sealed `reminders` store until the event is over, so
-nothing shows twice and a cleared notification stays away. Removing an account forgets its entries.
+`ShownReminders` notes what was shown in the sealed `reminders` store until a week after the event
+ends, so nothing shows twice, also when the end is moved later, and a cleared notification stays
+away. Removing an account forgets its entries.
 Nothing is noted while notifications are off, so a reminder still shows once they are allowed.
 
 ## Permission

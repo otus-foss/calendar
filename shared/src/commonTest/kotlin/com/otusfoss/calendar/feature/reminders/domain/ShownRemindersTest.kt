@@ -33,12 +33,14 @@ class ShownRemindersTest {
     }
 
     @Test
-    fun whatWasShownIsKnownUntilItsEventIsOver() {
+    fun whatWasShownIsKnownForAWeekAfterItsEventEnds() {
         val fair = reminder("studio", "Print fair")
         shown.add(listOf(fair), now)
-        assertTrue(fair in shown)
 
-        shown.add(emptyList(), now + 2.days)
+        shown.add(emptyList(), now + 7.days)
+        assertTrue(fair in shown, "its end may still move, and it must not sound again")
+
+        shown.add(emptyList(), now + 8.days)
         assertFalse(fair in shown)
         assertEquals(emptyMap<String, String>(), store.read())
     }

@@ -2,10 +2,14 @@ package com.otusfoss.calendar.feature.reminders.domain
 
 import com.otusfoss.core.jmap.login.LoginLifecycle
 import com.otusfoss.core.storage.StringMapStore
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
+/** How long an entry outlives its event, whose end may still be moved. */
+private val KEPT_AFTER_END = 7.days
+
 /**
- * Which reminders were shown, kept on the device until their events are over, so none shows twice:
+ * Which reminders were shown, kept on the device until a week after their events, so none shows twice:
  * not after a restart, and not when the event turns up in another account. Removing a login forgets
  * its part, since the entries name its events.
  */
@@ -17,7 +21,7 @@ class ShownReminders(
         return reminder.marks().any { it in shown }
     }
 
-    /** Notes [reminders] as shown, and forgets those whose events are over at [now]. */
+    /** Notes [reminders] as shown, and forgets those whose events were over a week before [now]. */
     fun add(
         reminders: List<Reminder>,
         now: Instant,
@@ -28,7 +32,8 @@ class ShownReminders(
                 val login = reminder.occurrence.key.event.account.loginId
                 reminder.marks().map { it to "${reminder.ends.toEpochMilliseconds()} $login" }
             }
-        val kept = stored.filterValues { it.substringBefore(' ').toLong() > now.toEpochMilliseconds() }
+        val oldest = (now - KEPT_AFTER_END).toEpochMilliseconds()
+        val kept = stored.filterValues { it.substringBefore(' ').toLong() > oldest }
         val next = kept + added
         if (next != stored) store.write(next)
     }
