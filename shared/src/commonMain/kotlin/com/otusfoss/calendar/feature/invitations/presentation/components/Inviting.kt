@@ -116,7 +116,7 @@ private fun rememberSend(
         if (!sent) {
             sent = true
             val draft = current.draft()
-            val invites = !current.onlyRemoves
+            val invites = current.invites
             val refusal = if (invites) Refusal.SendInvites else Refusal.SaveEvent
             sources.changes.submit(refusal) { sources.events.save(draft, scope) }
             if (invites) sources.changes.toasts.show(ToastMessage("Invites sent"))

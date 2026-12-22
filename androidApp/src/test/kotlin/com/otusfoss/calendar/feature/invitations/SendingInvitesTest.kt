@@ -77,6 +77,17 @@ class SendingInvitesTest {
     }
 
     @Test
+    fun someoneTakenOffAndPutBackIsNotInvitedAgain() {
+        val events = show(invited = listOf(Person("eli@studio.test")))
+
+        tapDescribed("eli@studio.test")
+        tapDescribed("Save")
+
+        assertEquals(listOf(Person("eli@studio.test")), events.invited())
+        assertEquals(emptyList<ToastMessage>(), changes.toasts.messages)
+    }
+
+    @Test
     fun replacingSomeoneSendsInvites() {
         val events = show(invited = listOf(SamplePeople.nina))
 

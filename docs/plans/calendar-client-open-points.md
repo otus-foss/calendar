@@ -263,7 +263,8 @@ For reference. None of these holds anything up.
 - People invited elsewhere while the page is open stay invited, but "To" does not show them.
 - Blocks in Availability do not say where an event takes place. A tentative time counts as busy.
 - Reminders are private, so changing them tells nobody. "This and future events" always asks the guests
-  again, because it makes a new series, and a server sends that only to people without an answer.
+  again, because it makes a new series, and a server sends that only to people without an answer. "Save"
+  does not say so, on the form and on "Invite people" alike.
 - Someone invited to a single date counts as a guest of the series.
 - An answer the server cannot match to a guest counts as refused.
 - Invitations come only from calendars the user may answer in. A shared calendar has to be subscribed.
