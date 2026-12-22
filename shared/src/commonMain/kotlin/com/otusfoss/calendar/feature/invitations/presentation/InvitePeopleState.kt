@@ -13,8 +13,10 @@ import kotlinx.datetime.LocalDateTime
 
 private val SEPARATORS = setOf(',', ';', '\n')
 
-/** The entries saved before the people. */
-private const val SAVED_BEFORE_PEOPLE = 4
+/** Where the saved entries are: the moved end, the size of the list, and then the people. */
+private const val SAVED_END = 3
+private const val SAVED_COUNT = 4
+private const val SAVED_BEFORE_PEOPLE = 5
 
 /** What the user changes on the invite page. It survives recreation. */
 @Stable
@@ -23,6 +25,8 @@ internal class InvitePeopleState(
     typed: String = "",
     showingTimes: Boolean = false,
     moved: EventTime? = null,
+    /** Who was invited as the page opened, which tells what the user changed since. */
+    val opened: List<Person> = people,
 ) {
     /** Everyone in the "To" line. */
     var people by mutableStateOf(people)
@@ -87,17 +91,19 @@ internal class InvitePeopleState(
                     val time = state.moved
                     listOf(state.typed, state.showingTimes.toString()) +
                         listOf(time?.start?.toString().orEmpty(), time?.end?.toString().orEmpty()) +
-                        state.people.flatMap { listOf(it.email, it.name.orEmpty()) }
+                        state.people.size.toString() +
+                        (state.people + state.opened).flatMap { listOf(it.email, it.name.orEmpty()) }
                 },
                 restore = ::restored,
             )
 
         private fun restored(saved: List<String>): InvitePeopleState {
             val (typed, showing, start) = saved
-            val end = saved[SAVED_BEFORE_PEOPLE - 1]
-            val people = saved.drop(SAVED_BEFORE_PEOPLE).chunked(2, ::savedPerson)
+            val end = saved[SAVED_END]
+            val count = saved[SAVED_COUNT].toInt()
+            val all = saved.drop(SAVED_BEFORE_PEOPLE).chunked(2, ::savedPerson)
             val moved = if (start.isEmpty()) null else EventTime(LocalDateTime.parse(start), LocalDateTime.parse(end))
-            return InvitePeopleState(people, typed, showing.toBoolean(), moved)
+            return InvitePeopleState(all.take(count), typed, showing.toBoolean(), moved, all.drop(count))
         }
 
         private fun savedPerson(entry: List<String>): Person = Person(entry[0], entry[1].ifEmpty { null })

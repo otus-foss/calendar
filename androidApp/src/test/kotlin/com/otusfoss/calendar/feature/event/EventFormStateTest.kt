@@ -15,6 +15,7 @@ import com.otusfoss.calendar.sample.FakeEventRepository
 import com.otusfoss.calendar.sample.SampleCalendars
 import com.otusfoss.calendar.sample.SampleEvents
 import com.otusfoss.calendar.sample.SamplePeople
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -93,6 +94,35 @@ class EventFormStateTest {
     }
 
     @Test
+    fun aNewFormOpenedBeforeTheCalendarsTakesTheDefaultOnceTheyArrive() {
+        val calendars = FakeCalendarRepository(emptyList())
+        val harness = FormHarness(calendars = calendars)
+        assertFalse(harness.state.canSave)
+
+        calendars.accounts.value = SampleCalendars.accounts
+
+        assertEquals(SampleCalendars.work.key, harness.form.calendar)
+        assertTrue(harness.state.canSave)
+        harness.state.back()
+        assertEquals("Taking the default is not a change", 1, harness.left)
+    }
+
+    @Test
+    fun aNewEventWhoseCalendarIsDeletedMovesToTheDefault() {
+        val calendars = FakeCalendarRepository()
+        val harness = FormHarness(calendars = calendars)
+        harness.state.edit { copy(calendar = SampleCalendars.gallery.key) }
+
+        calendars.accounts.value =
+            SampleCalendars.accounts.map { account ->
+                account.copy(calendars = account.calendars - SampleCalendars.gallery)
+            }
+
+        assertEquals(SampleCalendars.work.key, harness.form.calendar)
+        assertTrue(harness.state.canSave)
+    }
+
+    @Test
     fun anUnchangedEventClosesWithoutSaving() {
         val harness = edit()
         harness.state.save()
@@ -118,6 +148,37 @@ class EventFormStateTest {
     }
 
     @Test
+    fun oneEventOfAWeeklySeriesCanMoveToAnotherDayInEveryScope() {
+        val weekly = EventDetails(series, repeat = Repeat.Weekly(setOf(DayOfWeek.WEDNESDAY)))
+
+        SeriesScope.entries.forEach { scope ->
+            val harness = edit(weekly)
+            harness.state.edit { movedTo(SampleEvents.day(15)) }
+            harness.state.save()
+            assertEquals(Repeat.Weekly(setOf(DayOfWeek.THURSDAY)), harness.form.repeat)
+            assertEquals(FormQuestion.Scope(onlyThis = true), harness.state.question)
+            harness.state.pickScope(scope)
+
+            val (draft, picked) = harness.saves.single()
+            assertEquals(scope, picked)
+            assertEquals(SampleEvents.day(15), draft.time.start.date)
+            assertEquals("The time alone moves the series", weekly.repeat, draft.repeat)
+        }
+    }
+
+    @Test
+    fun aWeekdayPassedThroughDoesNotStayInTheRule() {
+        val both = Repeat.Weekly(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY))
+        val harness = edit(EventDetails(series, repeat = both))
+        harness.state.edit { movedTo(SampleEvents.day(15)) }
+        harness.state.edit { movedTo(SampleEvents.day(16)) }
+
+        assertEquals(Repeat.Weekly(setOf(DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)), harness.form.repeat)
+        harness.state.edit { movedTo(SampleEvents.day(14)) }
+        assertEquals(both, harness.form.repeat)
+    }
+
+    @Test
     fun aChangedRuleReminderOrCalendarIsNeverForOneEventAlone() {
         listOf<EventForm.() -> EventForm>(
             { copy(repeat = Repeat.Monthly) },
@@ -130,6 +191,18 @@ class EventFormStateTest {
 
             assertEquals(FormQuestion.Scope(onlyThis = false), harness.state.question)
         }
+    }
+
+    @Test
+    fun aReminderAloneNeverSplitsASeriesWithGuests() {
+        val harness = edit(custom)
+        harness.state.edit { withReminders(listOf(5.minutes)) }
+        harness.state.save()
+        assertEquals(FormQuestion.Scope(onlyThis = false, following = false), harness.state.question)
+
+        harness.state.edit { copy(title = "Second walkthrough") }
+        harness.state.save()
+        assertEquals(FormQuestion.Scope(onlyThis = false), harness.state.question)
     }
 
     @Test

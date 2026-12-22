@@ -1,6 +1,12 @@
 package com.otusfoss.calendar.feature.invitations
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -57,10 +63,11 @@ class InvitePeopleScreenTest {
     private var backs = 0
 
     /** The morning of the meeting, so its day still has free times ahead. */
-    private val morning =
+    private var now = LocalDateTime(2026, 10, 14, 8, 0)
+    private val clock =
         DeviceClock(
             object : Clock {
-                override fun now(): Instant = LocalDateTime(2026, 10, 14, 8, 0).toInstant(TimeZone.UTC)
+                override fun now(): Instant = now.toInstant(TimeZone.UTC)
             },
         ) { TimeZone.UTC }
 
@@ -84,7 +91,7 @@ class InvitePeopleScreenTest {
         val details = EventDetails(event, people = invited.map { Attendee(it) })
         val events = FakeEventRepository(listOf(event, SampleEvents.clientCall), mapOf(event.key to details))
         val sources = InviteSources(events, FakePeopleSearch(), FakeAvailabilitySource(known), changes)
-        compose.showInTheme(theme) { InvitePeopleScreen(event.key, sources, { backs++ }, morning) }
+        compose.showInTheme(theme) { InvitePeopleScreen(event.key, sources, { backs++ }, clock) }
         return events
     }
 
@@ -137,6 +144,29 @@ class InvitePeopleScreenTest {
     }
 
     @Test
+    fun theNextFreeTimeIsNotOneThatHasPassedMeanwhile() {
+        show()
+        typeBoth()
+        tapDescribed("See times")
+
+        now = LocalDateTime(2026, 10, 14, 10, 20)
+        tapDescribed("Next free time")
+
+        compose.onNodeWithText("12:00 to 13:00").assertIsDisplayed()
+    }
+
+    @Test
+    fun aScreenReaderHearsTheStatusLineAsItChanges() {
+        val polite = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        show()
+        typeBoth()
+
+        compose.onNodeWithText("Eli is busy at 11:30").assert(polite)
+        tapDescribed("See times")
+        compose.onNodeWithText("You and Eli are busy").assert(polite)
+    }
+
+    @Test
     fun removingSomeoneAlreadyInvitedSendsTheRest() {
         val events = show(invited = listOf(SamplePeople.nina, SamplePeople.eli))
         compose.onNodeWithText("Eli is busy at 11:30").assertIsDisplayed()
@@ -156,6 +186,24 @@ class InvitePeopleScreenTest {
     }
 
     @Test
+    fun whatChangedElsewhereWhileThePageWasOpenIsNotTakenBack() {
+        val events = show(invited = listOf(SamplePeople.nina))
+        type("eli@studio.test,")
+
+        val there = EventDetails(meeting, people = listOf(Attendee(SamplePeople.mara)))
+        compose.runOnIdle { events.change(meeting.key, there) }
+        compose.waitForIdle()
+        tapDescribed("Send invites")
+
+        assertEquals(
+            listOf(SamplePeople.mara, Person("eli@studio.test")),
+            events.saved
+                .single()
+                .first.people,
+        )
+    }
+
+    @Test
     fun anAddressStillInTheFieldIsSentToo() {
         val events = show()
 
@@ -168,6 +216,19 @@ class InvitePeopleScreenTest {
                 .single()
                 .first.people,
         )
+    }
+
+    @Test
+    fun textThatIsNoAddressHoldsSendBackRatherThanBeingDropped() {
+        show()
+        val send = { compose.onNodeWithContentDescription("Send invites") }
+
+        type("eli@studio.test, nina")
+        send().assertIsNotEnabled()
+
+        compose.onNode(hasSetTextAction()).performTextClearance()
+        type("eli@studio.test")
+        send().assertIsEnabled()
     }
 
     @Test

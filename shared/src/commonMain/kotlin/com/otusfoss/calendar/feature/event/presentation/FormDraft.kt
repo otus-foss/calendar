@@ -10,6 +10,7 @@ import com.otusfoss.calendar.core.events.domain.RepeatUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.daysUntil
 import kotlin.time.Duration
 
 /** The form being filled in, with what it started from. */
@@ -21,9 +22,50 @@ internal data class FormDraft(
 ) {
     val changed: Boolean get() = form.copy(reminderPicked = false) != opened.copy(reminderPicked = false)
 
+    /** Whether the rule is still the opened one, moved along with the start to its weekday. */
+    private val ruleFollows: Boolean get() = form.repeat == openedRuleOn(form.first)
+
+    /** Whether the reminder, which is the user's own, is all that changed. */
+    private val onlyReminders: Boolean
+        get() = changed && !copy(form = form.copy(reminders = opened.reminders)).changed
+
+    /**
+     * Which events of the series the change may be for. With [guests], a reminder alone never splits
+     * it: the split would invite them anew for something that is the organizer's own.
+     */
+    fun scopeQuestion(guests: Boolean): FormQuestion.Scope =
+        FormQuestion.Scope(fitsOneEvent(), following = !(guests && onlyReminders))
+
     /** The rule belongs to the series, one event cannot move calendars, and keeps no reminder of its own. */
-    fun fitsOneEvent(): Boolean =
-        form.repeat == opened.repeat && form.calendar == opened.calendar && form.reminders == opened.reminders
+    fun fitsOneEvent(): Boolean = ruleFollows && form.calendar == opened.calendar && form.reminders == opened.reminders
+
+    /**
+     * The draft with [change] applied. A rule that only follows the start is taken from the opened
+     * one again: a series moves as a whole, so each of its weekdays moves by the same days.
+     */
+    fun edited(change: EventForm.() -> EventForm): FormDraft {
+        val next = form.change()
+        val moved = ruleFollows && next.first != form.first
+        return copy(form = if (moved) next.copy(repeat = openedRuleOn(next.first)) else next)
+    }
+
+    private fun openedRuleOn(day: LocalDate): Repeat = opened.repeat.shifted(opened.first.daysUntil(day))
+
+    /**
+     * The draft in one of the [writable] calendars: its own while that is among them, else the
+     * [fallback]. Where the user had not picked a calendar, taking it is no change of theirs.
+     */
+    fun inOneOf(
+        writable: List<CalendarKey>,
+        fallback: CalendarKey?,
+    ): FormDraft {
+        if (form.calendar in writable || fallback == null) return this
+        val untouched = form.calendar == opened.calendar
+        return copy(
+            form = form.copy(calendar = fallback),
+            opened = if (untouched) opened.copy(calendar = fallback) else opened,
+        )
+    }
 
     /** What to save: the form's changes over the event as it is [stored] now, or the form alone. */
     fun eventDraft(
@@ -41,9 +83,22 @@ internal data class FormDraft(
             title = if (form.title == opened.title) before.title else title,
             time = if (form.time == opened.time) before.time else form.time,
             place = if (form.place == opened.place) before.place else place,
-            repeat = if (form.repeat == opened.repeat) before.repeat else form.repeat,
+            // A rule that only followed the day is saved as it was: the series and its exceptions move with the time.
+            repeat = if (ruleFollows) before.repeat else form.repeat,
             reminders = if (form.reminders == opened.reminders) before.reminders else form.reminders,
         )
+    }
+
+    /**
+     * The event made anew, for one deleted while its form was open. With [alone] the rest of its
+     * series is still there, so a rule that only followed the day is left off.
+     */
+    fun remade(
+        picked: CalendarKey,
+        alone: Boolean,
+    ): EventDraft {
+        val kept = if (alone && ruleFollows) copy(form = form.copy(repeat = Repeat.Never)) else this
+        return kept.eventDraft(key = null, picked, stored = null)
     }
 
     /** The draft as text, which survives the screen turning and the process ending. */
@@ -67,6 +122,12 @@ internal data class FormDraft(
 }
 
 private const val FIELDS = 13
+
+private fun Repeat.shifted(days: Int): Repeat {
+    if (this !is Repeat.Weekly) return this
+    val week = DayOfWeek.entries
+    return Repeat.Weekly(this.days.map { week[(it.ordinal + days).mod(week.size)] }.toSet())
+}
 
 private fun EventForm.encoded(): List<String> =
     listOf(

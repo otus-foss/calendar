@@ -11,12 +11,24 @@ import androidx.compose.ui.test.performClick
 import com.otusfoss.calendar.MainActivity
 import com.otusfoss.calendar.core.events.domain.EventAccess
 import com.otusfoss.calendar.core.events.domain.EventDetails
+import com.otusfoss.calendar.core.events.domain.EventRepository
+import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.people.domain.Attendee
 import com.otusfoss.calendar.core.showInTheme
+import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
+import com.otusfoss.calendar.feature.event.presentation.EventState
+import com.otusfoss.calendar.sample.FakeCalendarRepository
+import com.otusfoss.calendar.sample.FakeEventRepository
 import com.otusfoss.calendar.sample.SampleEvents
 import com.otusfoss.calendar.sample.SamplePeople
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -24,6 +36,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.time.Duration.Companion.hours
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class EventPageTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
@@ -146,6 +159,19 @@ class EventPageTest {
     }
 
     @Test
+    fun aReminderOfASeriesWithGuestsIsForAllEventsOnly() {
+        val series = walkthrough.copy(repeats = true)
+        val details = EventDetails(series, people = listOf(Attendee(SamplePeople.nina)))
+        show(EventPageHost(series, details = details))
+        button("Reminder, None").performClick()
+        choose("1 hour before")
+
+        text("All events").assertIsDisplayed()
+        text("This and future events").assertDoesNotExist()
+        text("Only this event").assertDoesNotExist()
+    }
+
+    @Test
     fun theUsersOwnEntryAsOrganizerIsNotListed() {
         val me = Attendee(SamplePeople.mara, organizer = true, me = true)
         val details = EventDetails(walkthrough, people = listOf(me, Attendee(SamplePeople.nina)))
@@ -173,6 +199,24 @@ class EventPageTest {
         text("Exhibition walkthrough").performClick()
 
         assertEquals(listOf(walkthrough), host.opened)
+    }
+
+    @Test
+    fun aPageThatMovedToANewSeriesDoesNotListItsOwnEvent() {
+        // "This and future events" makes a new event, and the page follows it under the old key.
+        val before = walkthrough.copy(key = walkthrough.key.copy(event = walkthrough.key.event.copy(id = "old")))
+        val events = FakeEventRepository(listOf(walkthrough, SampleEvents.clientCall))
+        val followed =
+            object : EventRepository by events {
+                override fun event(key: OccurrenceKey) = events.event(walkthrough.key)
+            }
+        val work = TestScope(UnconfinedTestDispatcher())
+        val changes = ChangeToasts(ToastState(), work, MutableStateFlow(true))
+
+        val state = EventState(before.key, followed, FakeCalendarRepository(), work, changes)
+
+        assertEquals(listOf(SampleEvents.clientCall), state.clashes)
+        work.cancel()
     }
 
     @Test

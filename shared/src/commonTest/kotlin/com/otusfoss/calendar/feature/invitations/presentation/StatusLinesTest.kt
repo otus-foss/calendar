@@ -57,6 +57,27 @@ class StatusLinesTest {
     }
 
     @Test
+    fun onlyTheFirstPartOfALineStartsWithACapital() {
+        val two = listOf(mara, nina)
+
+        assertEquals(
+            "You are busy, times are unknown for Mara and Nina",
+            availabilityDetail(attendance(userBusy = true, unknown = two), names),
+        )
+        assertEquals(
+            StatusLine("Eli is busy at 11:00", "Nina is free, times are unknown for Mara and Eli"),
+            inviteLine(attendance(busy = listOf(eli), free = listOf(nina), unknown = listOf(mara, eli)), names),
+        )
+    }
+
+    @Test
+    fun aWholeDayIsSentWithoutAClockTime() {
+        val days = EventTime(LocalDateTime(2026, 10, 14, 0, 0), LocalDateTime(2026, 10, 15, 0, 0), allDay = true)
+
+        assertEquals("Send invites", sendLabel(days, days, busy = true) { "" })
+    }
+
+    @Test
     fun theButtonSaysWhatSendingDoes() {
         val later = EventTime(LocalDateTime(2026, 10, 15, 9, 0), LocalDateTime(2026, 10, 15, 10, 0))
         val day = { _: Any -> "Thu 15 Oct" }

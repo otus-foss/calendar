@@ -12,12 +12,9 @@ import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.Invitation
 import com.otusfoss.calendar.core.people.domain.Answer
-import com.otusfoss.calendar.core.people.domain.Attendee
-import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.showInTheme
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
 import com.otusfoss.calendar.feature.invitations.presentation.InvitationSources
-import com.otusfoss.calendar.feature.invitations.presentation.screens.InvitationOfEventScreen
 import com.otusfoss.calendar.feature.invitations.presentation.screens.InvitationScreen
 import com.otusfoss.calendar.sample.FakeCalendarRepository
 import com.otusfoss.calendar.sample.FakeEventRepository
@@ -55,10 +52,13 @@ class InvitationScreenTest {
     @After
     fun stop() = work.cancel()
 
-    private fun sources(
-        repository: FakeInvitationRepository = invitations,
-        events: FakeEventRepository = FakeEventRepository(listOf(SampleEvents.invoices)),
-    ) = InvitationSources(repository, events, FakeCalendarRepository(), changes)
+    private fun sources(repository: FakeInvitationRepository) =
+        InvitationSources(
+            repository,
+            FakeEventRepository(listOf(SampleEvents.invoices)),
+            FakeCalendarRepository(),
+            changes,
+        )
 
     private fun show(
         theme: ThemeBase = ThemeBase.Otus,
@@ -67,25 +67,6 @@ class InvitationScreenTest {
         val sources = sources(repository)
         compose.showInTheme(theme) {
             InvitationScreen(key.event, sources, onOpenClash = {}, clashActions = { emptyList() }, onBack = { backs++ })
-        }
-    }
-
-    /** The planning event as its event page has it, with the user's [answer] given. */
-    private fun showAnswered(answer: Answer) {
-        val alex = Attendee(Person("alex@studio.test", "Alex"), answer, organizer = false, me = true)
-        val mara = Attendee(planning.organizer, answer = null, organizer = true, me = false)
-        val occurrence = planning.event.occurrence.copy(awaitsAnswer = false)
-        val details = EventDetails(occurrence, people = listOf(mara, alex))
-        val events = FakeEventRepository(listOf(occurrence, SampleEvents.invoices), mapOf(key to details))
-        val sources = sources(events = events)
-        compose.showInTheme {
-            InvitationOfEventScreen(
-                key,
-                sources,
-                onOpenClash = {},
-                clashActions = { emptyList() },
-                onBack = { backs++ },
-            )
         }
     }
 
@@ -144,19 +125,6 @@ class InvitationScreenTest {
         invitations.pending.value = emptyList<Invitation>()
         compose.waitForIdle()
 
-        assertEquals(1, backs)
-    }
-
-    @Test
-    fun anAnsweredInvitationMarksTheAnswerAndCanChangeIt() {
-        showAnswered(Answer.Accepted)
-
-        compose.screenshot("invitation-answered")
-        tapPrimary("Accepted")
-        assertEquals(emptyList<Any>(), invitations.answers)
-        tap("Maybe")
-
-        assertEquals(listOf(answer(Answer.Maybe)), invitations.answers)
         assertEquals(1, backs)
     }
 

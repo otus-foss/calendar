@@ -18,6 +18,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.calendar.app.pages.AppSidebar
+import com.otusfoss.calendar.app.pages.ReopenRefusedForm
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.presentation.components.EventDeletionSheets
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastHost
@@ -72,6 +73,7 @@ fun App(
                 OnboardingPage(states, settings, firstRun) { page = CalendarPage.Accounts }
             } else if (onboarding == false) {
                 BackToSchedule(page, navigation)
+                ReopenRefusedForm(page, navigation::go)
                 SidebarSwipeArea(sidebar, enabled = page is CalendarPage.Destination) {
                     SlidingPages(page, depth = CalendarPage::depth, Modifier.ignoreSecondTap(page)) { shown ->
                         pages.SaveableStateProvider(shown.toString()) {

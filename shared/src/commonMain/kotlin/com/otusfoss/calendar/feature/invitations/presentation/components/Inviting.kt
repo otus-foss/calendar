@@ -25,6 +25,7 @@ import com.otusfoss.calendar.core.people.domain.Availability
 import com.otusfoss.calendar.core.people.domain.AvailabilitySource
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.sync.presentation.Refusal
+import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.calendar.feature.invitations.domain.after
 import com.otusfoss.calendar.feature.invitations.presentation.DayOfPeople
 import com.otusfoss.calendar.feature.invitations.presentation.InvitePeopleState
@@ -54,7 +55,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateRange
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
 import kotlin.time.Duration.Companion.seconds
@@ -78,12 +78,12 @@ internal fun Inviting(
     details: EventDetails,
     state: InvitePeopleState,
     sources: InviteSources,
-    openedAt: String,
+    clock: DeviceClock,
     onBack: () -> Unit,
 ) {
-    val meeting = rememberMeeting(details, state, sources, LocalDateTime.parse(openedAt))
+    val meeting = rememberMeeting(details, state, sources, clock)
     val send = rememberSend(meeting, sources, onBack)
-    val bar: @Composable (String) -> Unit = { label -> SendBar(label, meeting.changed && meeting.answered, send) }
+    val bar: @Composable (String) -> Unit = { label -> SendBar(label, meeting.canSend, send) }
     if (state.showingTimes) TimesPage(meeting, bar) else ToPage(meeting, sources, onBack) { bar("Send invites") }
     LaunchedEffect(state.people.isEmpty()) { if (state.people.isEmpty()) state.moved = null }
 }
@@ -93,13 +93,13 @@ private fun rememberMeeting(
     details: EventDetails,
     state: InvitePeopleState,
     sources: InviteSources,
-    now: LocalDateTime,
+    clock: DeviceClock,
 ): Meeting {
     val event = details.occurrence
-    val days = searchDays(event.time, now.date)
+    val days = searchDays(event.time, clock.today())
     val occurrences by remember(sources, days) { sources.events.occurrences(days) }.collectAsState(emptyList())
     val asked = rememberAvailability(sources.availability, state.people, days, event.key.event.account)
-    return Meeting(details, state, occurrences, asked, now)
+    return Meeting(details, state, occurrences, asked, clock)
 }
 
 /** Sends once, after asking a series which of its events to change. */
@@ -172,7 +172,7 @@ private fun TimesPage(
         } else {
             availabilityDetail(meeting.attendance, meeting.names)
         }
-    val next = meeting.next?.takeUnless { meeting.noneFree }
+    val onNextFree = { meeting.state.moved = meeting.next?.after(time) ?: meeting.state.moved }
     TimesView(
         status = StatusLine(proposedTime(original, time, day), detail.takeIf { meeting.answered }),
         shown =
@@ -182,7 +182,7 @@ private fun TimesPage(
                 outline = if (time.allDay) null else time.start..time.end,
                 opensAt = LocalTime((original.start.hour - HOURS_ABOVE).coerceAtLeast(0), minute = 0),
             ),
-        onNextFree = next?.let { { meeting.state.moved = it.after(time) ?: meeting.state.moved } },
+        onNextFree = onNextFree.takeIf { meeting.next != null && !meeting.noneFree },
         onBack = meeting.state::closeTimes,
     ) { bar(sendLabel(original, time, meeting.attendance.someoneBusy, day)) }
 }
@@ -197,7 +197,7 @@ private fun TimesLine(
     SettingRow(
         title = line?.title ?: " ",
         onClick = null,
-        modifier = Modifier.alpha(shown),
+        modifier = Modifier.alpha(shown).saidAsItChanges(),
         description = if (line == null) " " else line.detail,
         icon = Res.drawable.symbol_schedule,
     ) { if (line != null) ValueButton("See times", "See times", onSeeTimes) }

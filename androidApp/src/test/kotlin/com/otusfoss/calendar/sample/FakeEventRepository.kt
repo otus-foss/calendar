@@ -13,6 +13,7 @@ import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.sync.domain.HeldChange
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDateRange
@@ -22,10 +23,11 @@ import kotlin.time.Duration.Companion.minutes
 class FakeEventRepository(
     events: List<Occurrence> = SampleEvents.all,
     /** Details that differ from the plain ones a listed event gets. */
-    private val details: Map<OccurrenceKey, EventDetails> = emptyMap(),
+    details: Map<OccurrenceKey, EventDetails> = emptyMap(),
     var result: ChangeResult = ChangeResult.Saved,
 ) : EventRepository {
     val events = MutableStateFlow(events)
+    private val details = MutableStateFlow(details)
     val saved = mutableListOf<Pair<EventDraft, SeriesScope>>()
     val deleted = mutableListOf<Pair<OccurrenceKey, SeriesScope>>()
 
@@ -37,9 +39,15 @@ class FakeEventRepository(
         }
 
     override fun event(key: OccurrenceKey): Flow<EventDetails?> =
-        events.map { all ->
-            all.firstOrNull { it.key == key }?.let { details[key] ?: EventDetails(it, reminders = listOf(15.minutes)) }
+        combine(events, details) { all, own ->
+            all.firstOrNull { it.key == key }?.let { own[key] ?: EventDetails(it, reminders = listOf(15.minutes)) }
         }
+
+    /** A change that arrives from elsewhere while a screen is open. */
+    fun change(
+        key: OccurrenceKey,
+        to: EventDetails,
+    ) = details.update { it + (key to to) }
 
     override fun clashes(
         time: EventTime,

@@ -13,6 +13,7 @@ import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.domain.SeriesScope
+import com.otusfoss.calendar.core.events.domain.hasGuests
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
 import com.otusfoss.calendar.core.sync.presentation.Refusal
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +48,10 @@ class EventState(
     var asking: EventDraft? by mutableStateOf(null)
         private set
 
+    /** Whether the change that waits may split the series: not for a reminder while others are invited. */
+    val askingFollowing: Boolean
+        get() = details?.let { shown -> !shown.hasGuests || asking?.repeat != shown.repeat } ?: true
+
     private var accounts by mutableStateOf(calendars.accounts.value)
 
     /** The calendar the event is in; null until it is known. */
@@ -63,7 +68,8 @@ class EventState(
                 present = found != null
                 if (found == null) return@collectLatest
                 details = found
-                events.clashes(found.occurrence.time, key.event).collect { clashes = it }
+                // The page can have followed its event to a new series, so its own event is the one found.
+                events.clashes(found.occurrence.time, found.occurrence.key.event).collect { clashes = it }
             }
         }
     }
@@ -90,7 +96,10 @@ class EventState(
         val draft = before.edit()
         when {
             draft == before -> return
-            shown.occurrence.repeats -> asking = draft
+
+            // Someone else's series is never split: the reminder goes on all of it.
+            shown.occurrence.repeats && shown.occurrence.access.edit -> asking = draft
+
             else -> save(draft, SeriesScope.All)
         }
     }
@@ -111,5 +120,5 @@ internal fun EventDetails.toDraft(): EventDraft =
         place = occurrence.place.orEmpty(),
         repeat = repeat,
         reminders = reminders,
-        people = people.filterNot { it.me }.map { it.person },
+        people = people.filterNot { it.me || it.organizer }.map { it.person },
     )
