@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.presentation.shownTitle
 import com.otusfoss.calendar.core.people.domain.Attendee
@@ -21,20 +20,12 @@ import com.otusfoss.core.dateformat.paddedClockTime
 import com.otusfoss.core.designsystem.calendar.events.components.EventGroup
 import com.otusfoss.core.designsystem.calendar.events.components.EventRow
 import com.otusfoss.core.designsystem.shared.contacts.components.ContactEntry
-import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.HoldMenu
 import com.otusfoss.core.designsystem.shared.rows.components.EntrySize
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.typography.TypeScale
-
-/** What an event of "Also at this time" does: open on a tap, and offer its actions when held. */
-internal class OtherEvents(
-    val calendar: (Occurrence) -> UserCalendar?,
-    val open: (Occurrence) -> Unit,
-    val held: (Occurrence) -> List<UiAction>,
-)
 
 @Composable
 internal fun AlsoAtThisTime(

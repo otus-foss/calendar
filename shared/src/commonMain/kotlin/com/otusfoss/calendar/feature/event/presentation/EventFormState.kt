@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
-import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
 import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.core.calendars.domain.calendars
@@ -35,7 +34,25 @@ class EventFormSources(
     val clock: DeviceClock,
     /** The account picked in the sidebar, whose default calendar a new event goes to; null for all. */
     val account: AccountKey? = null,
-)
+) {
+    /** The reminder a new event starts with. */
+    internal val reminder: Duration? get() = settings.settings.value.reminder
+
+    /** A new event from [start], else from the next full hour, in the calendar it goes to by default. */
+    internal fun newForm(
+        start: LocalDateTime?,
+        known: List<CalendarAccount>,
+    ): EventForm {
+        val choice = settings.settings.value.defaultCalendar
+        val picked = known.filter { it.key == account }.defaultCalendar(choice) ?: known.defaultCalendar(choice)
+        return EventForm.new(start ?: nextHour(), picked?.key, reminder)
+    }
+
+    private fun nextHour(): LocalDateTime {
+        val now = clock.now()
+        return EventForm.later(now.date.atTime(LocalTime(now.hour, 0)), 1.hours)
+    }
+}
 
 /** How the form is left: [leave] closes it, and [save] gets what it made and closes it too. */
 class EventFormExits(
@@ -119,7 +136,7 @@ class EventFormState(
         draft = draft?.let { it.copy(form = it.form.change()) }
     }
 
-    fun setAllDay(on: Boolean) = edit { withAllDay(on, defaultReminder()) }
+    fun setAllDay(on: Boolean) = edit { withAllDay(on, sources.reminder) }
 
     /** The draft as text, empty while the form has not opened. */
     fun saved(): List<String> = draft?.encoded().orEmpty()
@@ -152,53 +169,18 @@ class EventFormState(
     private fun open() {
         if (draft != null) return
         val known = accounts ?: return
-        draft = if (key == null) newDraft(known) else stored?.let(::editDraft)
+        draft =
+            when (key) {
+                null -> FormDraft.starting(sources.newForm(start, known))
+                else -> stored?.let { FormDraft.editing(it) }
+            }
     }
-
-    private fun newDraft(known: List<CalendarAccount>): FormDraft {
-        val choice = sources.settings.settings.value.defaultCalendar
-        val picked = known.filter { it.key == sources.account }.defaultCalendar(choice)
-        val calendar = picked ?: known.defaultCalendar(choice)
-        return FormDraft.starting(EventForm.new(start ?: nextHour(), calendar?.key, defaultReminder()))
-    }
-
-    private fun editDraft(details: EventDetails): FormDraft =
-        FormDraft.starting(EventForm.of(details), details.occurrence.repeats)
-
-    private fun nextHour(): LocalDateTime {
-        val now = sources.clock.now()
-        return EventForm.later(now.date.atTime(LocalTime(now.hour, 0)), 1.hours)
-    }
-
-    private fun defaultReminder(): Duration? = sources.settings.settings.value.reminder
-
-    /** The rule belongs to the series, one event cannot move calendars, and keeps no reminder of its own. */
-    private fun FormDraft.fitsOneEvent(): Boolean =
-        form.repeat == opened.repeat && form.calendar == opened.calendar && form.reminders == opened.reminders
 
     private fun finish(scope: SeriesScope) {
         val current = draft ?: return
-        val calendar = current.form.calendar ?: return
-        if (done) return
+        val calendar = current.form.calendar
+        if (calendar == null || done) return
         done = true
-        exits.save(current.toEventDraft(calendar), scope, current.encoded())
-    }
-
-    /** What to save: the form's changes over the event as it is stored now. */
-    private fun FormDraft.toEventDraft(picked: CalendarKey): EventDraft {
-        val before = stored?.toDraft()
-        val title = form.title.trim()
-        val place = form.place.trim()
-        if (before == null) {
-            return EventDraft(key, picked, title, form.time, place, form.repeat, form.reminders)
-        }
-        return before.copy(
-            calendar = if (form.calendar == opened.calendar) before.calendar else picked,
-            title = if (form.title == opened.title) before.title else title,
-            time = if (form.time == opened.time) before.time else form.time,
-            place = if (form.place == opened.place) before.place else place,
-            repeat = if (form.repeat == opened.repeat) before.repeat else form.repeat,
-            reminders = if (form.reminders == opened.reminders) before.reminders else form.reminders,
-        )
+        exits.save(current.eventDraft(key, calendar, stored), scope, current.encoded())
     }
 }

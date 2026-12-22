@@ -146,5 +146,8 @@ private fun LocalDateTime.after(length: Duration): LocalDateTime = (instant() + 
 private val NEW_LENGTH = 30.minutes
 
 /** The times an all-day event gets when its all day is turned off. */
-private val ALL_DAY_FROM = LocalTime(9, 0)
-private val ALL_DAY_TO = LocalTime(9, 30)
+private val ALL_DAY_FROM = LocalTime(ALL_DAY_HOUR, 0)
+private val ALL_DAY_TO = LocalTime(ALL_DAY_HOUR, ALL_DAY_END_MINUTE)
+
+private const val ALL_DAY_HOUR = 9
+private const val ALL_DAY_END_MINUTE = 30

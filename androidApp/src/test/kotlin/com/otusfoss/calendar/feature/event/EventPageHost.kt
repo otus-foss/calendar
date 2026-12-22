@@ -13,9 +13,9 @@ import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.presentation.EventDeletion
 import com.otusfoss.calendar.core.events.presentation.components.EventDeletionSheets
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
+import com.otusfoss.calendar.feature.event.presentation.EventScreenActions
 import com.otusfoss.calendar.feature.event.presentation.EventState
 import com.otusfoss.calendar.feature.event.presentation.screens.EventScreen
-import com.otusfoss.calendar.feature.event.presentation.screens.EventScreenActions
 import com.otusfoss.calendar.sample.FakeCalendarRepository
 import com.otusfoss.calendar.sample.FakeEventRepository
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastHost

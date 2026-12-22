@@ -17,6 +17,7 @@ import com.otusfoss.calendar.core.events.presentation.components.ReminderSheet
 import com.otusfoss.calendar.core.events.presentation.components.RepeatSheet
 import com.otusfoss.calendar.core.events.presentation.components.ScopeSheet
 import com.otusfoss.calendar.core.events.presentation.shownTitle
+import com.otusfoss.calendar.feature.event.presentation.EventScreenActions
 import com.otusfoss.calendar.feature.event.presentation.EventState
 import com.otusfoss.calendar.feature.event.presentation.components.AlsoAtThisTime
 import com.otusfoss.calendar.feature.event.presentation.components.EventDetailRows
@@ -35,16 +36,6 @@ import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
-
-/** Where the event page leads, and what its events offer. */
-class EventScreenActions(
-    val back: () -> Unit,
-    val edit: () -> Unit,
-    val invite: () -> Unit,
-    val delete: (Occurrence) -> Unit,
-    val open: (Occurrence) -> Unit,
-    val held: (Occurrence) -> List<UiAction> = { emptyList() },
-)
 
 /**
  * One occurrence: its rows, what else happens then, and who takes part. The bar shows only for an

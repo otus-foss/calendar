@@ -2,6 +2,9 @@ package com.otusfoss.calendar.feature.event.presentation
 
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
+import com.otusfoss.calendar.core.events.domain.EventDetails
+import com.otusfoss.calendar.core.events.domain.EventDraft
+import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.domain.RepeatUnit
 import kotlinx.datetime.DayOfWeek
@@ -18,6 +21,31 @@ internal data class FormDraft(
 ) {
     val changed: Boolean get() = form.copy(reminderPicked = false) != opened.copy(reminderPicked = false)
 
+    /** The rule belongs to the series, one event cannot move calendars, and keeps no reminder of its own. */
+    fun fitsOneEvent(): Boolean =
+        form.repeat == opened.repeat && form.calendar == opened.calendar && form.reminders == opened.reminders
+
+    /** What to save: the form's changes over the event as it is [stored] now, or the form alone. */
+    fun eventDraft(
+        key: OccurrenceKey?,
+        picked: CalendarKey,
+        stored: EventDetails?,
+    ): EventDraft {
+        val title = form.title.trim()
+        val place = form.place.trim()
+        val before =
+            stored?.toDraft()
+                ?: return EventDraft(key, picked, title, form.time, place, form.repeat, form.reminders)
+        return before.copy(
+            calendar = if (form.calendar == opened.calendar) before.calendar else picked,
+            title = if (form.title == opened.title) before.title else title,
+            time = if (form.time == opened.time) before.time else form.time,
+            place = if (form.place == opened.place) before.place else place,
+            repeat = if (form.repeat == opened.repeat) before.repeat else form.repeat,
+            reminders = if (form.reminders == opened.reminders) before.reminders else form.reminders,
+        )
+    }
+
     /** The draft as text, which survives the screen turning and the process ending. */
     fun encoded(): List<String> = listOf(repeats.toString()) + form.encoded() + opened.encoded()
 
@@ -26,6 +54,8 @@ internal data class FormDraft(
             form: EventForm,
             repeats: Boolean = false,
         ): FormDraft = FormDraft(form, form, repeats)
+
+        fun editing(details: EventDetails): FormDraft = starting(EventForm.of(details), details.occurrence.repeats)
 
         /** What [encoded] wrote; null for the empty list of a form that had not opened. */
         fun decoded(lines: List<String>): FormDraft? {
@@ -104,11 +134,11 @@ private fun decodedRepeat(text: String): Repeat {
 }
 
 private fun decodedCustom(parts: List<String>): Repeat {
-    val (every, unit, until, times) = parts.drop(1)
+    val text = parts.drop(1).iterator()
     return Repeat.Custom(
-        every.toInt(),
-        RepeatUnit.valueOf(unit),
-        until.takeUnless { it == "-" }?.let(LocalDate::parse),
-        times.toIntOrNull(),
+        every = text.next().toInt(),
+        unit = RepeatUnit.valueOf(text.next()),
+        until = text.next().takeUnless { it == "-" }?.let(LocalDate::parse),
+        times = text.next().toIntOrNull(),
     )
 }
