@@ -10,6 +10,8 @@
 - A swipe or a held row on the list answers with that same calendar. The toast's Undo takes it back.
 - The event page shows `InvitationOfEvent` for someone else's event the user may answer. The bar
   marks the answer given; another answer, or another calendar, changes it.
+- An answer finds the user by calendar address or email, also in an invitation to one date alone.
+  When the event no longer names the user, nothing is sent and the answer counts as refused.
 
 ## Inviting
 

@@ -78,9 +78,15 @@ private val EventParticipant.answer: Answer?
         }
 
 /** Whether anyone besides the organizer takes part, in the event or in one of its occurrences. */
-internal fun CalendarEvent.hasGuests(): Boolean =
-    Participation(this, emptyList()).hasPeople ||
-        overrides().values.any { Participation(CalendarEvent(json.patched(it)), emptyList()).hasPeople }
+internal fun CalendarEvent.hasGuests(): Boolean = anywhere { Participation(it, emptyList()).hasPeople }
+
+/** Whether the user, who has [addresses], takes part, in the event or in one of its occurrences. */
+internal fun CalendarEvent.names(addresses: List<String>): Boolean =
+    anywhere { Participation(it, addresses).mine != null }
+
+/** Whether [holds] for the event, or for what one of its overrides makes of it. */
+private fun CalendarEvent.anywhere(holds: (CalendarEvent) -> Boolean): Boolean =
+    holds(this) || overrides().values.any { holds(CalendarEvent(json.patched(it))) }
 
 /** Someone who takes part, or invites, under [address]. */
 internal fun identityOf(address: String): ParticipantIdentity =
