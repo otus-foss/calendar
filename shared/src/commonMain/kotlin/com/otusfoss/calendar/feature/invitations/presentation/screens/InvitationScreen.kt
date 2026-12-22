@@ -17,12 +17,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
-import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.core.calendars.domain.find
 import com.otusfoss.calendar.core.calendars.presentation.components.CalendarPickSheet
 import com.otusfoss.calendar.core.events.domain.EventKey
+import com.otusfoss.calendar.core.events.domain.EventRepository
+import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.Repeat
@@ -95,15 +96,9 @@ private fun OpenInvitation(
 ) {
     val read by flow.collectAsState(null)
     val accounts by sources.calendars.accounts.collectAsState()
-    // The last one read stays on screen while the page slides away.
-    var last by remember(event) { mutableStateOf<InvitationShown?>(null) }
-    val shown = read?.shown ?: last
-    SideEffect { last = shown }
+    val shown = rememberLastShown(event, read)
     val occurrence = shown?.event?.occurrence
-    val clashes by
-        remember(occurrence?.time) {
-            occurrence?.let { sources.events.clashes(it.time, except = event) } ?: flowOf(emptyList())
-        }.collectAsState(emptyList())
+    val clashes = rememberClashes(sources.events, event, occurrence?.time)
     val leave by rememberUpdatedState(onBack)
     val state =
         remember(event) {
@@ -123,8 +118,6 @@ private fun OpenInvitation(
     InvitationContent(
         shown = shown,
         calendar = accounts.orEmpty().find(calendar),
-        accounts = accounts.orEmpty(),
-        clashes = clashes,
         onPickCalendar = choices?.let { { picking = true } },
         onAnswer = { answer ->
             if (calendar != null &&
@@ -133,13 +126,36 @@ private fun OpenInvitation(
                 state.answer(answer, calendar, shown.answer, occurrence.calendar)
             }
         },
-        onOpenClash = onOpenClash,
-        clashActions = clashActions,
         onBack = onBack,
-    )
+    ) { ClashingEvents(clashes, accounts.orEmpty(), onOpenClash, clashActions) }
     if (picking && calendar != null && choices != null) {
         CalendarPickSheet("Calendar", listOf(choices), calendar, onPick = { picked = it }) { picking = false }
     }
+}
+
+/** The invitation read last, which stays on screen while the page slides away. */
+@Composable
+private fun rememberLastShown(
+    event: EventKey,
+    read: InvitationRead?,
+): InvitationShown? {
+    var last by remember(event) { mutableStateOf<InvitationShown?>(null) }
+    val shown = read?.shown ?: last
+    SideEffect { last = shown }
+    return shown
+}
+
+/** What else the user has at the meeting's [time]. */
+@Composable
+private fun rememberClashes(
+    events: EventRepository,
+    event: EventKey,
+    time: EventTime?,
+): List<Occurrence> {
+    val clashes by
+        remember(time) { time?.let { events.clashes(it, except = event) } ?: flowOf(emptyList()) }
+            .collectAsState(emptyList())
+    return clashes
 }
 
 private val PickedCalendarSaver: Saver<CalendarKey?, List<String>> =
@@ -153,13 +169,10 @@ private val PickedCalendarSaver: Saver<CalendarKey?, List<String>> =
 private fun InvitationContent(
     shown: InvitationShown?,
     calendar: UserCalendar?,
-    accounts: List<CalendarAccount>,
-    clashes: List<Occurrence>,
     onPickCalendar: (() -> Unit)?,
     onAnswer: (Answer) -> Unit,
-    onOpenClash: (Occurrence) -> Unit,
-    clashActions: (Occurrence) -> List<UiAction>,
     onBack: () -> Unit,
+    clashes: @Composable () -> Unit,
 ) {
     val bar: (@Composable () -> Unit)? = if (shown == null) null else ({ AnswerBar(shown.answer, onAnswer) })
     ActionBarHost(bar, Modifier.fillMaxSize()) { padding ->
@@ -170,7 +183,7 @@ private fun InvitationContent(
         ) {
             if (shown == null) return@Subpage
             DetailRows(invitationLines(shown, LocalDateFormatter.current), density = RowDensity.Regular)
-            ClashingEvents(clashes, accounts, onOpenClash, clashActions)
+            clashes()
             Spacer(Modifier.height(padding.calculateBottomPadding()))
         }
     }

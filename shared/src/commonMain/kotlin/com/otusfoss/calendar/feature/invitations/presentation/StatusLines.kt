@@ -53,8 +53,8 @@ private fun busyInvitees(
     names: Names,
 ): String? {
     val (person, from) = attendance.busy.entries.firstOrNull() ?: return null
-    if (attendance.busy.size == 1) return "${names.of(person)} is busy at ${paddedClockTime(from.time)}"
-    return "${listed(attendance.busy.keys.map(names::of))} are busy"
+    val several = "${listed(attendance.busy.keys.map(names::of))} are busy"
+    return if (attendance.busy.size > 1) several else "${names.of(person)} is busy at ${paddedClockTime(from.time)}"
 }
 
 private fun freeInvitees(

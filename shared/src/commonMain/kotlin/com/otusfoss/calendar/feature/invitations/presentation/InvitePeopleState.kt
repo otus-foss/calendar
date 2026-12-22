@@ -13,6 +13,9 @@ import kotlinx.datetime.LocalDateTime
 
 private val SEPARATORS = setOf(',', ';', '\n')
 
+/** The entries saved before the people. */
+private const val SAVED_BEFORE_PEOPLE = 4
+
 /** What the user changes on the invite page. It survives recreation. */
 @Stable
 internal class InvitePeopleState(
@@ -90,10 +93,13 @@ internal class InvitePeopleState(
             )
 
         private fun restored(saved: List<String>): InvitePeopleState {
-            val (typed, showing, start, end) = saved
-            val people = saved.drop(4).chunked(2) { (email, name) -> Person(email, name.ifEmpty { null }) }
+            val (typed, showing, start) = saved
+            val end = saved[SAVED_BEFORE_PEOPLE - 1]
+            val people = saved.drop(SAVED_BEFORE_PEOPLE).chunked(2, ::savedPerson)
             val moved = if (start.isEmpty()) null else EventTime(LocalDateTime.parse(start), LocalDateTime.parse(end))
             return InvitePeopleState(people, typed, showing.toBoolean(), moved)
         }
+
+        private fun savedPerson(entry: List<String>): Person = Person(entry[0], entry[1].ifEmpty { null })
     }
 }

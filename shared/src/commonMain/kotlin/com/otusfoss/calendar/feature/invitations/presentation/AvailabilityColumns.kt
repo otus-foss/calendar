@@ -1,4 +1,4 @@
-package com.otusfoss.calendar.feature.invitations.presentation.components
+package com.otusfoss.calendar.feature.invitations.presentation
 
 import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
@@ -6,7 +6,6 @@ import com.otusfoss.calendar.core.events.presentation.formatTimes
 import com.otusfoss.calendar.core.events.presentation.shownTitle
 import com.otusfoss.calendar.core.people.domain.Availability
 import com.otusfoss.calendar.core.people.domain.Person
-import com.otusfoss.calendar.feature.invitations.presentation.Names
 import com.otusfoss.core.designsystem.calendar.grid.components.AvailabilityColumn
 import com.otusfoss.core.designsystem.calendar.grid.components.GridBlock
 import com.otusfoss.core.designsystem.theme.colors.FolderColor

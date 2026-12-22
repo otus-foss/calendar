@@ -10,13 +10,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.events.domain.EventDetails
-import com.otusfoss.calendar.core.events.domain.EventDraft
 import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.events.presentation.components.ScopeSheet
@@ -26,20 +26,16 @@ import com.otusfoss.calendar.core.people.domain.AvailabilitySource
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.sync.presentation.Refusal
 import com.otusfoss.calendar.feature.invitations.domain.after
-import com.otusfoss.calendar.feature.invitations.domain.attendance
-import com.otusfoss.calendar.feature.invitations.domain.freeTimes
-import com.otusfoss.calendar.feature.invitations.domain.ownBusyTimes
-import com.otusfoss.calendar.feature.invitations.domain.without
+import com.otusfoss.calendar.feature.invitations.presentation.DayOfPeople
 import com.otusfoss.calendar.feature.invitations.presentation.InvitePeopleState
 import com.otusfoss.calendar.feature.invitations.presentation.InviteSources
-import com.otusfoss.calendar.feature.invitations.presentation.Names
+import com.otusfoss.calendar.feature.invitations.presentation.Meeting
 import com.otusfoss.calendar.feature.invitations.presentation.StatusLine
 import com.otusfoss.calendar.feature.invitations.presentation.availabilityDetail
-import com.otusfoss.calendar.feature.invitations.presentation.components.DayOfPeople
 import com.otusfoss.calendar.feature.invitations.presentation.components.TimesView
 import com.otusfoss.calendar.feature.invitations.presentation.components.ToLine
-import com.otusfoss.calendar.feature.invitations.presentation.components.availabilityColumns
 import com.otusfoss.calendar.feature.invitations.presentation.inviteLine
+import com.otusfoss.calendar.feature.invitations.presentation.invited
 import com.otusfoss.calendar.feature.invitations.presentation.proposedTime
 import com.otusfoss.calendar.feature.invitations.presentation.sendLabel
 import com.otusfoss.core.designsystem.resources.Res
@@ -78,9 +74,7 @@ internal fun rememberInviteState(details: EventDetails): InvitePeopleState =
         InvitePeopleState(details.invited())
     }
 
-private fun EventDetails.invited(): List<Person> = people.filterNot { it.me || it.organizer }.map { it.person }
-
-/** The page of a read event: the "To" line, or everyone's times. */
+/** The page of a read event: the "To" line, or everyone's times. Sending leaves it. */
 @Composable
 internal fun Inviting(
     details: EventDetails,
@@ -89,82 +83,110 @@ internal fun Inviting(
     openedAt: String,
     onBack: () -> Unit,
 ) {
+    val meeting = rememberMeeting(details, state, sources, LocalDateTime.parse(openedAt))
+    val send = rememberSend(meeting, sources, onBack)
+    val bar: @Composable (String) -> Unit = { label -> SendBar(label, meeting.changed && meeting.answered, send) }
+    if (state.showingTimes) TimesPage(meeting, bar) else ToPage(meeting, sources, onBack) { bar("Send invites") }
+    LaunchedEffect(state.people.isEmpty()) { if (state.people.isEmpty()) state.moved = null }
+}
+
+@Composable
+private fun rememberMeeting(
+    details: EventDetails,
+    state: InvitePeopleState,
+    sources: InviteSources,
+    now: LocalDateTime,
+): Meeting {
     val event = details.occurrence
-    val now = LocalDateTime.parse(openedAt)
     val days = searchDays(event.time, now.date)
     val occurrences by remember(sources, days) { sources.events.occurrences(days) }.collectAsState(emptyList())
     val asked = rememberAvailability(sources.availability, state.people, days, event.key.event.account)
-    val invited = details.invited()
-    val meeting = occurrences.filter { it.key.event == event.key.event }.map { it.time }.toSet() + event.time
-    val known = asked.orEmpty().without(meeting, invited.toSet())
-    val own = ownBusyTimes(occurrences, event.key.event)
-    val time = state.moved ?: event.time
-    val at = attendance(time, own, state.people, known)
-    val names = Names(state.people)
-    val formatter = LocalDateFormatter.current
-    val day = { date: LocalDate -> formatter.formatShortDay(date) }
-    val busy = own + known.values.filterIsInstance<Availability.Known>().flatMap { it.times }
-    val free = freeTimes(event.time, busy, now)
-    val next = if (at.someoneBusy || state.moved != null) free else null
-    val noneFree = next != null && next.firstOrNull() == null
+    return Meeting(details, state, occurrences, asked, now)
+}
 
+/** Sends once, after asking a series which of its events to change. */
+@Composable
+private fun rememberSend(
+    meeting: Meeting,
+    sources: InviteSources,
+    onSent: () -> Unit,
+): () -> Unit {
     var sent by remember { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf(false) }
+    val current by rememberUpdatedState(meeting)
     val send = { scope: SeriesScope ->
         if (!sent) {
             sent = true
-            val draft = details.draft(state.moved ?: event.time, state.people)
+            val draft = current.draft()
             sources.changes.submit(Refusal.SendInvites) { sources.events.save(draft, scope) }
             sources.changes.toasts.show(ToastMessage("Invites sent"))
-            onBack()
-        }
-    }
-    val unchanged = state.people.toSet() == invited.toSet() && state.moved == null && state.typed.isBlank()
-    val bar: @Composable (String) -> Unit = { label ->
-        val action =
-            UiAction(label, Res.drawable.symbol_send, enabled = !unchanged && asked != null) {
-                state.commit()
-                if (event.repeats) asking = true else send(SeriesScope.All)
-            }
-        ActionBar(BarAction(action))
-    }
-
-    if (state.showingTimes) {
-        val detail = if (noneFree) "No free time in the next two weeks" else availabilityDetail(at, names)
-        TimesView(
-            status = StatusLine(proposedTime(event.time, time, day), detail.takeIf { asked != null }),
-            shown =
-                DayOfPeople(
-                    day = time.start.date,
-                    columns =
-                        availabilityColumns(
-                            time.start.date,
-                            occurrences.filter {
-                                it.key.event != event.key.event
-                            },
-                            state.people,
-                            known,
-                            names,
-                        ),
-                    outline = if (time.allDay) null else time.start..time.end,
-                    opensAt = LocalTime((event.time.start.hour - HOURS_ABOVE).coerceAtLeast(0), minute = 0),
-                ),
-            onNextFree = next?.takeUnless { noneFree }?.let { { state.moved = it.after(time) ?: state.moved } },
-            onBack = state::closeTimes,
-        ) { bar(sendLabel(event.time, time, at.someoneBusy, day)) }
-    } else {
-        ActionBarHost({ bar("Send invites") }, Modifier.fillMaxSize()) { padding ->
-            Subpage("Invite people", onBack) {
-                ToLine(state, sources.people)
-                Collapsible(state.people.isNotEmpty()) {
-                    TimesLine(inviteLine(at, names).takeIf { asked != null }, state::showTimes)
-                }
-                Spacer(Modifier.height(padding.calculateBottomPadding()))
-            }
+            onSent()
         }
     }
     if (asking) ScopeSheet("Save changes to", onPick = send, onDismiss = { asking = false })
-    LaunchedEffect(state.people.isEmpty()) { if (state.people.isEmpty()) state.moved = null }
+    return {
+        meeting.state.commit()
+        if (meeting.event.repeats) asking = true else send(SeriesScope.All)
+    }
+}
+
+@Composable
+private fun SendBar(
+    label: String,
+    enabled: Boolean,
+    onSend: () -> Unit,
+) {
+    ActionBar(BarAction(UiAction(label, Res.drawable.symbol_send, enabled = enabled, onClick = onSend)))
+}
+
+@Composable
+private fun ToPage(
+    meeting: Meeting,
+    sources: InviteSources,
+    onBack: () -> Unit,
+    bar: @Composable () -> Unit,
+) {
+    val state = meeting.state
+    ActionBarHost(bar, Modifier.fillMaxSize()) { padding ->
+        Subpage("Invite people", onBack) {
+            ToLine(state, sources.people)
+            Collapsible(state.people.isNotEmpty()) {
+                val line = inviteLine(meeting.attendance, meeting.names)
+                TimesLine(line.takeIf { meeting.answered }, state::showTimes)
+            }
+            Spacer(Modifier.height(padding.calculateBottomPadding()))
+        }
+    }
+}
+
+@Composable
+private fun TimesPage(
+    meeting: Meeting,
+    bar: @Composable (String) -> Unit,
+) {
+    val formatter = LocalDateFormatter.current
+    val day = { date: LocalDate -> formatter.formatShortDay(date) }
+    val original = meeting.event.time
+    val time = meeting.time
+    val detail =
+        if (meeting.noneFree) {
+            "No free time in the next two weeks"
+        } else {
+            availabilityDetail(meeting.attendance, meeting.names)
+        }
+    val next = meeting.next?.takeUnless { meeting.noneFree }
+    TimesView(
+        status = StatusLine(proposedTime(original, time, day), detail.takeIf { meeting.answered }),
+        shown =
+            DayOfPeople(
+                day = time.start.date,
+                columns = meeting.columns(),
+                outline = if (time.allDay) null else time.start..time.end,
+                opensAt = LocalTime((original.start.hour - HOURS_ABOVE).coerceAtLeast(0), minute = 0),
+            ),
+        onNextFree = next?.let { { meeting.state.moved = it.after(time) ?: meeting.state.moved } },
+        onBack = meeting.state::closeTimes,
+    ) { bar(sendLabel(original, time, meeting.attendance.someoneBusy, day)) }
 }
 
 /** Who can make it. Until the servers answer it keeps its room and says nothing. */
@@ -206,18 +228,3 @@ private fun rememberAvailability(
     }
     return known.takeIf { it.keys.containsAll(people) }
 }
-
-private fun EventDetails.draft(
-    time: EventTime,
-    people: List<Person>,
-): EventDraft =
-    EventDraft(
-        key = occurrence.key,
-        calendar = occurrence.calendar,
-        title = occurrence.title,
-        time = time,
-        place = occurrence.place.orEmpty(),
-        repeat = repeat,
-        reminders = reminders,
-        people = people,
-    )
