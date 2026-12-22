@@ -11,12 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -26,6 +21,7 @@ import androidx.compose.ui.text.input.ImeAction
 import com.otusfoss.calendar.core.events.presentation.formatReminders
 import com.otusfoss.calendar.core.events.presentation.formatRepeat
 import com.otusfoss.calendar.core.events.presentation.formatShortDay
+import com.otusfoss.calendar.core.focus.presentation.FocusOnce
 import com.otusfoss.calendar.feature.event.presentation.EventForm
 import com.otusfoss.calendar.feature.event.presentation.EventFormState
 import com.otusfoss.core.dateformat.formatLongDay
@@ -81,16 +77,6 @@ internal fun EventFormRows(
         FormRow("Reminder", style = FormRowStyle.Regular, divided = false) {
             ValueButton(reminder, "Reminder, $reminder", { pick(FormPick.Reminder) })
         }
-    }
-}
-
-@Composable
-private fun FocusOnce(focus: FocusRequester) {
-    var focused by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        if (focused) return@LaunchedEffect
-        focused = true
-        focus.requestFocus()
     }
 }
 

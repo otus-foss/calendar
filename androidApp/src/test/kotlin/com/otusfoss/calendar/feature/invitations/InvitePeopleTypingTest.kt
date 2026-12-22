@@ -1,0 +1,110 @@
+package com.otusfoss.calendar.feature.invitations
+
+import android.view.ViewGroup
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import com.otusfoss.calendar.MainActivity
+import com.otusfoss.calendar.core.events.domain.EventDetails
+import com.otusfoss.calendar.core.people.domain.Attendee
+import com.otusfoss.calendar.core.people.domain.Person
+import com.otusfoss.calendar.core.showInTheme
+import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
+import com.otusfoss.calendar.feature.invitations.presentation.InviteSources
+import com.otusfoss.calendar.feature.invitations.presentation.screens.InvitePeopleScreen
+import com.otusfoss.calendar.sample.FakeAvailabilitySource
+import com.otusfoss.calendar.sample.FakeEventRepository
+import com.otusfoss.calendar.sample.FakePeopleSearch
+import com.otusfoss.calendar.sample.SampleEvents
+import com.otusfoss.calendar.sample.SamplePeople
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import com.otusfoss.core.designsystem.theme.OtusTheme
+import com.otusfoss.core.designsystem.theme.colors.ThemeBase
+import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** Where the cursor is on the "To" line of the invite page. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+class InvitePeopleTypingTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    private val meeting = SampleEvents.walkthrough
+    private val work = TestScope(UnconfinedTestDispatcher())
+    private val changes = ChangeToasts(ToastState(), work, MutableStateFlow(true))
+    private val both = listOf(SamplePeople.nina, SamplePeople.eli)
+
+    @After
+    fun stop() = work.cancel()
+
+    private fun page(invited: List<Person> = emptyList()): @Composable () -> Unit {
+        val details = EventDetails(meeting, people = invited.map { Attendee(it) })
+        val events = FakeEventRepository(listOf(meeting), mapOf(meeting.key to details))
+        val sources = InviteSources(events, FakePeopleSearch(), FakeAvailabilitySource(), changes)
+        return { InvitePeopleScreen(meeting.key, sources, onBack = {}) }
+    }
+
+    private fun show(invited: List<Person> = emptyList()) = compose.showInTheme(content = page(invited))
+
+    private fun field() = compose.onNode(hasSetTextAction())
+
+    private fun tapDescribed(description: String) {
+        compose.onNodeWithContentDescription(description).performClick()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun withNobodyInvitedThePageOpensWithTheCursorInTo() {
+        show()
+
+        field().assertIsFocused()
+    }
+
+    @Test
+    fun withGuestsAlreadyInvitedThePageOpensWithoutACursor() {
+        show(both)
+
+        field().assertIsNotFocused()
+    }
+
+    @Test
+    fun afterARotationTheCursorIsNotPutBack() {
+        val content = page()
+        // The activity starts with the app's own content, which the tester takes the place of.
+        compose.runOnUiThread { compose.activity.findViewById<ViewGroup>(android.R.id.content).removeAllViews() }
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { OtusTheme(ThemeChoice(ThemeBase.Otus).palette) { content() } }
+        field().assertIsFocused()
+
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+
+        field().assertIsNotFocused()
+    }
+
+    @Test
+    fun onTheWayBackFromTheTimesTheCursorIsNotPutBack() {
+        show()
+        field().performTextInput("nina@studio.test,")
+        compose.waitForIdle()
+
+        tapDescribed("See times")
+        tapDescribed("Back")
+
+        field().assertIsNotFocused()
+    }
+}

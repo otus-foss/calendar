@@ -114,6 +114,9 @@ class InvitePeopleScreenTest {
         compose.waitForIdle()
     }
 
+    /** The cursor has blinked since the page opened; half a turn later it is on again for a picture. */
+    private fun showCursor() = compose.mainClock.advanceTimeBy(500)
+
     /** The people of the one event that was sent. */
     private fun FakeEventRepository.invited(): List<Person> = saved.single().first.people
 
@@ -125,6 +128,7 @@ class InvitePeopleScreenTest {
 
         compose.onNodeWithText("Eli is busy at 11:30").assertIsDisplayed()
         compose.onNodeWithText("Nina is free").assertIsDisplayed()
+        showCursor()
         compose.screenshot("invite-people")
     }
 
@@ -274,6 +278,7 @@ class InvitePeopleScreenTest {
         show()
         typeBoth()
 
+        showCursor()
         compose.screenshot("invite-people-large-text")
         tapDescribed("See times")
         compose.screenshot("availability-large-text")

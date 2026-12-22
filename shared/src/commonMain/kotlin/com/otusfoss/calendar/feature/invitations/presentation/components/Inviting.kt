@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,7 +84,13 @@ internal fun Inviting(
     val meeting = rememberMeeting(details, state, sources, clock)
     val send = rememberSend(meeting, sources, onBack)
     val bar: @Composable (String) -> Unit = { label -> SendBar(label, meeting.canSend, send) }
-    if (state.showingTimes) TimesPage(meeting, bar) else ToPage(meeting, sources, onBack) { bar("Send invites") }
+    // Kept here, as the "To" line leaves while the times show. With guests there is nobody to type yet.
+    val cursorPlaced = rememberSaveable { mutableStateOf(state.opened.isNotEmpty()) }
+    if (state.showingTimes) {
+        TimesPage(meeting, bar)
+    } else {
+        ToPage(meeting, sources, cursorPlaced, onBack) { bar("Send invites") }
+    }
     LaunchedEffect(state.people.isEmpty()) { if (state.people.isEmpty()) state.moved = null }
 }
 
@@ -140,13 +147,14 @@ private fun SendBar(
 private fun ToPage(
     meeting: Meeting,
     sources: InviteSources,
+    cursorPlaced: MutableState<Boolean>,
     onBack: () -> Unit,
     bar: @Composable () -> Unit,
 ) {
     val state = meeting.state
     ActionBarHost(bar, Modifier.fillMaxSize()) { padding ->
         Subpage("Invite people", onBack) {
-            ToLine(state, sources.people)
+            ToLine(state, sources.people, cursorPlaced)
             Collapsible(state.people.isNotEmpty()) {
                 val line = inviteLine(meeting.attendance, meeting.names)
                 TimesLine(line.takeIf { meeting.answered }, state::showTimes)

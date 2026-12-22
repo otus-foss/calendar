@@ -2,12 +2,17 @@ package com.otusfoss.calendar.feature.invitations.presentation.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
+import com.otusfoss.calendar.core.focus.presentation.FocusOnce
 import com.otusfoss.calendar.core.people.domain.PeopleSearch
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.people.presentation.avatar
@@ -30,12 +35,17 @@ private const val SUGGESTIONS = 5
 /** As tall as the rows of the event form, with the first chip right after "To". */
 private val ToStyle = FormRowStyle.Regular.copy(labelWidth = 0.dp)
 
-/** The "To" line with its chips, and people who match what is being typed. */
+/**
+ * The "To" line with its chips, and people who match what is being typed. It takes the cursor as the
+ * page opens unless [cursorPlaced] says it has had it.
+ */
 @Composable
 internal fun ToLine(
     state: InvitePeopleState,
     search: PeopleSearch,
+    cursorPlaced: MutableState<Boolean>,
 ) {
+    val focus = remember { FocusRequester() }
     val suggestions by produceState(emptyList<Person>(), state.typed, state.people) {
         value = emptyList()
         val query = state.typed.trim()
@@ -51,8 +61,11 @@ internal fun ToLine(
             recipients = state.people.map { Recipient(it.label, it.avatar, it.email) },
             input = AddressInput(state.typed, state::type, state::commit, state::removeLast),
             onChipClick = state::edit,
+            // The field is the line's first target for focus, as chips take none from a touch.
+            modifier = Modifier.focusRequester(focus),
             style = ToStyle,
         )
+        FocusOnce(focus, cursorPlaced)
         if (suggestions.isNotEmpty() && dismissed != state.typed) {
             Dropdown(onDismiss = { dismissed = state.typed }, focusable = false) {
                 suggestions.forEach { person -> Suggestion(person) { state.pick(person) } }
