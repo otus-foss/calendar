@@ -4,16 +4,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
 import com.otusfoss.calendar.MainActivity
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.people.domain.Answer
@@ -43,6 +49,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+
+/** Far enough to show all of an action. */
+private val HELD = 160.dp
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -126,6 +135,23 @@ class InvitationsScreenTest {
 
         assertEquals(answered(Answer.Declined), invitations.answers)
         compose.onNodeWithText("Invitation declined").assertIsDisplayed()
+    }
+
+    @Test
+    fun theBandBehindASwipedRowReachesTheSidesOfTheScreen() {
+        show()
+
+        val swiped = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
+        val page = compose.onRoot().getUnclippedBoundsInRoot()
+        assertEquals(page.left, swiped.getUnclippedBoundsInRoot().left)
+        assertEquals(page.right, swiped.getUnclippedBoundsInRoot().right)
+        row().performTouchInput {
+            down(center)
+            moveBy(Offset(-viewConfiguration.touchSlop, 0f))
+            moveBy(Offset(-HELD.toPx(), 0f))
+        }
+        settle()
+        compose.screenshot("invitation-swiping")
     }
 
     @Test

@@ -30,6 +30,7 @@ import com.otusfoss.core.designsystem.resources.symbol_mail
 import com.otusfoss.core.designsystem.shared.feedback.components.EmptyState
 import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
+import com.otusfoss.core.designsystem.shared.pages.components.acrossPageInset
 import com.otusfoss.core.designsystem.shared.rows.components.Collapsible
 import com.otusfoss.core.designsystem.shared.rows.components.entryNeighbors
 import com.otusfoss.core.designsystem.theme.motion.motionTween
@@ -86,7 +87,8 @@ private fun InvitationList(
             seen.putAll(pending.associateBy { it.id })
             seen.values.sortedBy { it.event.occurrence.time.start }
         }
-    Column {
+    // As wide as the page, so the band behind a swiped row shows no corner beside its card.
+    Column(Modifier.acrossPageInset()) {
         drawn.forEach { invitation ->
             key(invitation.id) {
                 Collapsible(invitation.id in present) {
