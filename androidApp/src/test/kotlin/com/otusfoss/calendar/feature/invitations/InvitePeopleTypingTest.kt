@@ -1,7 +1,6 @@
 package com.otusfoss.calendar.feature.invitations
 
 import android.view.ViewGroup
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -23,17 +22,9 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.TextRange
 import com.otusfoss.calendar.MainActivity
-import com.otusfoss.calendar.core.events.domain.EventDetails
-import com.otusfoss.calendar.core.people.domain.Attendee
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.showInTheme
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
-import com.otusfoss.calendar.feature.invitations.presentation.InviteSources
-import com.otusfoss.calendar.feature.invitations.presentation.screens.InvitePeopleScreen
-import com.otusfoss.calendar.sample.FakeAvailabilitySource
-import com.otusfoss.calendar.sample.FakeEventRepository
-import com.otusfoss.calendar.sample.FakePeopleSearch
-import com.otusfoss.calendar.sample.SampleEvents
 import com.otusfoss.calendar.sample.SamplePeople
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.core.designsystem.theme.OtusTheme
@@ -55,7 +46,6 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class InvitePeopleTypingTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
-    private val meeting = SampleEvents.walkthrough
     private val work = TestScope(UnconfinedTestDispatcher())
     private val changes = ChangeToasts(ToastState(), work, MutableStateFlow(true))
     private val both = listOf(SamplePeople.nina, SamplePeople.eli)
@@ -63,14 +53,7 @@ class InvitePeopleTypingTest {
     @After
     fun stop() = work.cancel()
 
-    private fun page(invited: List<Person> = emptyList()): @Composable () -> Unit {
-        val details = EventDetails(meeting, people = invited.map { Attendee(it) })
-        val events = FakeEventRepository(listOf(meeting), mapOf(meeting.key to details))
-        val sources = InviteSources(events, FakePeopleSearch(), FakeAvailabilitySource(), changes)
-        return { InvitePeopleScreen(meeting.key, sources, onBack = {}) }
-    }
-
-    private fun show(invited: List<Person> = emptyList()) = compose.showInTheme(content = page(invited))
+    private fun show(invited: List<Person> = emptyList()) = compose.showInTheme(content = invitePage(changes, invited))
 
     private fun field() = compose.onNode(hasSetTextAction())
 
@@ -102,7 +85,7 @@ class InvitePeopleTypingTest {
 
     @Test
     fun afterARotationTheCursorIsNotPutBack() {
-        val content = page()
+        val content = invitePage(changes)
         // The activity starts with the app's own content, which the tester takes the place of.
         compose.runOnUiThread { compose.activity.findViewById<ViewGroup>(android.R.id.content).removeAllViews() }
         val restoration = StateRestorationTester(compose)
