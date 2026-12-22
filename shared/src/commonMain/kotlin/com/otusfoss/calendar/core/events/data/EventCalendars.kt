@@ -25,6 +25,13 @@ internal data class EventCalendars(
 ) {
     operator fun get(key: CalendarKey): EventCalendar? = calendars[key]
 
+    /** Every address the user has, lowercase. */
+    fun addresses(): Set<String> =
+        calendars.values
+            .flatMap { it.addresses }
+            .map { it.bare().lowercase() }
+            .toSet()
+
     /** Those of its calendars [event] is in that the device has. */
     fun holding(
         key: EventKey,

@@ -26,6 +26,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 internal val ZURICH = TimeZone.of("Europe/Zurich")
 internal val OCTOBER = LocalDate(2026, 10, 1)..LocalDate(2026, 10, 31)
@@ -46,11 +48,23 @@ internal class EventsDevice(
         return repository
     }
 
+    /** Searching in the run of the app that is on, on the morning of 14 October. */
+    fun searching(): StoredEventSearch {
+        val clock = DeviceClock(StoppedClock(Instant.parse("2026-10-14T06:00:00Z"))) { zone }
+        return StoredEventSearch(calendars, clock, EmptyCoroutineContext)
+    }
+
     /** One run of the app, with only what the device kept. */
     fun TestScope.started(): StoredEventRepository {
         calendars = start(device)
         return StoredEventRepository(calendars, DeviceClock(zone = { zone }), EmptyCoroutineContext)
     }
+}
+
+private class StoppedClock(
+    private val time: Instant,
+) : Clock {
+    override fun now(): Instant = time
 }
 
 internal suspend fun StoredEventRepository.listed(days: LocalDateRange = OCTOBER): List<Occurrence> =
@@ -86,6 +100,8 @@ internal fun stored(
 internal fun text(value: String) = JsonPrimitive(value)
 
 internal fun flag(value: Boolean) = JsonPrimitive(value)
+
+internal fun number(value: Int) = JsonPrimitive(value)
 
 /** A repeating rule of [frequency], with [extra] parts. */
 internal fun rule(

@@ -42,6 +42,10 @@ internal class Participation(
                     ?.takeIf { it.isNotEmpty() }
                     ?.let { Person(it) }
 
+    /** Everyone on it with an address, the organizer included. */
+    val everyone: List<Person>
+        get() = (listOfNotNull(organizer) + listed.map { it.person }).distinctBy { it.email.lowercase() }
+
     /** Everyone taking part, the organizer first; none for an event of one person alone. */
     fun people(): List<Attendee> {
         if (!hasPeople) return emptyList()
