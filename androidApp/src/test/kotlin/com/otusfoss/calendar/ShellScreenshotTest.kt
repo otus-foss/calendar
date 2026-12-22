@@ -81,6 +81,9 @@ class ShellScreenshotTest(
         compose.waitForNode(hasText("Connect an account"))
         compose.onNodeWithText("Connect an account").performClick()
         picture("first_run_connect_mail_two")
+        compose.onNodeWithText("alex@studio.test").performClick()
+        compose.onNodeWithText("alex@home.test").performClick()
+        picture("first_run_connect_mail_none_picked")
     }
 
     @Test
