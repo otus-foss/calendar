@@ -23,7 +23,7 @@ internal fun CopyState.adding(changes: List<WaitingChange>): CopyState {
     return if (unknown.isEmpty()) next else next.refusing(unknown)
 }
 
-/** Without the changes [ids], which the server has or the user took back. */
+/** Without the changes [ids], which the server has taken. */
 internal fun CopyState.without(ids: Set<String>): CopyState = copy(waiting = waiting.filterNot { it.id in ids })
 
 /**
@@ -34,7 +34,7 @@ internal fun CopyState.refusing(ids: Set<String>): CopyState {
     val gone = withDependents(ids)
     val told = gone.any { it in awaited }
     val news = if (told) emptyList() else waiting.filter { it.id in ids }
-    return without(gone).copy(
+    return takingBack(gone).copy(
         refused = refused + gone,
         unheard = unheard + news.associate { it.id to it.refusedAs() },
     )

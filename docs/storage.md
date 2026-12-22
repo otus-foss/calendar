@@ -164,9 +164,15 @@ from what the change does, so a refusal is counted once with what depended on it
 ### Holds
 
 `hold` returns a `HeldChange`. The change shows but does not leave the device. `send` lets it go,
-and `undo` removes it with what was added on top of it, then sends what waited behind it. A sync never sends a held change. A held
+and `undo` takes it back, then sends what waited behind it. A sync never sends a held change. A held
 change still waiting when the app starts again is let go then. Later changes of the same event
 wait behind it.
+
+With a change that is undone or refused go those that cannot stand alone, such as a change of an
+event whose create is taken back. The others stay, and are made to fit the event they now apply to.
+A patch path into a map that only the change taken back had made, such as `recurrenceOverrides`,
+sets the whole map instead. A path further down, into an entry that is not there, is dropped, as is
+the removal of one.
 
 ## What happens when something fails
 
@@ -183,7 +189,7 @@ wait behind it.
 | The login or its account is gone | Dropped; `Refused` | |
 
 A change that needs a refused one is refused with it, as is every change to an event whose create
-was refused. Mail keeps a change to a read-only account; Calendar drops it, because one login has
+was refused. The changes that stay are fitted as above. Mail keeps a change to a read-only account; Calendar drops it, because one login has
 several accounts and a read-only share must not stop the changes of the others.
 
 An event made and deleted before the server has it is not sent at all: once the delete may go,

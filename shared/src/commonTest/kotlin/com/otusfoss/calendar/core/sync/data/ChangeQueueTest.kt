@@ -13,6 +13,9 @@ import com.otusfoss.calendar.testing.title
 import com.otusfoss.calendar.testing.titled
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -195,6 +198,36 @@ class ChangeQueueTest {
             assertEquals(false, calendars.sendWaiting(), "the third failure drops it")
 
             assertEquals("Lunch", calendars.title(alexEvent(lunch)))
+        }
+
+    @Test
+    fun whatStaysAfterUndoFitsTheEventWithoutTheUndoneChange() =
+        runTest {
+            val lunch = server.putEvent(event("Lunch"))
+            val calendars = synced()
+            val yes = JsonPrimitive(true)
+            val guest = JsonObject(mapOf("p1" to JsonObject(mapOf("name" to JsonPrimitive("Nina")))))
+
+            val held =
+                calendars.events.hold {
+                    val made = mapOf("keywords" to JsonObject(mapOf("a" to yes)), "participants" to guest)
+                    patch(alexEvent(lunch), JsonObject(made))
+                }
+            calendars.events.save {
+                val onTop =
+                    mapOf(
+                        "keywords/a" to JsonNull,
+                        "keywords/b" to yes,
+                        "keywords/c" to yes,
+                        "participants/p1/name" to JsonPrimitive("Nina Rossi"),
+                    )
+                patch(alexEvent(lunch), JsonObject(onTop))
+            }
+            held.undo()
+
+            val stored = server.events.getValue(lunch)
+            assertEquals(JsonObject(mapOf("b" to yes, "c" to yes)), stored["keywords"])
+            assertNull(stored["participants"], "nobody is there to rename")
         }
 
     @Test

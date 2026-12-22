@@ -138,6 +138,40 @@ class SeriesSavingTest {
         }
 
     @Test
+    fun undoingADeletionKeepsALaterChangeOfTheSeries() =
+        runTest {
+            weekly()
+            val repository = with(events) { synced() }
+
+            val held = repository.delete(repository.week(1).key, SeriesScope.This)
+            repository.edit(repository.week(1), SeriesScope.This) { it.copy(title = "Retro") }
+            held.undo()
+
+            assertEquals(listOf("Standup", "Standup", "Retro"), repository.listed().map { it.title })
+            val overrides = serverSeries().getValue("recurrenceOverrides").jsonObject
+            assertEquals(listOf("2026-10-28T09:30:00"), overrides.keys.toList())
+        }
+
+    @Test
+    fun aRefusedDeletionKeepsALaterChangeOfTheSeries() =
+        runTest {
+            weekly()
+            val repository = with(events) { synced() }
+            events.device.alex.offline = true
+            repository.delete(repository.week(1).key, SeriesScope.This).send()
+            repository.edit(repository.week(1), SeriesScope.This) { it.copy(title = "Retro") }
+
+            var refusals = 1
+            events.device.alex.setError = { _, _ -> "forbidden".takeIf { refusals-- > 0 } }
+            events.device.alex.offline = false
+            events.calendars.sendWaiting()
+
+            assertEquals(listOf("Standup", "Standup", "Retro"), repository.listed().map { it.title })
+            val overrides = serverSeries().getValue("recurrenceOverrides").jsonObject
+            assertEquals(listOf("2026-10-28T09:30:00"), overrides.keys.toList())
+        }
+
+    @Test
     fun aCountIsSharedBetweenTheTwoHalves() =
         runTest {
             server.putEvent(stored("Course", extra = arrayOf(rule("weekly", "count" to JsonPrimitive(3)))), "c")
