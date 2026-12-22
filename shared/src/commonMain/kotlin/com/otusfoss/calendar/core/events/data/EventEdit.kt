@@ -45,6 +45,9 @@ internal class EventEdit(
 
     val changesNothing: Boolean get() = patch.isEmpty() && !change.repeat && !change.calendar
 
+    /** The key of the occurrence it changes. */
+    val from: OccurrenceKey get() = reading.occurrence().key
+
     /** Writes it and returns where the occurrence is now; null when it could not be placed. */
     fun EventChanges.apply(): MovedOccurrence? {
         val id = occurrence.recurrenceId

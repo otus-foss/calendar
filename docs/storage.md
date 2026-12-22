@@ -90,8 +90,9 @@ events that can touch it.
 
 - A change of an event's reminders alone is emitted, although an `Occurrence` does not carry them.
 - The device's zone is checked every five seconds.
-- An edit can give an occurrence a new key, as when a series moves or splits. `event` follows the old
-  key while the app runs.
+- An edit can give an occurrence a new key, as when a series moves or splits. `event` follows every
+  key an edit replaced while the app runs, through later edits too. When one of them is refused, it
+  shows where the one before took the occurrence.
 
 ## Sync
 
