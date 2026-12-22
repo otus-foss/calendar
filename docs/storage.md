@@ -189,8 +189,14 @@ the removal of one.
 | The login or its account is gone | Dropped; `Refused` | |
 
 A change that needs a refused one is refused with it, as is every change to an event whose create
-was refused. The changes that stay are fitted as above. Mail keeps a change to a read-only account; Calendar drops it, because one login has
-several accounts and a read-only share must not stop the changes of the others.
+was refused. The changes that stay are fitted as above. Mail keeps a change to a read-only account;
+Calendar drops it, because one login has several accounts and a read-only share must not stop the
+changes of the others.
+
+Some saves make an event to replace part of another: "this and future events" adds a series and then
+ends the old one, and a move to another account adds a copy and then deletes the original. When the
+last change of such a save is refused, what the others made is deleted again, and its people are
+told if making it told them. Removing a login deletes nothing this way.
 
 An event made and deleted before the server has it is not sent at all: once the delete may go,
 it is dropped with the create and what is between them, so its people hear nothing. A create that

@@ -34,7 +34,9 @@ internal fun CopyState.refusing(ids: Set<String>): CopyState {
     val gone = withDependents(ids)
     val told = gone.any { it in awaited }
     val news = if (told) emptyList() else waiting.filter { it.id in ids }
-    return takingBack(gone).copy(
+    val rest = takingBack(gone)
+    return rest.copy(
+        waiting = rest.waiting + deletesAfter(gone),
         refused = refused + gone,
         unheard = unheard + news.associate { it.id to it.refusedAs() },
     )

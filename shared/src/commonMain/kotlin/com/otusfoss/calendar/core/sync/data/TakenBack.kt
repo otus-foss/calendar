@@ -30,3 +30,13 @@ internal fun CopyState.takingBack(ids: Set<String>): CopyState {
     }
     return rest.copy(waiting = fitted)
 }
+
+/**
+ * The deletes that the refusal of [ids] calls for. None for an event whose create is among them,
+ * since the server never made it.
+ */
+internal fun CopyState.deletesAfter(ids: Set<String>): List<WaitingChange> {
+    val refused = waiting.filter { it.id in ids }
+    val unmade = refused.filter { it.action is ChangeAction.Create }.mapTo(HashSet()) { it.ref }
+    return refused.flatMap { it.onRefusal }.filterNot { it.ref in unmade }
+}

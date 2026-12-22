@@ -12,7 +12,8 @@ import kotlin.uuid.Uuid
 /**
  * The event changes of one [StoredEvents.save] or [StoredEvents.hold]. Changes show together, and
  * each goes out only once the one added before it reached the server, so add what destroys last. A
- * refused change takes those added after it with it.
+ * refused change takes those added after it with it. When the last one does not reach the server,
+ * the events the others created are deleted again, so nothing stays beside what it was to replace.
  *
  * With [notify][create], the server tells the event's people (`sendSchedulingMessages`).
  */
@@ -20,7 +21,15 @@ class EventChanges internal constructor(
     private var state: CopyState,
     private val held: Boolean,
 ) {
-    internal val added = mutableListOf<WaitingChange>()
+    private val added = mutableListOf<WaitingChange>()
+
+    /** The changes for the queue, the last one with what undoes the creates before it. */
+    internal fun queued(): List<WaitingChange> {
+        val last = added.lastOrNull() ?: return added
+        val earlier = added.dropLast(1)
+        val deletes = earlier.filter { it.action is ChangeAction.Create }.map { it.deletion() }
+        return earlier + last.copy(onRefusal = deletes)
+    }
 
     /**
      * Adds [event] to [calendar] and returns its key, which stays its key once the server names it.
@@ -130,6 +139,10 @@ class EventChanges internal constructor(
 
     private fun only(calendar: CalendarKey) = JsonObject(mapOf(calendar.id to JsonPrimitive(true)))
 }
+
+/** The delete of what this creates, which tells its people if the create told them. */
+private fun WaitingChange.deletion(): WaitingChange =
+    copy(id = Uuid.random().toString(), action = ChangeAction.Destroy, needs = null, held = false)
 
 private const val CALENDAR_IDS = "calendarIds"
 
