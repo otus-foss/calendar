@@ -5,6 +5,8 @@ import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.EventRepository
 import com.otusfoss.calendar.core.events.domain.InvitationRepository
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import com.otusfoss.calendar.core.people.domain.AvailabilitySource
+import com.otusfoss.calendar.core.people.domain.PeopleSearch
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -14,6 +16,14 @@ class InvitationSources(
     val invitations: InvitationRepository,
     val events: EventRepository,
     val calendars: CalendarRepository,
+    val changes: ChangeToasts,
+)
+
+/** What the invite page reads and changes. */
+class InviteSources(
+    val events: EventRepository,
+    val people: PeopleSearch,
+    val availability: AvailabilitySource,
     val changes: ChangeToasts,
 )
 

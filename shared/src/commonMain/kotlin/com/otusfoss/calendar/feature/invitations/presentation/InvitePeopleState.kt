@@ -1,0 +1,99 @@
+package com.otusfoss.calendar.feature.invitations.presentation
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.setValue
+import com.otusfoss.calendar.core.events.domain.EventTime
+import com.otusfoss.calendar.core.people.domain.Person
+import com.otusfoss.calendar.feature.invitations.domain.typedPeople
+import kotlinx.datetime.LocalDateTime
+
+private val SEPARATORS = setOf(',', ';', '\n')
+
+/** What the user changes on the invite page. It survives recreation. */
+@Stable
+internal class InvitePeopleState(
+    people: List<Person>,
+    typed: String = "",
+    showingTimes: Boolean = false,
+    moved: EventTime? = null,
+) {
+    /** Everyone in the "To" line. */
+    var people by mutableStateOf(people)
+        private set
+    var typed by mutableStateOf(typed)
+        private set
+    var showingTimes by mutableStateOf(showingTimes)
+        private set
+
+    /** The free time the event would move to; null to leave it where it is. */
+    var moved by mutableStateOf(moved)
+
+    fun type(text: String) {
+        typed = text
+        if (text.lastOrNull() in SEPARATORS) commit()
+    }
+
+    /** Turns what looks like an address into people; the rest stays in the field. */
+    fun commit() {
+        val read = typedPeople(typed)
+        add(read.people)
+        typed = read.rest
+    }
+
+    /** Adds [person] from the suggestions, in place of what was typed to find them. */
+    fun pick(person: Person) {
+        add(listOf(person))
+        typed = ""
+    }
+
+    private fun add(more: List<Person>) {
+        people = (people + more).distinctBy { it.email.lowercase() }
+    }
+
+    fun removeLast() {
+        people = people.dropLast(1)
+    }
+
+    /** Takes the person at [index] back into the field, to correct or delete. */
+    fun edit(index: Int) {
+        commit()
+        val person = people.getOrNull(index) ?: return
+        people = people - person
+        typed = person.name?.let { "$it <${person.email}>" } ?: person.email
+    }
+
+    fun showTimes() {
+        commit()
+        showingTimes = true
+    }
+
+    /** Goes back to the "To" line and leaves the event where it is. */
+    fun closeTimes() {
+        showingTimes = false
+        moved = null
+    }
+
+    companion object {
+        val Saver: Saver<InvitePeopleState, Any> =
+            listSaver<InvitePeopleState, String>(
+                save = { state ->
+                    val time = state.moved
+                    listOf(state.typed, state.showingTimes.toString()) +
+                        listOf(time?.start?.toString().orEmpty(), time?.end?.toString().orEmpty()) +
+                        state.people.flatMap { listOf(it.email, it.name.orEmpty()) }
+                },
+                restore = ::restored,
+            )
+
+        private fun restored(saved: List<String>): InvitePeopleState {
+            val (typed, showing, start, end) = saved
+            val people = saved.drop(4).chunked(2) { (email, name) -> Person(email, name.ifEmpty { null }) }
+            val moved = if (start.isEmpty()) null else EventTime(LocalDateTime.parse(start), LocalDateTime.parse(end))
+            return InvitePeopleState(people, typed, showing.toBoolean(), moved)
+        }
+    }
+}
