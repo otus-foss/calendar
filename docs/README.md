@@ -3,9 +3,11 @@
 Development, pull requests, and issues use
 [calendar on GitHub](https://github.com/otus-foss/calendar). See [hosting and CI](hosting.md).
 
-Kotlin Multiplatform + Compose app for Android and iOS, intended as the calendar client in the Otus
-JMAP suite. This initial scaffold includes a welcome screen; JMAP discovery, authentication,
-synchronization and product features are not implemented yet.
+Kotlin Multiplatform + Compose app for Android and iOS, the calendar client in the Otus JMAP
+suite. The app walks through a first run, signs in to JMAP servers that offer calendars, and has
+its Accounts, Appearance, and Theme pages. The calendar pages are stubs that show their title:
+events are not synchronized or shown yet. The [client plan](plans/calendar-client.md) lists what
+gets built and in which order.
 
 ## Structure
 
@@ -47,8 +49,7 @@ Sample museum code and unrelated platform targets were removed.
 
 ## Engineering policy
 
-See [shared libraries](shared-libraries.md) for the core libraries Calendar uses, so
-far only the design system.
+See [shared libraries](shared-libraries.md) for the core libraries Calendar uses.
 
 Read [AGENTS.md](../AGENTS.md), [architecture](architecture.md), and
 [quality checks](quality.md). UI follows elements → components → screens. Install the tools in the quality guide and

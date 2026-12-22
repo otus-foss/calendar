@@ -1,0 +1,39 @@
+package com.otusfoss.calendar
+
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+
+private const val WAIT_MILLIS = 5_000L
+
+/** Draws [content] in place of what the activity drew. */
+internal fun AndroidComposeTestRule<*, out ComponentActivity>.show(content: @Composable () -> Unit) =
+    runOnUiThread { activity.setContent(content = content) }
+
+/** The device's back button or gesture. */
+internal fun AndroidComposeTestRule<*, out ComponentActivity>.pressBack() =
+    runOnUiThread { activity.onBackPressedDispatcher.onBackPressed() }
+
+internal fun ComposeTestRule.waitForNode(matcher: SemanticsMatcher) =
+    waitUntil(WAIT_MILLIS) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+
+internal fun ComposeTestRule.waitForText(text: String) = waitForNode(hasText(text, substring = true))
+
+/** The back chevron at the top of a page or a first-run step. */
+internal fun ComposeTestRule.chevronBack() = onNodeWithContentDescription("Back").performClick()
+
+/** Opens the sidebar from the Schedule, then its [entry]. */
+internal fun ComposeTestRule.openFromSidebar(entry: String) {
+    waitForNode(hasContentDescription("Open navigation"))
+    onNodeWithContentDescription("Open navigation").performClick()
+    waitForNode(hasText(entry) and isSelectable())
+    onNode(hasText(entry) and isSelectable()).performClick()
+}

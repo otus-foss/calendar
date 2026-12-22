@@ -26,8 +26,8 @@ shared/src/
 ```
 
 A feature has only the layers it needs. Only create directories when they contain real
-functionality. The welcome screen demonstrates the screen boundary; it does not need an artificial
-component or element wrapper.
+functionality. `feature/onboarding` has a presentation layer only: the first run takes its state and
+callbacks from `app`.
 
 Features never import each other. When two features need something, it moves to `core`; when a
 feature shows another's screen, it takes a slot that `app` fills. The checker applies the layer
@@ -58,10 +58,32 @@ The Android host currently uses the system placeholder icon. Production launcher
 separate design task. Application backup is disabled until account-data backup requirements are
 defined.
 
+## App shell
+
+`App` takes three things from the platform: `SharedSettings` (theme, font, date format, animation
+speed), `CalendarServices` (login store, sealed stores, accounts, avatars, the process's work
+scope), and `FirstRun`. Android builds the services once in `OtusCalendarApplication`, iOS once per
+process in `MainViewController`.
+
+- `CalendarPage` is the page on screen. A page knows its parent, which system back and the chevron
+  lead to. Schedule, Invitations, and Settings are the sidebar's destinations; a swipe opens the
+  sidebar on them. A page that shows one thing holds its domain key.
+- `CalendarPageSaver` saves the page, keys included, so it survives the activity being recreated
+  and the process being stopped. Every new page needs a saved form there.
+- `CalendarNavigation` moves between pages: `go` opens one, `back` returns to its parent and drops
+  what the left page had saved.
+- `app/pages` has one file per page. Each takes a `PageContext`, which holds the states, the
+  settings, and the navigation, and pages with a key also take their page. A page file connects a
+  feature's screen to them and holds no behavior of its own.
+
+To add a repository, make it a `by lazy` property of `CalendarServices`, built from `connections`
+and `sealedStore("<name>")`. Add it to the lifecycles of `accounts` when it stores data per login,
+so that removing the account removes the data, and hand its state to pages through
+`CalendarStates`.
+
 ## Shared libraries
 
-The design system (`com.otusfoss.core.designsystem`) comes from core; see
-[shared libraries](shared-libraries.md). Other Core libraries, such as `dateformat`, `settings`,
-and `avatar`, are added when a Calendar screen needs them. All visual elements, components, tokens, and symbols
-live in Core. A new element or reusable component belongs in Core even when Calendar is its only
-current consumer. The checker rejects local production design-system code.
+The design system and the account, settings, avatar, date-format, storage, and JMAP libraries come
+from core; see [shared libraries](shared-libraries.md). All visual elements, components, tokens,
+and symbols live in Core. A new element or reusable component belongs in Core even when Calendar is
+its only current consumer. The checker rejects local production design-system code.

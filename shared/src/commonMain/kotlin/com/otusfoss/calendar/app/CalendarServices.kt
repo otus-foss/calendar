@@ -1,0 +1,86 @@
+package com.otusfoss.calendar.app
+
+import com.otusfoss.core.accounts.data.JmapAccountRepository
+import com.otusfoss.core.accounts.domain.AccountRepository
+import com.otusfoss.core.accounts.domain.AccountService
+import com.otusfoss.core.avatar.AvatarCacheConfig
+import com.otusfoss.core.avatar.AvatarOptions
+import com.otusfoss.core.avatar.AvatarService
+import com.otusfoss.core.avatar.AvatarStore
+import com.otusfoss.core.avatar.EmptyAvatarStore
+import com.otusfoss.core.avatar.HttpAvatarImageLoader
+import com.otusfoss.core.avatar.JmapContactAvatarSource
+import com.otusfoss.core.avatar.JmapOwnAvatars
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import com.otusfoss.core.jmap.JmapCapability
+import com.otusfoss.core.jmap.JmapClient
+import com.otusfoss.core.jmap.JmapConnections
+import com.otusfoss.core.jmap.login.InMemoryLoginStore
+import com.otusfoss.core.jmap.login.LoginStore
+import com.otusfoss.core.jmap.login.LoginStoreException
+import com.otusfoss.core.storage.InMemoryStringMapStore
+import com.otusfoss.core.storage.StringMapStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.SupervisorJob
+import kotlin.coroutines.CoroutineContext
+
+/** What Calendar signs in to: a server must offer calendars over JMAP. */
+internal val CalendarAccountService = AccountService("calendars", JmapCapability.CALENDARS, "Calendar")
+
+/**
+ * Calendar's process-wide wiring: one client and account repository, the avatars, and the scope
+ * that outlives every screen. Each platform passes its protected [LoginStore] and app-private
+ * stores; the defaults keep everything in memory.
+ *
+ * Repositories go here, each a `lazy` property built from [connections] and [sealedStore]. A
+ * repository that keeps data for a login also joins the lifecycles of [accounts], so removing
+ * the account clears it.
+ */
+class CalendarServices(
+    private val logins: LoginStore = InMemoryLoginStore(),
+    private val avatarStore: AvatarStore = EmptyAvatarStore,
+    /** The device's sealed store of a name, such as the changes waiting for the server. */
+    internal val sealedStore: (name: String) -> StringMapStore = { InMemoryStringMapStore() },
+    private val io: CoroutineContext = Dispatchers.IO,
+    createClient: () -> JmapClient = { JmapClient() },
+) {
+    private val client by lazy(createClient)
+    internal val connections by lazy { JmapConnections(client, logins, io) }
+    private val avatarImages by lazy { HttpAvatarImageLoader() }
+    internal val avatars by lazy {
+        AvatarService(
+            JmapContactAvatarSource(connections, avatarImages),
+            avatarImages,
+            cacheConfig = AvatarCacheConfig(store = avatarStore),
+        )
+    }
+
+    internal val accounts: AccountRepository by lazy {
+        JmapAccountRepository(client, connections, logins, CalendarAccountService, listOf(avatars))
+    }
+
+    /** For work that outlives the screen it started on, such as taking a change back from its toast. */
+    val work: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    /** The toasts, which stay up while the activity is recreated. */
+    internal val toasts = ToastState()
+
+    /** What the platform asks the app to open. */
+    val requests = CalendarRequests()
+
+    /** Whether any account is saved. A store that cannot be read counts as empty. Call it off the main thread. */
+    fun hasAccounts(): Boolean =
+        try {
+            logins.logins().isNotEmpty()
+        } catch (_: LoginStoreException) {
+            false
+        }
+
+    /**
+     * The avatars of the user's own addresses. Calendar offers no setting to load pictures from
+     * websites, so it never asks them.
+     */
+    internal fun ownAvatars(): JmapOwnAvatars = JmapOwnAvatars(connections, avatars) { AvatarOptions() }
+}

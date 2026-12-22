@@ -1,12 +1,126 @@
 package com.otusfoss.calendar.app
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import com.otusfoss.calendar.feature.welcome.presentation.screens.WelcomeScreen
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import com.otusfoss.calendar.app.pages.AppSidebar
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastHost
+import com.otusfoss.core.designsystem.shared.pages.components.BottomClearance
+import com.otusfoss.core.designsystem.shared.pages.components.LocalBottomClearance
+import com.otusfoss.core.designsystem.shared.pages.components.SlidingPages
+import com.otusfoss.core.designsystem.shared.sidebar.components.SidebarSwipeArea
+import com.otusfoss.core.designsystem.shared.sidebar.components.rememberSidebarState
 import com.otusfoss.core.designsystem.theme.OtusTheme
+import com.otusfoss.core.designsystem.theme.motion.LocalMotionScale
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
+import com.otusfoss.core.settings.presentation.components.rememberDateFormatter
+import com.otusfoss.core.storage.inMemoryChoice
+import kotlinx.coroutines.launch
 
+/** Calendar: the first run, or the pages with the sidebar over them. */
 @Composable
-fun App() {
-    OtusTheme {
-        WelcomeScreen()
+fun App(
+    settings: SharedSettings = remember { SharedSettings() },
+    services: CalendarServices = remember { CalendarServices() },
+    firstRun: FirstRun = remember { FirstRun(inMemoryChoice()) },
+) {
+    var page by rememberSaveable(stateSaver = CalendarPageSaver) {
+        mutableStateOf<CalendarPage>(CalendarPage.Schedule)
     }
+    val scope = rememberCoroutineScope()
+    val states = rememberCalendarStates(services, scope)
+    val sidebar = rememberSidebarState()
+    // Each page keeps its own saved state, such as a scroll position, while another page is shown.
+    val pages = rememberSaveableStateHolder()
+    val navigation =
+        remember(pages, sidebar) {
+            CalendarNavigation(
+                show = { page = it },
+                forget = { pages.removeState(it.toString()) },
+                openSidebar = { scope.launch { sidebar.open() } },
+            )
+        }
+    val context = remember(states, settings, navigation) { PageContext(states, settings, navigation) }
+    OpenRequests(services.requests, navigation)
+    val onboarding = rememberOnboarding(states, firstRun)
+    AppTheme(settings) {
+        Box(Modifier.fillMaxSize()) {
+            if (onboarding) {
+                // Another account is added where accounts live, not by running the setup again.
+                OnboardingPage(states, settings, firstRun) { page = CalendarPage.Accounts }
+            } else if (firstRun.isFinished) {
+                // Until the saved accounts say whether the first run shows, nothing does.
+                BackToSchedule(page, navigation)
+                SidebarSwipeArea(sidebar, enabled = page is CalendarPage.Destination) {
+                    SlidingPages(page, depth = CalendarPage::depth) { shown ->
+                        pages.SaveableStateProvider(shown.toString()) {
+                            CalendarPageContent(shown, context)
+                        }
+                    }
+                }
+                ToastHost(states.toasts, Modifier.align(Alignment.BottomCenter))
+                AppSidebar(sidebar, page.destination, context)
+            }
+        }
+    }
+}
+
+/** The theme, font, motion speed, date format, and bottom clearance every page reads. */
+@Composable
+private fun AppTheme(
+    settings: SharedSettings,
+    content: @Composable () -> Unit,
+) {
+    val dateFormatter = rememberDateFormatter(settings.dateFormat)
+    OtusTheme(settings.theme.palette, settings.font.font) {
+        CompositionLocalProvider(
+            LocalMotionScale provides settings.animation.speed.scale,
+            LocalDateFormatter provides dateFormatter,
+            LocalBottomClearance provides remember { BottomClearance() },
+            content = content,
+        )
+    }
+}
+
+/** Shows what the platform asked for, such as the event of a tapped reminder. */
+@Composable
+private fun OpenRequests(
+    requests: CalendarRequests,
+    navigation: CalendarNavigation,
+) {
+    LaunchedEffect(requests.event) {
+        val key = requests.event ?: return@LaunchedEffect
+        navigation.go(CalendarPage.Event(key))
+        requests.opened()
+    }
+}
+
+/**
+ * Back from another sidebar page returns to the Schedule, so only the Schedule's back leaves the
+ * app. Pages and sheets shown later take back first.
+ */
+@Composable
+private fun BackToSchedule(
+    page: CalendarPage,
+    navigation: CalendarNavigation,
+) {
+    NavigationBackHandler(
+        rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = page is CalendarPage.Destination && page.parent != null,
+        onBackCompleted = { navigation.back(page) },
+    )
 }
