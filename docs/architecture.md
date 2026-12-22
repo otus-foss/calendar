@@ -110,12 +110,15 @@ the channel and version the platform reports: on Android the channel follows the
 
 Settings > Calendars lists every account's calendars with their switches, and a row opens one
 calendar's name, color, and visibility. A calendar whose events the user can't change can only be
-shown or hidden. A color is stored as its CSS name; any other color a server sends shows as the
-nearest of the eight and is kept until the user picks one. New calendar is offered while some account
-has a calendar the user may delete, since the server contract names no right to create one.
+shown or hidden. One the server has yet to make takes no events, but it can be renamed, recolored,
+shown, and hidden, and its open page follows it to the key the server gives it. A color is stored as
+its CSS name; any other color a server sends shows as the nearest of the eight and is kept until the
+user picks one. New calendar is offered while some account has a calendar the user may delete, since
+the server contract names no right to create one.
 
 A default calendar picked in Settings is saved on the device and as its account's default on the
-server, and goes back on both if the server refuses it. The reminder stays on the device.
+server, and goes back on both if the server refuses it, also when the refusal comes later (see
+[storage](storage.md#the-default-calendar)). The reminder stays on the device.
 
 ## Shared libraries
 

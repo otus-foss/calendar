@@ -1,5 +1,8 @@
 package com.otusfoss.calendar.feature.calendars
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -60,6 +63,20 @@ class CalendarsScreenTest {
         compose.onNodeWithContentDescription("New calendar").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("Print shop")
         compose.screenshot("new-calendar")
+        compose.onNodeWithText("Create").performClick()
+        compose.waitForIdle()
+
+        assertEquals(SampleCalendars.home to "Print shop", created)
+    }
+
+    @Test
+    fun thePickedAccountStaysWhenASyncReordersTheAccounts() {
+        var content by mutableStateOf(listed)
+        compose.showInTheme { CalendarsScreen(content, actions, chosen = SampleCalendars.home) }
+        compose.onNodeWithContentDescription("New calendar").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Print shop")
+
+        compose.runOnUiThread { content = CalendarsContent.Listed(SampleCalendars.accounts.reversed()) }
         compose.onNodeWithText("Create").performClick()
         compose.waitForIdle()
 
@@ -148,15 +165,6 @@ class CalendarsScreenTest {
         chosen: AccountKey? = null,
         large: Boolean = false,
     ) {
-        val actions =
-            CalendarsActions(
-                onBack = {},
-                onOpen = { opened = it },
-                onShownChange = { calendar, shown -> shownChange = calendar to shown },
-                onCreate = { account, name -> created = account to name },
-                onRetry = {},
-                onAccounts = {},
-            )
         compose.showInTheme(theme) {
             if (large) {
                 LargeText { CalendarsScreen(content, actions, chosen) }
@@ -165,4 +173,14 @@ class CalendarsScreenTest {
             }
         }
     }
+
+    private val actions =
+        CalendarsActions(
+            onBack = {},
+            onOpen = { opened = it },
+            onShownChange = { calendar, shown -> shownChange = calendar to shown },
+            onCreate = { account, name -> created = account to name },
+            onRetry = {},
+            onAccounts = {},
+        )
 }

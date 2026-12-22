@@ -29,17 +29,6 @@ import com.otusfoss.core.designsystem.shared.panels.components.PanelExpansion
 @Composable
 internal fun PageContext.rememberScheduleSearch(): ScheduleSearch {
     val scope = rememberCoroutineScope()
-
-    fun searching(saved: SearchSaved) =
-        SearchState(
-            states.services.eventSearch,
-            states.services.calendars.accounts,
-            scope,
-            DeviceClock(),
-            { states.chosenAccount },
-            saved,
-        )
-    val state = rememberSaveable(saver = searchSaver(::searching)) { searching(SearchSaved()) }
     val actions = eventActions(CalendarPage.Schedule)
     val events =
         remember(this, actions) {
@@ -48,6 +37,28 @@ internal fun PageContext.rememberScheduleSearch(): ScheduleSearch {
                 actions = actions::of,
             )
         }
+    return rememberSearchOnSchedule(events) { saved ->
+        SearchState(
+            states.services.eventSearch,
+            states.services.calendars.accounts,
+            scope,
+            DeviceClock(),
+            { states.chosenAccount },
+            saved,
+        )
+    }
+}
+
+/**
+ * The search that [searching] makes, as the Schedule takes it, with [events] for what a result
+ * does. It is saved with the page and made again from what was saved.
+ */
+@Composable
+fun rememberSearchOnSchedule(
+    events: SearchEvents,
+    searching: (SearchSaved) -> SearchState,
+): ScheduleSearch {
+    val state = rememberSaveable(saver = searchSaver(searching)) { searching(SearchSaved()) }
     val panel = rememberSearchPanel(state, events)
     return remember(panel) { SearchOnSchedule(panel) }
 }

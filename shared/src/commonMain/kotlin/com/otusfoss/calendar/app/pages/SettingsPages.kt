@@ -21,7 +21,7 @@ internal fun SettingsPage(context: PageContext) {
         .collectAsState()
     val notificationsOff by states.services.notifications.off
         .collectAsState()
-    val state = SettingsState(states.services.settings, states.services.calendars, states.services.changes)
+    val state = SettingsState(states.services.settings, states.services.defaultCalendar, states.services.changes)
     val logins = states.accounts.accounts.takeUnless { states.accounts.loading }
     CalendarSettingsScreen(
         SettingsContent(logins, accounts, settings, notificationsOff),

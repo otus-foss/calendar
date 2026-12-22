@@ -180,13 +180,13 @@ class ScheduleScreenTest {
     fun searchOpensFromTheHeaderAndBackClosesIt() {
         val scene = show(ScheduleScene())
 
-        compose.onNodeWithContentDescription("Search").performClick()
-        compose.onNodeWithText("Search room").assertExists()
+        compose.onNodeWithContentDescription("Search events").performClick()
+        compose.onNodeWithText("People").assertExists()
         assertTrue(scene.search.open)
 
         compose.pressBack()
 
-        compose.onNodeWithText("Search field").assertDoesNotExist()
+        compose.onNodeWithText("People").assertDoesNotExist()
         compose.onNodeWithContentDescription("Open navigation").assertExists()
     }
 

@@ -5,7 +5,10 @@ import com.otusfoss.calendar.core.calendars.domain.CalendarAccess
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.UserCalendar
+import com.otusfoss.calendar.core.sync.data.ChangeAction
 import com.otusfoss.calendar.core.sync.data.CopyState
+import com.otusfoss.calendar.core.sync.data.ObjectKind
+import com.otusfoss.calendar.core.sync.data.ObjectRef
 import com.otusfoss.calendar.core.sync.data.StoredAccount
 import com.otusfoss.calendar.core.sync.data.mayAnswer
 import com.otusfoss.calendar.core.sync.data.mayDelete
@@ -39,7 +42,7 @@ private val AccountOrder =
         .thenBy(String.CASE_INSENSITIVE_ORDER) { it.value.name }
         .thenBy { it.key.accountId }
 
-private fun userCalendars(
+private fun CopyState.userCalendars(
     key: AccountKey,
     account: StoredAccount,
     stored: List<JsonObject>,
@@ -49,8 +52,9 @@ private fun userCalendars(
         .sortedWith(compareBy(CalendarOrder) { it.first })
         .map { (calendar, json) ->
             val writes = !account.readOnly
+            val own = CalendarKey(key, calendar.id)
             UserCalendar(
-                key = CalendarKey(key, calendar.id),
+                key = own,
                 name = calendar.name,
                 color = calendar.color,
                 shown = calendar.isSubscribed && calendar.isVisible,
@@ -61,8 +65,15 @@ private fun userCalendars(
                         answer = writes && json.mayAnswer(),
                         delete = writes && json.mayDelete(),
                     ),
+                defaultWaits = waits<ChangeAction.MakeDefault>(own),
+                pending = waits<ChangeAction.Create>(own),
+                formerKey = formerIds[own]?.let { CalendarKey(key, it) },
             )
         }
+
+/** Whether a change of the kind [T] to the calendar [key] still waits to reach the server. */
+private inline fun <reified T : ChangeAction> CopyState.waits(key: CalendarKey): Boolean =
+    waiting.any { it.ref == ObjectRef(key.account, ObjectKind.Calendar, key.id) && it.action is T }
 
 /** Null for an object this app cannot read, so one odd calendar does not take the others with it. */
 internal fun JsonObject.calendar(): Calendar? =

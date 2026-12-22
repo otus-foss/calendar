@@ -29,6 +29,13 @@ class StoredSettingsRepositoryTest {
     }
 
     @Test
+    fun theChoicesBeforeAnUnansweredDefaultOutliveTheProcess() {
+        StoredSettingsRepository(store).change { it.copy(earlierDefaults = listOf(null, ALEX_HOME)) }
+
+        assertEquals(listOf(null, ALEX_HOME), StoredSettingsRepository(store).settings.value.earlierDefaults)
+    }
+
+    @Test
     fun noReminderStaysNone() {
         StoredSettingsRepository(store).change { it.copy(reminder = null) }
 

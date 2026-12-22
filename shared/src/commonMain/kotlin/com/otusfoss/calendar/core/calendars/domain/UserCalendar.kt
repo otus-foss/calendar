@@ -23,6 +23,12 @@ data class UserCalendar(
     /** Whether its account puts new events here when nothing else decides. */
     val accountDefault: Boolean = false,
     val access: CalendarAccess = CalendarAccess.Full,
+    /** Whether making it the default still waits for the server, which may turn it down. */
+    val defaultWaits: Boolean = false,
+    /** Whether the server has yet to make it: it takes no events, but it can be changed. */
+    val pending: Boolean = false,
+    /** The key it had while it was [pending], so that what was opened then can find it. */
+    val formerKey: CalendarKey? = null,
 )
 
 /** What the user may do with a calendar. A right the server does not name counts as missing. */

@@ -2,9 +2,15 @@ package com.otusfoss.calendar.feature.schedule.presentation.screens
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.offset
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -17,6 +23,7 @@ import com.otusfoss.calendar.feature.schedule.presentation.components.SchedulePa
 import com.otusfoss.calendar.feature.schedule.presentation.components.ScheduleSearch
 import com.otusfoss.calendar.feature.schedule.presentation.components.calendarDates
 import com.otusfoss.calendar.feature.schedule.presentation.components.rememberKeptDateRoom
+import com.otusfoss.calendar.feature.schedule.presentation.components.weekStrip
 import com.otusfoss.core.designsystem.calendar.grid.components.pinchSteps
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
@@ -48,12 +55,43 @@ fun ScheduleScreen(
         bar = if (search?.open == true) search.bar(bar) else bar,
         modifier = modifier.fillMaxSize().belowControlPanel(),
     ) { padding ->
+        val strip = weekStrip(ui, room, search)
         Column {
-            SchedulePanel(ui, controls, dates, room, search, actions.openNavigation)
-            Box(Modifier.weight(1f).pinchSteps(onSpread = controls::spread, onPinch = controls::pinch)) {
-                val results = search?.results
-                if (results != null) results(padding) else ScheduleBody(ui, controls, actions, dates, padding)
+            SchedulePanel(ui, controls, dates, room, search, strip, actions.openNavigation)
+            ViewOrResults(search?.results, padding, Modifier.weight(1f).fillMaxWidth()) {
+                val pinching = Modifier.pinchSteps(onSpread = controls::spread, onPinch = controls::pinch)
+                Box(Modifier.restingHeight(strip.missing).then(pinching)) {
+                    ScheduleBody(ui, controls, actions, dates, padding)
+                }
             }
         }
     }
 }
+
+/**
+ * The [view], or search's [results] in its place. What the view saved, such as the grid's hour and a
+ * list's place, waits while the results cover it, so closing search shows the view as it was.
+ */
+@Composable
+private fun ViewOrResults(
+    results: (@Composable (PaddingValues) -> Unit)?,
+    padding: PaddingValues,
+    modifier: Modifier,
+    view: @Composable () -> Unit,
+) {
+    val kept = rememberSaveableStateHolder()
+    Box(modifier) {
+        if (results != null) results(padding) else kept.SaveableStateProvider("view") { view() }
+    }
+}
+
+/**
+ * Keeps the view at its resting height while the week strip is away, [missing] that much, so its
+ * scroll is never cut short. With no height left, under search's open room, it is not drawn, or a
+ * sliver of it would show beside the bar.
+ */
+private fun Modifier.restingHeight(missing: Dp) =
+    layout { measurable, constraints ->
+        val view = measurable.measure(constraints.offset(vertical = -missing.roundToPx()))
+        layout(view.width, constraints.maxHeight) { if (view.height > 0) view.place(0, 0) }
+    }

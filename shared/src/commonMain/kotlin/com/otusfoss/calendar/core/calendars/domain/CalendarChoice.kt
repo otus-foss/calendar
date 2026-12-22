@@ -7,6 +7,10 @@ val List<CalendarAccount>.calendars: List<UserCalendar>
 /** The calendar with [key]; null once it was removed. */
 fun List<CalendarAccount>.find(key: CalendarKey?): UserCalendar? = calendars.firstOrNull { it.key == key }
 
+/** As [find], and also the calendar that had [key] before the server gave it its own. */
+fun List<CalendarAccount>.follow(key: CalendarKey): UserCalendar? =
+    find(key) ?: calendars.firstOrNull { it.formerKey == key }
+
 /**
  * Where a new event goes: the user's [choice] while it can still be written to, else the first
  * account's default calendar, else the first calendar that takes events. Null when none does.

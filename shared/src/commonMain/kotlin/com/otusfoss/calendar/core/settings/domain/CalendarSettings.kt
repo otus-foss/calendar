@@ -15,6 +15,11 @@ data class CalendarSettings(
     val defaultCalendar: CalendarKey? = null,
     /** The reminder a new event starts with; null for none. */
     val reminder: Duration? = DEFAULT_REMINDER,
+    /**
+     * While the server has not answered for [defaultCalendar]: the choices before it, the last
+     * confirmed one first, to go back to. Empty once it has.
+     */
+    val earlierDefaults: List<CalendarKey?> = emptyList(),
 )
 
 private val DEFAULT_REMINDER = 15.minutes

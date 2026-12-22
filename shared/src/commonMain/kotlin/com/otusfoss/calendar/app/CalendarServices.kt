@@ -14,6 +14,7 @@ import com.otusfoss.calendar.core.people.data.ServerPeople
 import com.otusfoss.calendar.core.people.domain.AvailabilitySource
 import com.otusfoss.calendar.core.people.domain.PeopleSearch
 import com.otusfoss.calendar.core.settings.data.StoredSettingsRepository
+import com.otusfoss.calendar.core.settings.domain.DefaultCalendarPick
 import com.otusfoss.calendar.core.settings.domain.SettingsRepository
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
@@ -45,6 +46,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
@@ -148,8 +150,15 @@ class CalendarServices(
     /** Whether the app is on screen. */
     val visibility = CalendarVisibility()
 
+    /** The default calendar the user picks, kept in step with its server's answer. */
+    internal val defaultCalendar by lazy { DefaultCalendarPick(settings, calendars) }
+
     /** Says what became of the user's changes, with Undo for those that wait for it. */
-    internal val changes by lazy { ChangeToasts(toasts, work, visibility.shown, deviceCalendars.refusals) }
+    internal val changes by lazy {
+        // Followed from the start, so a default the server turns down later is taken back too.
+        work.launch { defaultCalendar.follow() }
+        ChangeToasts(toasts, work, visibility.shown, deviceCalendars.refusals)
+    }
 
     /** What the platform asks the app to open. */
     val requests = CalendarRequests()
