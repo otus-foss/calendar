@@ -109,6 +109,15 @@ class AnsweredEventPageTest {
     }
 
     @Test
+    fun theAnswerAlreadyGivenChangesNothing() {
+        val host = show()
+
+        tap("Declined")
+
+        assertEquals("No change, no toast", 0, host.toasts.messages.size)
+    }
+
+    @Test
     fun theReminderIsTheUsersOwnAndGoesOnTheWholeSeries() {
         val host = show()
 
