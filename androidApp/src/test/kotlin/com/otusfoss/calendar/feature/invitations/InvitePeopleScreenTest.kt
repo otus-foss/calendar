@@ -5,6 +5,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -214,6 +216,19 @@ class InvitePeopleScreenTest {
                 .single()
                 .first.people,
         )
+    }
+
+    @Test
+    fun textThatIsNoAddressHoldsSendBackRatherThanBeingDropped() {
+        show()
+        val send = { compose.onNodeWithContentDescription("Send invites") }
+
+        type("eli@studio.test, nina")
+        send().assertIsNotEnabled()
+
+        compose.onNode(hasSetTextAction()).performTextClearance()
+        type("eli@studio.test")
+        send().assertIsEnabled()
     }
 
     @Test

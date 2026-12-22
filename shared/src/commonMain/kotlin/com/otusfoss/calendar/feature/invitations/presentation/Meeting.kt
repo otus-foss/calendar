@@ -59,8 +59,11 @@ internal class Meeting(
     private val sending: List<Person> get() = applyInviteChanges(details.invited(), state.opened, state.people)
 
     /** Whether sending would change the event. */
-    val changed: Boolean
+    private val changed: Boolean
         get() = sending.toSet() != invited || state.moved != null || typedPeople(state.typed).people.isNotEmpty()
+
+    /** Text in "To" that is no address holds Send back, since sending would drop it without a word. */
+    val canSend: Boolean get() = answered && changed && typedPeople(state.typed).rest.isEmpty()
 
     fun columns() = availabilityColumns(time.start.date, others, state.people, known, names)
 

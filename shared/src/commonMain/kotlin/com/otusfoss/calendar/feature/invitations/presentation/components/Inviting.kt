@@ -83,7 +83,7 @@ internal fun Inviting(
 ) {
     val meeting = rememberMeeting(details, state, sources, clock)
     val send = rememberSend(meeting, sources, onBack)
-    val bar: @Composable (String) -> Unit = { label -> SendBar(label, meeting.changed && meeting.answered, send) }
+    val bar: @Composable (String) -> Unit = { label -> SendBar(label, meeting.canSend, send) }
     if (state.showingTimes) TimesPage(meeting, bar) else ToPage(meeting, sources, onBack) { bar("Send invites") }
     LaunchedEffect(state.people.isEmpty()) { if (state.people.isEmpty()) state.moved = null }
 }
