@@ -43,8 +43,8 @@ class EventState(
     var clashes: List<Occurrence> by mutableStateOf(emptyList())
         private set
 
-    /** The new rule of a series that waits to hear which of its events it is for. */
-    var asking: Repeat? by mutableStateOf(null)
+    /** A change to a series that waits to hear which of its events it is for. */
+    var asking: EventDraft? by mutableStateOf(null)
         private set
 
     private var accounts by mutableStateOf(calendars.accounts.value)
@@ -68,32 +68,36 @@ class EventState(
         }
     }
 
-    /** Saves [repeat], or first asks which events of a series it is for. */
-    fun setRepeat(repeat: Repeat) {
-        val shown = details ?: return
-        if (shown.occurrence.repeats) asking = repeat else save(shown.toDraft().copy(repeat = repeat))
-    }
+    fun setRepeat(repeat: Repeat) = change { copy(repeat = repeat) }
 
-    fun setReminders(reminders: List<Duration>) {
-        save(details?.toDraft()?.copy(reminders = reminders) ?: return)
-    }
+    fun setReminders(reminders: List<Duration>) = change { copy(reminders = reminders) }
 
-    /** Saves [repeat], the rule that waited, for [scope]. */
+    /** Saves [draft], the change that waited, for [scope]. */
     fun pickScope(
-        repeat: Repeat,
+        draft: EventDraft,
         scope: SeriesScope,
-    ) {
-        save(details?.toDraft()?.copy(repeat = repeat) ?: return, scope)
-    }
+    ) = save(draft, scope)
 
-    /** Drops the rule that waited. */
+    /** Drops the change that waited. */
     fun dismissScope() {
         asking = null
     }
 
+    /** Saves at once, or first asks which events of a series it is for. */
+    private fun change(edit: EventDraft.() -> EventDraft) {
+        val shown = details ?: return
+        val before = shown.toDraft()
+        val draft = before.edit()
+        when {
+            draft == before -> return
+            shown.occurrence.repeats -> asking = draft
+            else -> save(draft, SeriesScope.All)
+        }
+    }
+
     private fun save(
         draft: EventDraft,
-        scope: SeriesScope = SeriesScope.All,
+        scope: SeriesScope,
     ) = changes.submit(Refusal.SaveEvent) { events.save(draft, scope) }
 }
 

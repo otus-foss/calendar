@@ -74,8 +74,9 @@ fun EventScreen(
             }
         }
     }
-    state.asking?.let { rule ->
-        ScopeSheet("Save changes to", { state.pickScope(rule, it) }, state::dismissScope, onlyThis = false)
+    // The rule belongs to the series, and the server keeps no reminder for one occurrence.
+    state.asking?.let { change ->
+        ScopeSheet("Save changes to", { state.pickScope(change, it) }, state::dismissScope, onlyThis = false)
     }
 }
 

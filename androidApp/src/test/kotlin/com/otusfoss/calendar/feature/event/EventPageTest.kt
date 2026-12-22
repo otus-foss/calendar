@@ -130,6 +130,22 @@ class EventPageTest {
     }
 
     @Test
+    fun aPickedReminderOfASeriesIsNeverForOneEventAlone() {
+        val series = walkthrough.copy(repeats = true)
+        val host = show(EventPageHost(series))
+        button("Reminder, 15 minutes before").performClick()
+        choose("1 hour before")
+
+        text("Save changes to").assertIsDisplayed()
+        text("Only this event").assertDoesNotExist()
+        tap("All events")
+
+        val (draft, scope) = host.events.saved.single()
+        assertEquals(listOf(1.hours), draft.reminders)
+        assertEquals(SeriesScope.All, scope)
+    }
+
+    @Test
     fun theUsersOwnEntryAsOrganizerIsNotListed() {
         val me = Attendee(SamplePeople.mara, organizer = true, me = true)
         val details = EventDetails(walkthrough, people = listOf(me, Attendee(SamplePeople.nina)))
