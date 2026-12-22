@@ -51,6 +51,31 @@ class AttendanceTest {
         assertEquals(known[eli], known.without(setOf(meeting), setOf(nina))[eli])
     }
 
+    @Test
+    fun whatTouchesOrOverlapsTheMeetingStillCounts() {
+        // A server joins periods that touch or overlap, so the meeting arrives inside a longer one.
+        val known =
+            mapOf<Person, Availability>(
+                eli to Availability.Known(listOf(time(11, 0, 13, 0))),
+                nina to Availability.Known(listOf(time(10, 0, 12, 0))),
+                mara to Availability.Known(listOf(time(10, 30, 12, 30))),
+            )
+
+        val left = known.without(setOf(meeting), setOf(eli, nina, mara))
+
+        assertEquals(Availability.Known(listOf(time(12, 0, 13, 0))), left[eli])
+        assertEquals(Availability.Known(listOf(time(10, 0, 11, 0))), left[nina])
+        assertEquals(Availability.Known(listOf(time(10, 30, 11, 0), time(12, 0, 12, 30))), left[mara])
+        assertTrue(attendance(meeting, own = emptyList(), listOf(eli, nina, mara), left).busy.isEmpty())
+    }
+
+    @Test
+    fun aClashInsideTheMeetingStaysWhenTheServerDoesNotCountTheMeeting() {
+        val known = mapOf<Person, Availability>(eli to Availability.Known(listOf(time(11, 30, 12, 0))))
+
+        assertEquals(known, known.without(setOf(meeting), setOf(eli)))
+    }
+
     private fun LocalDateTime.withTime(
         hour: Int,
         minute: Int,

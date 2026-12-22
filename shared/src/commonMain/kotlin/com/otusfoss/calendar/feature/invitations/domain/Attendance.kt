@@ -57,7 +57,10 @@ fun ownBusyTimes(
 
 /**
  * Takes [times] out of what the [invited] are busy with: their servers count the meeting they are
- * already invited to, which would make them busy at its own time.
+ * already invited to, which would make them busy at its own time. A server joins periods that
+ * touch, so the meeting arrives inside a period that holds all of it: only the meeting's part of
+ * that one goes, and what is left on either side stays. A period without the whole meeting in it
+ * is something else.
  */
 fun Map<Person, Availability>.without(
     times: Set<EventTime>,
@@ -65,5 +68,12 @@ fun Map<Person, Availability>.without(
 ): Map<Person, Availability> =
     mapValues { (person, availability) ->
         if (person !in invited || availability !is Availability.Known) return@mapValues availability
-        Availability.Known(availability.times - times)
+        Availability.Known(times.fold(availability.times) { left, meeting -> left.flatMap { it.without(meeting) } })
     }
+
+private fun EventTime.without(meeting: EventTime): List<EventTime> {
+    if (meeting.start < start || meeting.end > end) return listOf(this)
+    val before = copy(end = meeting.start).takeIf { start < meeting.start }
+    val after = copy(start = meeting.end).takeIf { meeting.end < end }
+    return listOfNotNull(before, after)
+}
