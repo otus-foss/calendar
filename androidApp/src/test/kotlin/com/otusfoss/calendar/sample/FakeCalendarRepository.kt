@@ -32,7 +32,10 @@ class FakeCalendarRepository(
     ) = change(calendar) { it.copy(color = color) }
 
     override suspend fun makeDefault(calendar: CalendarKey) =
-        changeAccount(calendar.account) { all -> all.map { it.copy(accountDefault = it.key == calendar) } }
+        changeAccount(calendar.account) { all ->
+            val waits = result == ChangeResult.Waiting
+            all.map { it.copy(accountDefault = it.key == calendar, defaultWaits = waits && it.key == calendar) }
+        }
 
     override suspend fun create(
         account: AccountKey,

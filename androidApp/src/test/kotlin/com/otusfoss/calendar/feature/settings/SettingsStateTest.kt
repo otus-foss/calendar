@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.feature.settings
 
 import com.otusfoss.calendar.core.calendars.domain.defaultCalendar
+import com.otusfoss.calendar.core.settings.domain.DefaultCalendarPick
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
 import com.otusfoss.calendar.feature.settings.presentation.SettingsState
@@ -13,6 +14,7 @@ import com.otusfoss.core.accounts.domain.ConnectedAccount
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -27,6 +29,7 @@ class SettingsStateTest {
     private val settings = FakeSettingsRepository()
     private val toasts = ToastState()
     private val gallery = SampleCalendars.gallery.key
+    private val personal = SampleCalendars.personal.key
 
     @Test
     fun aDefaultCalendarIsSavedOnTheDeviceAndItsAccount() =
@@ -65,6 +68,35 @@ class SettingsStateTest {
             runCurrent()
 
             assertEquals(SampleCalendars.personal.key, settings.settings.value.defaultCalendar)
+        }
+
+    @Test
+    fun aCalendarRefusedLaterGoesBackToTheLastConfirmedOne() =
+        runTest {
+            settings.change { it.copy(defaultCalendar = personal) }
+            calendars.result = ChangeResult.Waiting
+
+            state().makeDefault(gallery)
+            runCurrent()
+            // The server turned it down, so Work is Studio's default again.
+            calendars.accounts.value = SampleCalendars.accounts
+            runCurrent()
+
+            assertEquals(personal, settings.settings.value.defaultCalendar)
+        }
+
+    @Test
+    fun twoRefusedPicksInARowGoBackToTheOneBeforeThem() =
+        runTest {
+            settings.change { it.copy(defaultCalendar = personal) }
+            calendars.result = ChangeResult.Refused
+            val state = state()
+
+            state.makeDefault(SampleCalendars.work.key)
+            state.makeDefault(gallery)
+            runCurrent()
+
+            assertEquals(personal, settings.settings.value.defaultCalendar)
         }
 
     @Test
@@ -110,6 +142,9 @@ class SettingsStateTest {
         assertEquals("3 calendars shown", calendarsSummary(accounts))
     }
 
-    private fun TestScope.state() =
-        SettingsState(settings, calendars, ChangeToasts(toasts, backgroundScope, MutableStateFlow(true)))
+    private fun TestScope.state(): SettingsState {
+        val pick = DefaultCalendarPick(settings, calendars)
+        backgroundScope.launch { pick.follow() }
+        return SettingsState(settings, pick, ChangeToasts(toasts, backgroundScope, MutableStateFlow(true)))
+    }
 }

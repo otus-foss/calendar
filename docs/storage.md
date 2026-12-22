@@ -156,6 +156,13 @@ A change refused with nobody waiting for it, such as during a sync, is in
 `DeviceCalendars.refusals`. `ChangeToasts` collects it while the app is on screen. The kind is read
 from what the change does, so a refusal is counted once with what depended on it.
 
+### The default calendar
+
+`DefaultCalendarPick` saves a pick on the device at once and sends it as its account's default.
+Until the server answers, the settings keep the choices before it (`earlierDefaults`), the last
+confirmed one first. A refusal, also one that comes after a restart, goes back to one of them. It
+follows `UserCalendar.defaultWaits` for the late answers, since a `RefusedChange` names no calendar.
+
 ### Holds
 
 `hold` returns a `HeldChange`. The change shows but does not leave the device. `send` lets it go,

@@ -133,6 +133,22 @@ class StoredCalendarRepositoryTest {
         }
 
     @Test
+    fun aDefaultSaysThatItWaitsUntilTheServerHasIt() =
+        runTest {
+            server.addCalendar("Work", "work")
+            val repository = synced()
+            val work = CalendarKey(ALEX_ACCOUNT, "work")
+            device.alex.offline = true
+
+            assertEquals(ChangeResult.Waiting, repository.makeDefault(work))
+            assertEquals(true, repository.calendar(work) { it.defaultWaits }.accountDefault)
+            device.alex.offline = false
+            repository.rename(ALEX_HOME, "Family")
+
+            assertEquals(true, repository.calendar(work) { !it.defaultWaits }.accountDefault)
+        }
+
+    @Test
     fun aServerThatDoesNotMoveTheDefaultRefused() =
         runTest {
             server.addCalendar("Work", "work")
