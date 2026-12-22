@@ -4,10 +4,16 @@ Development, pull requests, and issues use
 [calendar on GitHub](https://github.com/otus-foss/calendar). See [hosting and CI](hosting.md).
 
 Kotlin Multiplatform + Compose app for Android and iOS, the calendar client in the Otus JMAP
-suite. The app walks through a first run, signs in to JMAP servers that offer calendars, and has
-its Accounts, Appearance, and Theme pages. The calendar pages are stubs that show their title:
-events are not synchronized or shown yet. The [client plan](plans/calendar-client.md) lists what
-gets built and in which order.
+suite. The app walks through a first run, signs in to JMAP servers that offer calendars, and keeps a
+copy of them on the device, so everything but other people's free times works offline. The
+[client plan](plans/calendar-client.md) describes each page and what was left out.
+
+| To read about | See |
+| --- | --- |
+| The Schedule page, its views, and its gestures | [Schedule](schedule.md) |
+| Answering invitations and inviting people | [Invitations](invitations.md) |
+| Alarms, notifications, and background work | [Reminders](reminders.md) |
+| The device's copy, sync, waiting changes, and Undo | [Storage](storage.md) |
 
 ## Structure
 
@@ -52,9 +58,7 @@ Sample museum code and unrelated platform targets were removed.
 See [shared libraries](shared-libraries.md) for the core libraries Calendar uses.
 
 Read [AGENTS.md](../AGENTS.md), [architecture](architecture.md), and
-[quality checks](quality.md). [Reminders and background work](reminders.md) covers the alarms,
-notifications, and workers. [Invitations](invitations.md) covers answering and inviting.
-UI follows elements → components → screens. Install the tools in the quality guide and
+[quality checks](quality.md). UI follows elements → components → screens. Install the tools in the quality guide and
 run `./gradlew checkAll` before submitting changes. Use `./gradlew formatAll` to format.
 
 ## Commit messages
