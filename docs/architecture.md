@@ -89,6 +89,14 @@ What a held event offers is the same on every page: `eventActions(page)` gives a
 Code that runs without a screen, such as an alarm or a worker, reaches the app through
 `CalendarServices` as well. See [reminders](reminders.md).
 
+## Sidebar, calendars, and settings
+
+The sidebar switches between every account and one, links to Invitations and Settings, and shows or
+hides calendars by a tap. With one account it has no switcher and no account caption. A calendar
+change shows at once; if the server refuses it, it goes back and a toast says so. The footer names
+the channel and version the platform reports: on Android the channel follows the package suffix
+(`.dev`, `.nightly`, none for a release).
+
 ## Shared libraries
 
 The design system and the account, settings, avatar, date-format, storage, and JMAP libraries come
