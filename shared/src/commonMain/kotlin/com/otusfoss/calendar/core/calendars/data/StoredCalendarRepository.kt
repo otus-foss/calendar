@@ -84,7 +84,7 @@ class StoredCalendarRepository(
     ) = JsonObject(mapOf(name to value))
 }
 
-private fun sameCalendars(
+internal fun sameCalendars(
     before: CopyState,
     after: CopyState,
 ): Boolean =
