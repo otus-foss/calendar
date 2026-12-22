@@ -22,10 +22,9 @@ class CalendarSidebarState(
     /** Whether each account's calendars stand under its name. */
     val captioned: Boolean = listed.size > 1
 
-    /** The pending invitations of the listed accounts, as the Invitations card counts them; null for none. */
-    fun invitationBadge(pending: List<Invitation>): String? =
-        pending
-            .count { chosen == null || it.event.occurrence.calendar.account == chosen.key }
-            .takeIf { it > 0 }
-            ?.toString()
+    /**
+     * The number on the Invitations card, null for none. It counts every account, chosen or not, as
+     * the page behind the card lists them all.
+     */
+    fun invitationBadge(pending: List<Invitation>): String? = pending.size.takeIf { it > 0 }?.toString()
 }
