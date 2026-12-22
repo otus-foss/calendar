@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDateRange
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration
 
 /**
  * The events of [devices]: its stored objects, with the waiting changes, expanded into occurrences.
@@ -39,7 +40,11 @@ class StoredEventRepository(
     private val snapshots = devices.snapshots(clock.zones())
 
     override fun occurrences(days: LocalDateRange): Flow<List<Occurrence>> =
-        snapshots.map { it.shown(days) }.distinctUntilChanged().flowOn(work)
+        snapshots
+            .map { snapshot -> snapshot.shown(days).map { Listed(it.occurrence(), it.reminders()) }.inOrder() }
+            .distinctUntilChanged()
+            .map { listed -> listed.map { it.occurrence } }
+            .flowOn(work)
 
     override fun event(key: OccurrenceKey): Flow<EventDetails?> =
         combine(snapshots, moves.all) { snapshot, moved -> snapshot.follow(key, moved) }
@@ -56,6 +61,8 @@ class StoredEventRepository(
                 val uid = except?.let { snapshot.events[it]?.uid }
                 snapshot
                     .shown(time.days)
+                    .map { it.occurrence() }
+                    .sortedWith(ListOrder)
                     .filter { it.busy && it.time.overlaps(time) && it.key.event != except }
                     .filterNot { uid != null && snapshot.events[it.key.event]?.uid == uid }
             }.distinctUntilChanged()
@@ -91,16 +98,14 @@ class StoredEventRepository(
             clock.zone(),
         )
 
-    /** Every occurrence of [days] that a view shows, in display order. */
-    private suspend fun EventSnapshot.shown(days: LocalDateRange): List<Occurrence> =
+    /** Every occurrence of [days] that a view shows. */
+    private suspend fun EventSnapshot.shown(days: LocalDateRange): List<EventReading> =
         spans
             .of(events)
             .entries
             .filter { it.value.value?.canTouch(days) == true }
             .flatMap { (key, made) -> readings(key, made.event, days) }
             .filterNot { it.hidden }
-            .map { it.occurrence() }
-            .sortedWith(ListOrder)
 
     private fun EventSnapshot.readings(
         key: EventKey,
@@ -114,6 +119,14 @@ class StoredEventRepository(
     }
 }
 
+/** An occurrence with its reminders, which it does not carry, so a change of them alone is told too. */
+private data class Listed(
+    val occurrence: Occurrence,
+    val reminders: List<Duration>,
+)
+
+private fun List<Listed>.inOrder(): List<Listed> = sortedWith(compareBy(ListOrder) { it.occurrence })
+
 /** A delete that was not allowed: there is nothing to take back, and sending it says so. */
 private object RefusedDelete : HeldChange {
     override suspend fun undo() = Unit
@@ -122,7 +135,7 @@ private object RefusedDelete : HeldChange {
 }
 
 // Display order, and then the keys, so equal events keep their places from one reading to the next.
-private val ListOrder: Comparator<Occurrence> =
+internal val ListOrder: Comparator<Occurrence> =
     OccurrenceOrder
         .thenBy { it.key.event.account.loginId }
         .thenBy { it.key.event.account.accountId }

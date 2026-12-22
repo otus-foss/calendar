@@ -62,7 +62,7 @@ internal class EventReading(
 
     fun details(): EventDetails = EventDetails(occurrence(), stored.repeat(zone), reminders(), participation.people())
 
-    private fun reminders(): List<Duration> = event.reminderTimes(calendars.holding(key, event))
+    fun reminders(): List<Duration> = event.reminderTimes(calendars.holding(key, event))
 }
 
 /** The display alerts before the start: the event's own, or the defaults of its [calendars] while it uses those. */
