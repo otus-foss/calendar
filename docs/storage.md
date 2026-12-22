@@ -75,6 +75,9 @@ of the state is saved first and shown after, and the two cannot be split by a ca
 
 ## Sync
 
+A sync, a send, and each change to the state run on `Dispatchers.Default`, not on the caller's
+thread: they parse the server's answers and build maps of every event.
+
 The app syncs each time it comes on screen, and once a login has been saved. A background job syncs
 a few times a day; see [reminders](reminders.md).
 

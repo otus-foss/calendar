@@ -67,8 +67,8 @@ internal class DeviceCopy(
     /** Applies [change] and returns the new state. */
     suspend fun update(change: (CopyState) -> CopyState): CopyState =
         lock.withLock {
-            if (!mutableState.value.read) publish(load())
-            publish(change(mutableState.value))
+            if (!mutableState.value.read) publish(withContext(work) { load() })
+            publish(withContext(work) { change(mutableState.value) })
         }
 
     /** Reads [login]'s kept copy unless it is in the state already, and takes its name from it. */

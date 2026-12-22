@@ -36,11 +36,11 @@ class DeviceCalendars(
     internal val copy = DeviceCopy(cache, stores, connections::savedLogins, io, work)
     private val guard = LoginGuard()
     private val orders = LoginLocks()
-    private val sender = ChangeSender(connections, cache, copy, guard, orders, wake)
+    private val sender = ChangeSender(connections, cache, copy, guard, orders, wake, work)
     internal val queue = ChangeQueue(copy, sender)
 
     val events = StoredEvents(copy, queue)
-    val sync: CalendarSync = JmapCalendarSync(connections, cache, copy, guard, orders, sender)
+    val sync: CalendarSync = JmapCalendarSync(connections, cache, copy, guard, orders, sender, work)
 
     /**
      * What a server refused with no caller waiting for the result, such as during a sync. Each is
