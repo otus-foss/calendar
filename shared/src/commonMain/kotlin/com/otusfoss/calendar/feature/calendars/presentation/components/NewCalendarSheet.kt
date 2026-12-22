@@ -3,16 +3,12 @@ package com.otusfoss.calendar.feature.calendars.presentation.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.readAccount
@@ -50,8 +46,6 @@ internal fun NewCalendarSheet(
     var picked by rememberSaveable(stateSaver = PickedAccount) { mutableStateOf(initial ?: accounts.first().key) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val account = accounts.firstOrNull { it.key == picked } ?: accounts.first()
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(focus) { focus.requestFocus() }
     val create =
         UiAction("Create", enabled = name.isNotBlank()) {
             onCreate(account.key, name)
@@ -59,7 +53,7 @@ internal fun NewCalendarSheet(
         }
     SheetFrame("New calendar", onDismiss, done = create, doneIcon = null) {
         Column(Modifier.padding(bottom = SheetTokens.inset)) {
-            InputField("Name", name, { name = it }, Modifier.sheetInset().focusRequester(focus))
+            InputField("Name", name, { name = it }, Modifier.sheetInset(), startsFocused = true)
             if (accounts.size > 1) AccountRow(account.name, onClick = { picking = true })
         }
         if (picking) AccountSheet(accounts, account.key, { picked = it }, onDismiss = { picking = false })
