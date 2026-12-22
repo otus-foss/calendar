@@ -59,6 +59,8 @@ internal class ChangeQueue(
                 val held = state.waiting.filter { it.id in ids && it.held }.mapTo(HashSet()) { it.id }
                 state.without(state.withDependents(held)).copy(awaited = state.awaited - ids)
             }
+            // What waited behind the held change may go now.
+            sender.send(changes.mapTo(HashSet()) { it.loginId })
         }
 
         override suspend fun send(): ChangeResult {

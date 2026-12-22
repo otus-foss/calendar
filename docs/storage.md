@@ -142,7 +142,7 @@ from what the change does, so a refusal is counted once with what depended on it
 ### Holds
 
 `hold` returns a `HeldChange`. The change shows but does not leave the device. `send` lets it go,
-and `undo` removes it with what was added on top of it. A sync never sends a held change. A held
+and `undo` removes it with what was added on top of it, then sends what waited behind it. A sync never sends a held change. A held
 change still waiting when the app starts again is let go then. Later changes of the same event
 wait behind it.
 
