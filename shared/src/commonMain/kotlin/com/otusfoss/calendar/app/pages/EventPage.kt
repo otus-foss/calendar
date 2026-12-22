@@ -17,14 +17,13 @@ import com.otusfoss.calendar.feature.event.presentation.EventState
 import com.otusfoss.calendar.feature.event.presentation.screens.EventScreen
 
 /**
- * The page of one occurrence, or its [invitation] where the user only answers. It closes when its
+ * The page of one occurrence, or its invitation where the user only answers. It closes when its
  * event is deleted elsewhere while the page is open.
  */
 @Composable
 internal fun EventPage(
     page: CalendarPage.Event,
     context: PageContext,
-    invitation: (@Composable () -> Unit)? = null,
 ) {
     val services = context.states.services
     val scope = rememberCoroutineScope()
@@ -36,11 +35,7 @@ internal fun EventPage(
             ?.occurrence
             ?.access
             ?.let { it.answer && !it.edit } == true
-    if (invitation != null && answersOnly) {
-        invitation()
-        return
-    }
-    EventScreen(state, eventScreenActions(page, context))
+    if (answersOnly) InvitationOfEvent(page, context) else EventScreen(state, eventScreenActions(page, context))
 }
 
 /** Saved, so an event deleted while the process was gone closes its page too. */

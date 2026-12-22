@@ -53,7 +53,8 @@ See [shared libraries](shared-libraries.md) for the core libraries Calendar uses
 
 Read [AGENTS.md](../AGENTS.md), [architecture](architecture.md), and
 [quality checks](quality.md). [Reminders and background work](reminders.md) covers the alarms,
-notifications, and workers. UI follows elements → components → screens. Install the tools in the quality guide and
+notifications, and workers. [Invitations](invitations.md) covers answering and inviting.
+UI follows elements → components → screens. Install the tools in the quality guide and
 run `./gradlew checkAll` before submitting changes. Use `./gradlew formatAll` to format.
 
 ## Commit messages

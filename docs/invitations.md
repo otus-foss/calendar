@@ -1,0 +1,24 @@
+# Invitations and inviting
+
+`feature/invitations` holds the invitation list, one invitation, and "Invite people". The pages in
+`app/pages` only hand it the repository contracts and the navigation.
+
+## Answering
+
+- The answer goes to the event's own calendar when the user may write to it, else the account's
+  default, else its first writable one. The chip offers the account's other writable calendars.
+- A swipe or a held row on the list answers with that same calendar. The toast's Undo takes it back.
+- The event page shows `InvitationOfEvent` for someone else's event the user may answer. The bar
+  marks the answer given; another answer, or another calendar, changes it.
+
+## Inviting
+
+- "To" starts with the people already invited. Removing one and sending takes the invitation back.
+- A typed address becomes a chip when it has a name, an `@`, and a domain with a dot.
+- Availability is asked once per person, for two weeks from the event. A server that has not
+  answered after five seconds counts as not telling, so the person is "unknown".
+- A guest who was already invited counts as free at the event's own time, since their server lists
+  the event itself.
+- "Next free time" tries quarter hours from 08:00 to 18:00, the closest to the event's time first,
+  on its day and then the 14 days after. `freeTimes` holds these rules.
+- Sending saves the event through `EventRepository.save`. A series asks which events change.
