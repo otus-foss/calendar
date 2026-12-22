@@ -9,7 +9,7 @@ import kotlinx.datetime.LocalDateTime
 private val account = AccountKey("alex@studio.test", "studio")
 
 internal val calendarKey = CalendarKey(account, "work")
-internal val eventKey = EventKey(account, "review")
+private val eventKey = EventKey(account, "review")
 internal val occurrenceKey = OccurrenceKey(eventKey)
 
 /** One occurrence of a series. */
@@ -25,11 +25,9 @@ internal val samplePages: List<CalendarPage> =
             CalendarPage.EventForm(EventFormTarget.New()),
             CalendarPage.EventForm(EventFormTarget.New(LocalDateTime(2026, 10, 14, 15, 30))),
             CalendarPage.EventForm(EventFormTarget.Change(recurringKey), CalendarPage.Event(recurringKey)),
-            CalendarPage.Invitation(eventKey),
-            CalendarPage.Invitation(eventKey, parent = CalendarPage.Schedule),
             CalendarPage.InvitePeople(occurrenceKey),
             CalendarPage.InvitePeople(
                 recurringKey,
-                CalendarPage.Event(recurringKey, CalendarPage.Invitation(eventKey)),
+                CalendarPage.Event(recurringKey, CalendarPage.Event(occurrenceKey, CalendarPage.Invitations)),
             ),
         )

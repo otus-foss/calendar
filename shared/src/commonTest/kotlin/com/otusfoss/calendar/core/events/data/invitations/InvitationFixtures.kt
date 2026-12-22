@@ -2,11 +2,13 @@ package com.otusfoss.calendar.core.events.data.invitations
 
 import com.otusfoss.calendar.core.calendars.data.StoredCalendarRepository
 import com.otusfoss.calendar.core.events.domain.EventDetails
+import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
 import com.otusfoss.calendar.core.time.DeviceClock
+import com.otusfoss.calendar.testing.ALEX_ACCOUNT
 import com.otusfoss.calendar.testing.ALEX_HOME
 import com.otusfoss.calendar.testing.TestDevice
 import com.otusfoss.calendar.testing.event
@@ -20,6 +22,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -103,3 +107,20 @@ internal suspend fun TestScope.invited(device: TestDevice): Invited {
 }
 
 internal val TestDevice.account get() = alex.accounts.getValue("a")
+
+/** The user's event [id], or its date [recurrenceId]. */
+internal fun occurrence(
+    id: String,
+    recurrenceId: String? = null,
+) = OccurrenceKey(EventKey(ALEX_ACCOUNT, id), recurrenceId)
+
+/** The user's answer to the event [id], or to its whole series, as the server has it. */
+internal fun TestDevice.myAnswer(id: String): String =
+    account.events
+        .getValue(id)
+        .getValue("participants")
+        .jsonObject
+        .getValue("a")
+        .jsonObject
+        .getValue("participationStatus")
+        .jsonPrimitive.content

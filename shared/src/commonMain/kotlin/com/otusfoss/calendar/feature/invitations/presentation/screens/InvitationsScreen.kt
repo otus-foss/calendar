@@ -14,8 +14,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.Invitation
+import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
@@ -43,7 +43,7 @@ import kotlinx.datetime.LocalDate
 fun InvitationsScreen(
     sources: InvitationSources,
     sync: CalendarSync,
-    onOpen: (EventKey) -> Unit,
+    onOpen: (OccurrenceKey) -> Unit,
     onBack: () -> Unit,
     today: LocalDate = remember { DeviceClock().today() },
 ) {
@@ -54,14 +54,14 @@ fun InvitationsScreen(
     val answer = { invitation: Invitation, answer: Answer ->
         val event = invitation.event.occurrence
         val calendar = answerCalendar(event, accounts.orEmpty())
-        sources.changes.answered(answer) { sources.invitations.answer(event.key.event, answer, calendar) }
+        sources.changes.answered(answer) { sources.invitations.answer(event.key, answer, calendar) }
     }
     Box(Modifier.fillMaxSize()) {
         Subpage("Invitations", onBack) {
             val pending = invitations ?: return@Subpage
             val problem = status.problem
             if (problem != null && pending.isNotEmpty()) PageNote(problem.notice)
-            InvitationList(pending, today, onOpen = { onOpen(it.event.occurrence.key.event) }, onAnswer = answer)
+            InvitationList(pending, today, onOpen = { onOpen(it.id) }, onAnswer = answer)
         }
         AnimatedVisibility(
             invitations?.isEmpty() == true,
@@ -80,7 +80,7 @@ private fun InvitationList(
     onOpen: (Invitation) -> Unit,
     onAnswer: (Invitation, Answer) -> Unit,
 ) {
-    val seen = remember { LinkedHashMap<Any, Invitation>() }
+    val seen = remember { LinkedHashMap<OccurrenceKey, Invitation>() }
     val present = remember(pending) { pending.map { it.id } }
     val drawn =
         remember(pending) {
@@ -107,7 +107,7 @@ private fun InvitationList(
     }
 }
 
-private val Invitation.id: Any get() = event.occurrence.key.event
+private val Invitation.id: OccurrenceKey get() = event.occurrence.key
 
 /** Why there is nothing to answer: there is nothing, or the first sync has not brought it yet. */
 @Composable

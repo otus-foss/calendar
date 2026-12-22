@@ -21,7 +21,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import com.otusfoss.calendar.MainActivity
-import com.otusfoss.calendar.core.events.domain.EventKey
+import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.showInTheme
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
@@ -57,10 +57,10 @@ private val HELD = 160.dp
 @RunWith(RobolectricTestRunner::class)
 class InvitationsScreenTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
-    private val planning = SamplePeople.printFairPlanning.event.occurrence.key.event
+    private val planning = SamplePeople.printFairPlanning.event.occurrence.key
     private val work = TestScope(UnconfinedTestDispatcher())
     private val changes = ChangeToasts(ToastState(), work, MutableStateFlow(true))
-    private val opened = mutableListOf<EventKey>()
+    private val opened = mutableListOf<OccurrenceKey>()
 
     @After
     fun stop() = work.cancel()

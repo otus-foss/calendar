@@ -4,7 +4,6 @@ import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
 import com.otusfoss.calendar.core.events.data.Participation
-import com.otusfoss.calendar.core.events.data.identityOf
 import com.otusfoss.calendar.core.events.data.names
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.EventKey
@@ -19,8 +18,6 @@ import com.otusfoss.calendar.core.sync.domain.ImpossibleChange
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.ParticipationStatus
-import com.otusfoss.core.jmap.calendars.edited
-import com.otusfoss.core.jmap.calendars.eventPatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -67,10 +64,11 @@ class StoredInvitationRepository(
             .flatMapLatest(::described)
 
     override suspend fun answer(
-        event: EventKey,
+        occurrence: OccurrenceKey,
         answer: Answer,
         calendar: CalendarKey,
     ): HeldChange {
+        val event = occurrence.event
         require(calendar.account == event.account) { "an invitation stays in its account" }
         val addresses =
             calendars.accounts
@@ -84,8 +82,10 @@ class StoredInvitationRepository(
             events.events
                 .filterNotNull()
                 .first()[event]
-                ?.takeIf { it.names(addresses) } ?: return ImpossibleChange
-        val patch = eventPatch(stored, stored.edited { answer(addresses.map(::identityOf), answer.status) })
+                ?.takeIf { it.names(addresses) }
+        val patch =
+            stored?.answered(occurrence.recurrenceId, addresses, answer.status, clock.zone())
+                ?: return ImpossibleChange
         return events.hold {
             if (calendar.id in stored.calendarIds) {
                 patch(event, patch, notify = true)

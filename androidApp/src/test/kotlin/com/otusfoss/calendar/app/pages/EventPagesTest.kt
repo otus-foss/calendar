@@ -22,11 +22,14 @@ import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.firstRunDone
 import com.otusfoss.calendar.pressBack
 import com.otusfoss.calendar.show
+import com.otusfoss.calendar.waitFor
 import com.otusfoss.calendar.waitForNode
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,6 +115,22 @@ class EventPagesTest {
     }
 
     @Test
+    fun ofTwoDatesThatAskAgainTheOpenedOneIsAnswered() {
+        server.add("standup", "Standup", repeats = true, more = ACCEPTED_EXCEPT_TWO_DATES)
+        val services = start()
+
+        openEvent(services, "standup", recurrenceId = "2026-03-18T11:00:00")
+
+        compose.waitForNode(hasText("Wednesday, 18 March 2026"))
+        tap("Decline")
+        compose.waitForNode(hasContentDescription("New event"))
+        // The answer is sent once its toast has gone.
+        compose.waitFor { server.patches.isNotEmpty() }
+        val answer = "recurrenceOverrides/2026-03-18T11:00:00/participants~1me~1participationStatus"
+        assertEquals(mapOf(answer to JsonPrimitive("declined")), server.patches.single().toMap())
+    }
+
+    @Test
     fun aSplitSeriesKeepsItsPage() {
         server.add("standup", "Standup", repeats = true)
         val services = start()
@@ -130,3 +149,12 @@ class EventPagesTest {
         compose.waitForNode(hasContentDescription("New event"))
     }
 }
+
+/** Nina's series, which the user accepted before two of its dates moved. */
+private const val ACCEPTED_EXCEPT_TWO_DATES = """, "participants": {
+        "nina": {"calendarAddress": "mailto:nina@studio.test", "roles": {"owner": true}},
+        "me": {"calendarAddress": "mailto:alex@studio.test", "participationStatus": "accepted"}
+    }, "recurrenceOverrides": {
+        "2026-03-11T11:00:00": {"participants/me/participationStatus": "needs-action"},
+        "2026-03-18T11:00:00": {"participants/me/participationStatus": "needs-action"}
+    }"""

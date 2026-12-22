@@ -1,7 +1,6 @@
 package com.otusfoss.calendar.feature.invitations.presentation
 
 import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
-import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.EventRepository
 import com.otusfoss.calendar.core.events.domain.InvitationRepository
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
@@ -31,13 +30,6 @@ class InviteSources(
 internal data class InvitationRead(
     val shown: InvitationShown?,
 )
-
-/** The invitation for [event] as long as it waits for an answer. */
-internal fun InvitationRepository.read(event: EventKey): Flow<InvitationRead> =
-    pending.map { all ->
-        val found = all.firstOrNull { it.event.occurrence.key.event == event }
-        InvitationRead(found?.let { InvitationShown(it.event, it.organizer) })
-    }
 
 /** Someone else's event as an invitation, answered or not. */
 internal fun EventRepository.readInvitation(key: OccurrenceKey): Flow<InvitationRead> =

@@ -8,7 +8,6 @@ import com.otusfoss.calendar.app.eventActions
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.feature.invitations.presentation.InvitationSources
 import com.otusfoss.calendar.feature.invitations.presentation.components.EventAnswerBar
-import com.otusfoss.calendar.feature.invitations.presentation.screens.InvitationOfEventScreen
 import com.otusfoss.calendar.feature.invitations.presentation.screens.InvitationScreen
 import com.otusfoss.calendar.feature.invitations.presentation.screens.InvitationsScreen
 
@@ -18,23 +17,8 @@ internal fun InvitationsPage(context: PageContext) {
     InvitationsScreen(
         rememberInvitationSources(context),
         context.states.services.sync,
-        onOpen = { context.navigation.go(CalendarPage.Invitation(it)) },
+        onOpen = { context.navigation.go(CalendarPage.Event(it, parent = CalendarPage.Invitations)) },
         onBack = { context.navigation.back(CalendarPage.Invitations) },
-    )
-}
-
-/** One invitation of the list. */
-@Composable
-internal fun InvitationPage(
-    page: CalendarPage.Invitation,
-    context: PageContext,
-) {
-    InvitationScreen(
-        page.key,
-        rememberInvitationSources(context),
-        onOpenClash = { context.navigation.go(CalendarPage.Event(it.key, parent = page)) },
-        clashActions = context.eventActions(page)::of,
-        onBack = { context.navigation.back(page) },
     )
 }
 
@@ -45,7 +29,7 @@ internal fun InvitationOfEvent(
     context: PageContext,
     onLeave: () -> Unit,
 ) {
-    InvitationOfEventScreen(
+    InvitationScreen(
         page.key,
         rememberInvitationSources(context),
         onOpenClash = { context.navigation.go(CalendarPage.Event(it.key, parent = page)) },

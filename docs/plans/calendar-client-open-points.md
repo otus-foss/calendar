@@ -87,8 +87,10 @@ Others follow from how the app works:
 
 ### Invitations and people
 
-- An answer counts for the whole series. A pending invitation does not block your time. Declined and
-  cancelled events are hidden.
+- An answer counts for the whole series. Only a date that moved and asks again, or that was answered by
+  itself, takes the answer alone. To decline one date of an accepted series first, the app would have to
+  ask "Only this event" or "All events", as Delete does.
+- A pending invitation does not block your time. Declined and cancelled events are hidden.
 - The list and its number cover every account, whichever one the sidebar shows.
 - An invitation that has ended leaves the list within a minute.
 - Next free time is the closest free slot between 08:00 and 18:00, up to two weeks ahead.

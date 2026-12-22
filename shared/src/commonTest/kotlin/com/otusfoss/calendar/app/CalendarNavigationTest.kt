@@ -1,10 +1,6 @@
 package com.otusfoss.calendar.app
 
-import com.otusfoss.calendar.app.pages.pageFromSchedule
-import com.otusfoss.calendar.core.events.domain.EventTime
-import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
-import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -61,20 +57,9 @@ class CalendarNavigationTest {
         assertEquals(CalendarPage.Invitations, CalendarPage.Invitations.destination)
         assertEquals(CalendarPage.Settings, CalendarPage.Theme.destination)
         assertEquals(CalendarPage.Settings, CalendarPage.Calendar(calendarKey).destination)
-        assertEquals(CalendarPage.Invitations, CalendarPage.Invitation(eventKey).destination)
+        val invitation = CalendarPage.Event(occurrenceKey, CalendarPage.Invitations)
+        assertEquals(CalendarPage.Invitations, invitation.destination)
         assertEquals(CalendarPage.Schedule, CalendarPage.InvitePeople(occurrenceKey).destination)
-    }
-
-    @Test
-    fun anEventThatWaitsForAnAnswerOpensAsItsInvitation() {
-        val time = EventTime(LocalDateTime(2026, 10, 14, 9, 30), LocalDateTime(2026, 10, 14, 10, 15))
-        val event = Occurrence(occurrenceKey, calendarKey, "Poster design review", time, color = null)
-
-        assertEquals(CalendarPage.Event(occurrenceKey), event.pageFromSchedule())
-        assertEquals(
-            CalendarPage.Invitation(eventKey, CalendarPage.Schedule),
-            event.copy(awaitsAnswer = true).pageFromSchedule(),
-        )
     }
 
     @Test
@@ -112,7 +97,7 @@ class CalendarNavigationTest {
             CalendarPage.Calendar(calendarKey) to CalendarPage.Calendars,
             CalendarPage.Event(occurrenceKey) to CalendarPage.Schedule,
             CalendarPage.EventForm(EventFormTarget.New()) to CalendarPage.Schedule,
-            CalendarPage.Invitation(eventKey) to CalendarPage.Invitations,
+            CalendarPage.Event(occurrenceKey, CalendarPage.Invitations) to CalendarPage.Invitations,
             CalendarPage.InvitePeople(occurrenceKey) to CalendarPage.Event(occurrenceKey),
         )
 }

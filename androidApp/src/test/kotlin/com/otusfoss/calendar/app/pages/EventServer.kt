@@ -17,6 +17,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * A JMAP server with one calendar and its events, which can lose an event elsewhere or refuse every
@@ -26,6 +27,9 @@ internal class EventServer {
     private val events = ConcurrentHashMap<String, String>()
     private val destroyed = ConcurrentHashMap.newKeySet<String>()
 
+    /** The patch of each change of an event that it took, the oldest first. */
+    val patches = CopyOnWriteArrayList<JsonObject>()
+
     @Volatile var refuses = false
 
     @Volatile private var state = 0
@@ -34,10 +38,11 @@ internal class EventServer {
         id: String,
         title: String,
         repeats: Boolean = false,
+        more: String = "",
     ) {
         val rule = if (repeats) """, "recurrenceRule": {"frequency": "weekly"}""" else ""
         events[id] = """{"id": "$id", "@type": "Event", "uid": "uid-$id", "title": "$title",
-            "start": "$START", "duration": "PT1H", "calendarIds": {"work": true}$rule}"""
+            "start": "$START", "duration": "PT1H", "calendarIds": {"work": true}$rule$more}"""
     }
 
     /** As another device deletes it. */
@@ -72,6 +77,7 @@ internal class EventServer {
         val fields =
             when (method) {
                 "Calendar/get" -> """"state": "0", "list": [$CALENDAR], "notFound": []"""
+                "ParticipantIdentity/get" -> """"state": "0", "list": [$IDENTITY], "notFound": []"""
                 "CalendarEvent/get" -> """"state": "$state", "list": [${asked(arguments)}], "notFound": []"""
                 "CalendarEvent/query" -> query(arguments)
                 "CalendarEvent/changes" -> changes(arguments)
@@ -106,7 +112,9 @@ internal class EventServer {
     /** Takes every change, or none while [refuses]. */
     private fun set(arguments: JsonObject): String {
         val created = arguments["create"]?.jsonObject?.keys.orEmpty()
-        val updated = arguments["update"]?.jsonObject?.keys.orEmpty()
+        val updates = arguments["update"]?.jsonObject.orEmpty()
+        val updated = updates.keys
+        if (!refuses) patches += updates.values.map { it.jsonObject }
         val refused = JsonObject(mapOf("type" to JsonPrimitive("forbidden")))
         val answer =
             buildJsonObject {
@@ -132,6 +140,9 @@ private const val CALENDARS = "urn:ietf:params:jmap:calendars"
 private const val SESSION = """{"capabilities": {"urn:ietf:params:jmap:core": {}, "$CALENDARS": {}},
     "accounts": {"c1": {"name": "Studio", "accountCapabilities": {"$CALENDARS": {}}}},
     "primaryAccounts": {"$CALENDARS": "c1"}, "username": "alex@studio.test", "apiUrl": "/jmap/"}"""
+
+private const val IDENTITY = """{"id": "me", "name": "Alex Weber",
+    "calendarAddress": "mailto:alex@studio.test", "isDefault": true}"""
 
 private const val CALENDAR = """{"id": "work", "name": "Work", "isSubscribed": true, "isVisible": true,
     "isDefault": true, "myRights": {"mayReadItems": true, "mayWriteAll": true, "mayRSVP": true, "mayDelete": true}}"""

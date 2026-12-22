@@ -3,10 +3,11 @@ package com.otusfoss.calendar.sample
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventDetails
-import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.Invitation
 import com.otusfoss.calendar.core.events.domain.InvitationRepository
+import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.people.domain.Answer
+import com.otusfoss.calendar.core.people.domain.Attendee
 import com.otusfoss.calendar.core.people.domain.Availability
 import com.otusfoss.calendar.core.people.domain.AvailabilitySource
 import com.otusfoss.calendar.core.people.domain.PeopleSearch
@@ -29,6 +30,7 @@ object SamplePeople {
                 SampleEvents
                     .event(16, "10:30", "11:00", "Print fair planning", "Studio 3", SampleCalendars.work)
                     .copy(awaitsAnswer = true),
+                people = listOf(Attendee(mara, organizer = true)),
             ),
             mara,
         )
@@ -66,20 +68,16 @@ class FakeInvitationRepository(
     pending: List<Invitation> = listOf(SamplePeople.printFairPlanning),
 ) : InvitationRepository {
     override val pending = MutableStateFlow(pending)
-    val answers = mutableListOf<Triple<EventKey, Answer, CalendarKey>>()
+    val answers = mutableListOf<Triple<OccurrenceKey, Answer, CalendarKey>>()
 
     override suspend fun answer(
-        event: EventKey,
+        occurrence: OccurrenceKey,
         answer: Answer,
         calendar: CalendarKey,
     ): HeldChange {
-        answers += Triple(event, answer, calendar)
+        answers += Triple(occurrence, answer, calendar)
         val before = pending.value
-        pending.update { all ->
-            all.filter {
-                it.event.occurrence.key.event != event
-            }
-        }
+        pending.update { all -> all.filter { it.event.occurrence.key != occurrence } }
         return FakeHeldChange { pending.value = before }
     }
 }

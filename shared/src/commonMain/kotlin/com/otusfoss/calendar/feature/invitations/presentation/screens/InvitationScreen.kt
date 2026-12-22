@@ -40,7 +40,6 @@ import com.otusfoss.calendar.feature.invitations.presentation.InvitationShown
 import com.otusfoss.calendar.feature.invitations.presentation.InvitationSources
 import com.otusfoss.calendar.feature.invitations.presentation.InvitationState
 import com.otusfoss.calendar.feature.invitations.presentation.components.AnswerBar
-import com.otusfoss.calendar.feature.invitations.presentation.read
 import com.otusfoss.calendar.feature.invitations.presentation.readInvitation
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.calendar.controls.elements.CalendarChip
@@ -53,63 +52,36 @@ import com.otusfoss.core.designsystem.shared.rows.components.DetailRows
 import com.otusfoss.core.designsystem.shared.rows.components.RowDensity
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
-/** One invitation of the list. It goes back once it is answered, or gone. */
+/** The occurrence [key], which waits for the user's answer. It goes back once it is answered, or gone. */
 @Composable
 fun InvitationScreen(
-    event: EventKey,
+    key: OccurrenceKey,
     sources: InvitationSources,
     onOpenClash: (Occurrence) -> Unit,
     clashActions: (Occurrence) -> List<UiAction>,
     onBack: () -> Unit,
 ) {
-    val read = remember(sources, event) { sources.invitations.read(event) }
-    OpenInvitation(event, read, sources, onOpenClash, clashActions, onBack)
-}
-
-/** The same screen for the event page of an event that still waits for the user's answer. */
-@Composable
-fun InvitationOfEventScreen(
-    occurrence: OccurrenceKey,
-    sources: InvitationSources,
-    onOpenClash: (Occurrence) -> Unit,
-    clashActions: (Occurrence) -> List<UiAction>,
-    onBack: () -> Unit,
-) {
-    val read = remember(sources, occurrence) { sources.events.readInvitation(occurrence) }
-    OpenInvitation(occurrence.event, read, sources, onOpenClash, clashActions, onBack)
-}
-
-@Composable
-private fun OpenInvitation(
-    event: EventKey,
-    flow: Flow<InvitationRead>,
-    sources: InvitationSources,
-    onOpenClash: (Occurrence) -> Unit,
-    clashActions: (Occurrence) -> List<UiAction>,
-    onBack: () -> Unit,
-) {
-    val read by flow.collectAsState(null)
+    val read by remember(sources, key) { sources.events.readInvitation(key) }.collectAsState(null)
     val accounts by sources.calendars.accounts.collectAsState()
-    val shown = rememberLastShown(event, read)
+    val shown = rememberLastShown(key, read)
     val occurrence = shown?.event?.occurrence
-    val clashes = rememberClashes(sources.events, event, occurrence?.time)
+    val clashes = rememberClashes(sources.events, key.event, occurrence?.time)
     val leave by rememberUpdatedState(onBack)
     val state =
-        remember(event) {
+        remember(key) {
             InvitationState(
                 send = { answer, calendar ->
-                    sources.changes.answered(answer) { sources.invitations.answer(event, answer, calendar) }
+                    sources.changes.answered(answer) { sources.invitations.answer(key, answer, calendar) }
                 },
                 leave = { leave() },
             )
         }
     val gone = read != null && read?.shown == null && accounts != null
     LaunchedEffect(gone) { if (gone) state.close() }
-    var picked by rememberSaveable(event, stateSaver = PickedCalendarSaver) { mutableStateOf<CalendarKey?>(null) }
-    var picking by rememberSaveable(event) { mutableStateOf(false) }
+    var picked by rememberSaveable(key, stateSaver = PickedCalendarSaver) { mutableStateOf<CalendarKey?>(null) }
+    var picking by rememberSaveable(key) { mutableStateOf(false) }
     val calendar = picked ?: occurrence?.let { answerCalendar(it, accounts.orEmpty()) }
     val choices = calendar?.let { calendarChoices(it, accounts.orEmpty()) }
     InvitationContent(
@@ -130,10 +102,10 @@ private fun OpenInvitation(
 /** The invitation read last, which stays on screen while the page slides away. */
 @Composable
 private fun rememberLastShown(
-    event: EventKey,
+    key: OccurrenceKey,
     read: InvitationRead?,
 ): InvitationShown? {
-    var last by remember(event) { mutableStateOf<InvitationShown?>(null) }
+    var last by remember(key) { mutableStateOf<InvitationShown?>(null) }
     val shown = read?.shown ?: last
     SideEffect { last = shown }
     return shown

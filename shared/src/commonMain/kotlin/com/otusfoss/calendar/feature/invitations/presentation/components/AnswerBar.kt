@@ -24,7 +24,7 @@ fun EventAnswerBar(
     val event = details.occurrence
     AnswerBar(given, onAnswer = { answer ->
         if (answer == given) return@AnswerBar
-        sources.changes.answered(answer) { sources.invitations.answer(event.key.event, answer, event.calendar) }
+        sources.changes.answered(answer) { sources.invitations.answer(event.key, answer, event.calendar) }
     })
 }
 

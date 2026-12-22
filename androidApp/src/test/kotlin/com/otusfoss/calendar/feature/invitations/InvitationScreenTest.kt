@@ -10,7 +10,6 @@ import androidx.compose.ui.test.performClick
 import com.otusfoss.calendar.MainActivity
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventDetails
-import com.otusfoss.calendar.core.events.domain.Invitation
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.showInTheme
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
@@ -52,22 +51,17 @@ class InvitationScreenTest {
     @After
     fun stop() = work.cancel()
 
-    private fun sources(repository: FakeInvitationRepository) =
-        InvitationSources(
-            repository,
-            FakeEventRepository(listOf(SampleEvents.invoices)),
-            FakeCalendarRepository(),
-            changes,
-        )
-
     private fun show(
         theme: ThemeBase = ThemeBase.Otus,
-        repository: FakeInvitationRepository = invitations,
-    ) {
-        val sources = sources(repository)
+        invitation: EventDetails = planning.event,
+    ): FakeEventRepository {
+        val events =
+            FakeEventRepository(listOf(invitation.occurrence, SampleEvents.invoices), mapOf(key to invitation))
+        val sources = InvitationSources(invitations, events, FakeCalendarRepository(), changes)
         compose.showInTheme(theme) {
-            InvitationScreen(key.event, sources, onOpenClash = {}, clashActions = { emptyList() }, onBack = { backs++ })
+            InvitationScreen(key, sources, onOpenClash = {}, clashActions = { emptyList() }, onBack = { backs++ })
         }
+        return events
     }
 
     private fun tap(label: String) {
@@ -84,7 +78,7 @@ class InvitationScreenTest {
     private fun answer(
         answer: Answer,
         calendar: CalendarKey = SampleCalendars.work.key,
-    ) = Triple(key.event, answer, calendar)
+    ) = Triple(key, answer, calendar)
 
     @Test
     fun anInvitationSaysWhoWhenAndWhatElseIsThen() {
@@ -120,9 +114,9 @@ class InvitationScreenTest {
 
     @Test
     fun anInvitationThatIsGoneClosesItsPage() {
-        show()
+        val events = show()
 
-        invitations.pending.value = emptyList<Invitation>()
+        events.events.value = listOf(SampleEvents.invoices)
         compose.waitForIdle()
 
         assertEquals(1, backs)
@@ -135,7 +129,7 @@ class InvitationScreenTest {
                 title = "Exhibition walkthrough with the print shop, the framers, and the gallery board",
                 place = "West Gallery, Room 1, entrance through the courtyard behind the café",
             )
-        show(repository = FakeInvitationRepository(listOf(Invitation(EventDetails(long), planning.organizer))))
+        show(invitation = planning.event.copy(occurrence = long))
 
         compose.screenshot("invitation-long-title")
     }

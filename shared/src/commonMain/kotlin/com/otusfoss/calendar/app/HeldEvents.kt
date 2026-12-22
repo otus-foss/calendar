@@ -18,7 +18,7 @@ internal fun PageContext.eventActions(page: CalendarPage): EventActions =
             delete = { event -> states.deletion.delete(event) },
             answer = { event, answer ->
                 services.changes.answered(answer) {
-                    services.invitations.answer(event.key.event, answer, event.calendar)
+                    services.invitations.answer(event.key, answer, event.calendar)
                 }
             },
         )

@@ -12,8 +12,8 @@ import com.otusfoss.calendar.MainActivity
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventAccess
 import com.otusfoss.calendar.core.events.domain.EventDetails
-import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.InvitationRepository
+import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.people.domain.Attendee
@@ -54,7 +54,7 @@ class AnsweredEventPageTest {
     private fun EventPageHost.invitations(): InvitationRepository =
         object : InvitationRepository by FakeInvitationRepository() {
             override suspend fun answer(
-                event: EventKey,
+                occurrence: OccurrenceKey,
                 answer: Answer,
                 calendar: CalendarKey,
             ): HeldChange {

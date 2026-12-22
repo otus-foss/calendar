@@ -71,8 +71,9 @@ all three. Pages slide, keep their state, and survive rotation and process death
 ### Which events show
 
 - Those of shown calendars, of the account chosen in the sidebar's switcher or of all.
-- Declined and called-off events are hidden. A **pending invitation** shows as proposed: a dashed
-  block in the grids, a hollow bar in rows. It does not count as busy, and a tap opens the invitation.
+- Declined and called-off events are hidden, and the page of a called-off one closes. A **pending
+  invitation** shows as proposed: a dashed block in the grids, a hollow bar in rows. It does not count
+  as busy, and a tap opens the invitation for that date.
 - An event without a title reads "Untitled event".
 - Times are shown in the device's zone, in 24 hours with a padded hour, "to" between start and end.
 
@@ -132,8 +133,9 @@ returns to the view as it was. ✕ clears the text, then the filters, and puts t
 - The invitation page picks the calendar in its chip, from the same account. It starts at the
   calendar the event is in, else the account's default, else the first that can be written to.
 - Accept, Maybe, and Decline return to the page before and show "Invitation accepted", "Marked as
-  maybe", or "Invitation declined" with Undo. The answer leaves the device when the toast goes. An
-  answer counts for the whole series.
+  maybe", or "Invitation declined" with Undo. The answer leaves the device when the toast goes.
+- An answer counts for the whole series. A date whose own answer differs from it takes the answer for
+  itself alone: one that moved and asks again, or one that was answered by itself.
 - In the list, a swipe right accepts and a swipe left declines, with the same Undo, in Core's
   `SwipeActions`. Holding a row opens the menu with all three answers. Both take the calendar the
   invitation page would start with.

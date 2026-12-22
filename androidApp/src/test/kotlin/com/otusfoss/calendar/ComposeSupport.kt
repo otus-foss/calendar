@@ -22,6 +22,13 @@ internal fun AndroidComposeTestRule<*, out ComponentActivity>.show(content: @Com
 internal fun AndroidComposeTestRule<*, out ComponentActivity>.pressBack() =
     runOnUiThread { activity.onBackPressedDispatcher.onBackPressed() }
 
+/** Waits until [done]. Toasts run out meanwhile. */
+internal fun ComposeTestRule.waitFor(done: () -> Boolean) =
+    waitUntil(WAIT_MILLIS) {
+        waitForIdle()
+        done()
+    }
+
 internal fun ComposeTestRule.waitForNode(matcher: SemanticsMatcher) =
     waitUntil(WAIT_MILLIS) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
 

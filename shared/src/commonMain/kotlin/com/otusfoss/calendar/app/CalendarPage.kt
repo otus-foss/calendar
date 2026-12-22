@@ -1,7 +1,6 @@
 package com.otusfoss.calendar.app
 
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
-import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import kotlinx.datetime.LocalDateTime
 
@@ -61,6 +60,7 @@ internal sealed interface CalendarPage {
         override val parent: CalendarPage get() = Calendars
     }
 
+    /** One occurrence, which shows as an invitation while it waits for the user's answer. */
     data class Event(
         val key: OccurrenceKey,
         override val parent: CalendarPage = Schedule,
@@ -70,12 +70,6 @@ internal sealed interface CalendarPage {
     data class EventForm(
         val target: EventFormTarget,
         override val parent: CalendarPage = Schedule,
-    ) : CalendarPage
-
-    /** An invitation to answer. */
-    data class Invitation(
-        val key: EventKey,
-        override val parent: CalendarPage = Invitations,
     ) : CalendarPage
 
     /** Who to invite to the occurrence [key], with their availability. */

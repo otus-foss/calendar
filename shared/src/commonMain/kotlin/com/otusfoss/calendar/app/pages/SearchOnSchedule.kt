@@ -22,8 +22,8 @@ import com.otusfoss.core.designsystem.shared.panels.components.ContextPanelScope
 import com.otusfoss.core.designsystem.shared.panels.components.PanelExpansion
 
 /**
- * The search over the Schedule. It searches the shown calendars of the chosen account, comes back as
- * it was after an opened event, and opens an invitation that still waits for an answer.
+ * The search over the Schedule. It searches the shown calendars of the chosen account, and comes back
+ * as it was after an opened event.
  */
 @Composable
 internal fun PageContext.rememberScheduleSearch(): ScheduleSearch {
@@ -32,7 +32,7 @@ internal fun PageContext.rememberScheduleSearch(): ScheduleSearch {
     val events =
         remember(this, actions) {
             SearchEvents(
-                open = { event -> navigation.go(event.pageFromSchedule()) },
+                open = { event -> navigation.go(CalendarPage.Event(event.key)) },
                 actions = actions::of,
             )
         }

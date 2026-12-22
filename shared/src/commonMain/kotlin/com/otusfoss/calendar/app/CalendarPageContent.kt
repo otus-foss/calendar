@@ -7,7 +7,6 @@ import com.otusfoss.calendar.app.pages.CalendarDetailPage
 import com.otusfoss.calendar.app.pages.CalendarsPage
 import com.otusfoss.calendar.app.pages.EventFormPage
 import com.otusfoss.calendar.app.pages.EventPage
-import com.otusfoss.calendar.app.pages.InvitationPage
 import com.otusfoss.calendar.app.pages.InvitationsPage
 import com.otusfoss.calendar.app.pages.InvitePeoplePage
 import com.otusfoss.calendar.app.pages.SchedulePage
@@ -31,7 +30,6 @@ internal fun CalendarPageContent(
         is CalendarPage.Calendar -> CalendarDetailPage(page, context)
         is CalendarPage.Event -> EventPage(page, context)
         is CalendarPage.EventForm -> EventFormPage(page, context)
-        is CalendarPage.Invitation -> InvitationPage(page, context)
         is CalendarPage.InvitePeople -> InvitePeoplePage(page, context)
     }
 }
