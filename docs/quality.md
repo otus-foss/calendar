@@ -23,11 +23,13 @@ During development, batch edits and run the linters plus the test classes affect
 ./gradlew :androidApp:testDebugUnitTest --tests 'com.otusfoss.calendar.OnboardingTest'
 ```
 
+Use `:shared:testAndroidHostTest --tests '<fully qualified class>'` for shared tests.
+
 | Command | Scope |
 | --- | --- |
 | `checkTooling` | `qualityCheck` |
 | `checkAndroidBuild` | Android lint and debug assembly |
-| `checkTests` | the app's unit tests, screenshot tests included |
+| `checkTests` | Shared's host tests and the app's unit tests, screenshot tests included |
 | `checkAll` | all three |
 
 ## Screenshot tests
