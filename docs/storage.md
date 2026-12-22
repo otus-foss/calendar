@@ -163,7 +163,9 @@ Other failures:
 - **A problem of one login** leaves the others running. The status shows the problem the user can
   do most about: `SignIn`, then `Server`, then `Offline`.
 - **A login removed while it syncs**: its requests are canceled and nothing it fetched is saved.
-  Its rows, waiting changes, and names are deleted. A change still waiting for it is lost.
+  Its rows, waiting changes, and names are deleted. A change still waiting for it is lost, and so
+  is one of another login that needs it, such as the delete of a move into the removed login, so the
+  event stays where it was.
 - **A cache that cannot be erased** stops the removal (`LoginLifecycleException`).
 - **A broken database**: after a lasting failure the cache continues in memory until the next
   start, and sync reads everything again. A locked database fails only that operation.

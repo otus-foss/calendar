@@ -70,13 +70,16 @@ internal fun CopyState.replacingEvents(
     return withEvents(account, now, gone)
 }
 
-/** Without anything of [loginId]. */
-internal fun CopyState.withoutLogin(loginId: String): CopyState =
-    withAccounts(loginId, emptyList()).copy(
-        logins = logins - loginId,
-        waiting = waiting.filterNot { it.loginId == loginId },
-        refused = refused + waiting.filter { it.loginId == loginId }.map { it.id },
-    )
+/**
+ * Without anything of [loginId]. What needs one of its changes is taken back too, whoever's it is:
+ * the delete of a move into this login would otherwise go out without the create.
+ */
+internal fun CopyState.withoutLogin(loginId: String): CopyState {
+    val mine = waiting.filter { it.loginId == loginId }.mapTo(HashSet()) { it.id }
+    return refusing(mine)
+        .withAccounts(loginId, emptyList())
+        .copy(logins = logins - loginId)
+}
 
 /** Takes each new event in [put] that a waiting create made for that create. */
 private fun CopyState.adopting(

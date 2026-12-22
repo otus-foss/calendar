@@ -96,6 +96,29 @@ class EventMoveTest {
         }
 
     @Test
+    fun removingTheLoginItWasMovedToKeepsTheEventWhereItWas() =
+        runTest {
+            val lunch = server.putEvent(event("Lunch"))
+            val calendars = start(device)
+            calendars.sync.refresh()
+            device.nina.offline = true
+            calendars.events.save { move(alexEvent(lunch), NINA_HOME) }
+
+            calendars.removing(NINA.id)
+            device.logins.remove(NINA.id)
+            calendars.sync.refresh()
+
+            assertEquals(listOf("Lunch"), server.titles())
+            assertEquals(
+                "uid-Lunch",
+                calendars.events.events.value
+                    ?.get(alexEvent(lunch))
+                    ?.uid,
+            )
+            assertEquals(false, calendars.sendWaiting())
+        }
+
+    @Test
     fun movingAnEventThatIsGoneIsRefused() =
         runTest {
             val calendars = start(device)
