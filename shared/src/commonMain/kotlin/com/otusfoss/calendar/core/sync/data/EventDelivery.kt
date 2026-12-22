@@ -22,7 +22,19 @@ private suspend fun CalendarAccountCalls.create(
     change: WaitingChange,
     action: ChangeAction.Create,
     copy: DeviceCopy,
-): Delivery = found(change, action)?.let { change.shows(it) } ?: createNew(change, action, copy)
+): Delivery = found(change, action)?.let { change.shows(it) } ?: unmade(change, copy) ?: createNew(change, action, copy)
+
+/**
+ * A create the server does not have, which a destroy that may go takes back: both are dropped with
+ * what is between them, so nobody is invited to an event and called off again. Null otherwise.
+ */
+private suspend fun unmade(
+    create: WaitingChange,
+    copy: DeviceCopy,
+): Delivery? {
+    val ids = copy.read().waiting.takenBack(create) ?: return null
+    return accepted { without(ids) }
+}
 
 /** The event a create that got no answer made after all. */
 private suspend fun CalendarAccountCalls.found(

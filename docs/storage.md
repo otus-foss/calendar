@@ -164,6 +164,10 @@ A change that needs a refused one is refused with it, as is every change to an e
 was refused. Mail keeps a change to a read-only account; Calendar drops it, because one login has
 several accounts and a read-only share must not stop the changes of the others.
 
+An event made and deleted before the server has it is not sent at all: once the delete may go,
+it is dropped with the create and what is between them, so its people hear nothing. A create that
+went out without an answer is first looked up by its `uid`; if the server has it, the delete is sent.
+
 When the answer to a request is lost, or the app closes between send and answer:
 
 - a patch is sent again, which changes nothing more;

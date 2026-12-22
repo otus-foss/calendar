@@ -16,6 +16,21 @@ internal fun CopyState.withDependents(ids: Set<String>): Set<String> {
     return gone.mapTo(HashSet()) { it.id }
 }
 
+/**
+ * [create] and what followed it up to the destroy that takes it back, when that destroy may go: none
+ * of them is held, so nothing can be undone any more, and none waits for a change of another object.
+ * Null when the server has to hear of them.
+ */
+internal fun List<WaitingChange>.takenBack(create: WaitingChange): Set<String>? {
+    val same = filter { it.ref == create.ref }
+    val end = same.indexOfFirst { it.action == ChangeAction.Destroy }
+    if (end < 0) return null
+    val chain = same.take(end + 1)
+    val ids = chain.mapTo(HashSet()) { it.id }
+    val others = mapTo(HashSet()) { it.id } - ids
+    return ids.takeIf { chain.none { it.held || it.needs in others } }
+}
+
 /** With [changes] at the end of the queue. A login that was removed takes none. */
 internal fun CopyState.adding(changes: List<WaitingChange>): CopyState {
     val unknown = changes.filter { it.loginId !in logins }.mapTo(HashSet()) { it.id }
