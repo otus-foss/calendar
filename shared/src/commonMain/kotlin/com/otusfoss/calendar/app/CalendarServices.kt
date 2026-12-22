@@ -66,6 +66,8 @@ class CalendarServices(
     private val reminderDevice: ReminderDevice? = null,
     /** What reminders and background work follow in place of the device's calendars, for tests. */
     private val sources: ReminderSources? = null,
+    /** Has the platform send later what a send left waiting. */
+    private val wakeSend: () -> Unit = {},
     createClient: () -> JmapClient = { JmapClient() },
 ) {
     private val client by lazy(createClient)
@@ -85,7 +87,12 @@ class CalendarServices(
     }
 
     /** The device's copy of the calendars, its sync, and the queue of changes; see docs/storage.md. */
-    private val deviceCalendars by lazy { DeviceCalendars(connections, stores.cache, stores.sealed, work, io) }
+    private val deviceCalendars by lazy {
+        DeviceCalendars(connections, stores.cache, stores.sealed, work, io, wake = wakeSend)
+    }
+
+    /** Whether a change waits to reach its server, for the app that leaves the screen. */
+    val changesWait: Boolean get() = deviceCalendars.hasWaiting
 
     internal val sync: CalendarSync get() = deviceCalendars.sync
     internal val calendars: CalendarRepository by lazy { StoredCalendarRepository(deviceCalendars, work) }

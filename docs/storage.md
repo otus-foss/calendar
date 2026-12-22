@@ -177,8 +177,9 @@ Other failures:
   start, and sync reads everything again. A locked database fails only that operation.
 - **A disk that cannot save**: what came from the server still shows.
 
-`DeviceCalendars.sendWaiting` sends what may go and returns true while something still waits for
-the network or the server, for a background job to try again.
+A send that leaves something waiting for the network or the server, from a change or from a sync,
+calls the platform back, which queues a background job. `DeviceCalendars.sendWaiting` sends what
+may go and returns true while something still waits, for that job to try again.
 
 ## Stalwart notes
 

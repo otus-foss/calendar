@@ -58,8 +58,15 @@ watches. `NotificationAccess.off` is true while reminders cannot show.
 
 | Worker | When | Does |
 | --- | --- | --- |
-| `SendChangesWorker` | a minute after the app leaves the screen, once there is a network | sends the changes that wait, and tries again while some do |
-| `CalendarSyncWorker` | every four hours with a network | syncs, then runs the reminders |
+| `SendChangesWorker` | once there is a network, after a send left changes waiting; also a minute after the app leaves the screen while some wait | sends them, and tries again while some do |
+| `CalendarSyncWorker` | every four hours, also offline | syncs when it can, then runs the reminders |
+
+A new wake never waits out a failing run's backoff: `UniqueRun`, copied from Mail, replaces the
+waiting run with one at the earlier of both times, and follows a running one.
+
+On Android 12 and 12L, turning off "Alarms & reminders" stops the app and cancels its exact alarms
+without a broadcast. The next `CalendarSyncWorker` run sets them again, inexact, which is why it
+runs without a network too.
 
 ## What it is connected to
 

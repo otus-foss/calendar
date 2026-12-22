@@ -21,7 +21,8 @@ import kotlin.coroutines.CoroutineContext
  *
  * [stores] gives the sealed store of a name; with `commit`, a write is on disk when it returns. The
  * device's copy is read in [scope] at once, so it shows before the first sync. A login that was just
- * saved syncs there too, so its events show without waiting for the next sync.
+ * saved syncs there too, so its events show without waiting for the next sync. [wake] is called
+ * once a send leaves changes waiting, so the platform can try again in the background.
  */
 class DeviceCalendars(
     private val connections: JmapConnections,
@@ -30,11 +31,12 @@ class DeviceCalendars(
     private val scope: CoroutineScope,
     io: CoroutineContext = Dispatchers.IO,
     work: CoroutineContext = Dispatchers.Default,
+    wake: () -> Unit = {},
 ) : LoginLifecycle {
     internal val copy = DeviceCopy(cache, stores, connections::savedLogins, io, work)
     private val guard = LoginGuard()
     private val orders = LoginLocks()
-    private val sender = ChangeSender(connections, cache, copy, guard, orders)
+    private val sender = ChangeSender(connections, cache, copy, guard, orders, wake)
     internal val queue = ChangeQueue(copy, sender)
 
     val events = StoredEvents(copy, queue)
@@ -55,6 +57,11 @@ class DeviceCalendars(
      * when some still wait for the network or the server.
      */
     suspend fun sendWaiting(): Boolean = queue.sendWaiting()
+
+    /** Whether a change waits to reach its server, also one still held for Undo. */
+    val hasWaiting: Boolean get() =
+        copy.state.value.waiting
+            .isNotEmpty()
 
     override suspend fun connected(loginId: String) {
         guard.renew(loginId)

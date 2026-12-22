@@ -12,10 +12,17 @@ import com.otusfoss.calendar.SendChangesWorker
 import com.otusfoss.calendar.sample.SampleEvents
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = ReminderTestApplication::class)
@@ -48,18 +55,52 @@ class BackgroundWorkTest {
     }
 
     @Test
-    fun theAppSyncsAFewTimesADayWhenThereIsANetwork() {
+    fun theAppSyncsAndRemindsAFewTimesADayAlsoOffline() {
         val sync = queued("calendar-sync").single()
-        assertEquals(NetworkType.CONNECTED, sync.constraints.requiredNetworkType)
+        assertEquals(NetworkType.NOT_REQUIRED, sync.constraints.requiredNetworkType)
         assertEquals(4 * 60 * 60 * 1000L, sync.periodicityInfo?.repeatIntervalMillis)
     }
 
+    private fun send(): WorkInfo = queued("calendar-send").single { !it.state.isFinished }
+
+    private fun wakeIn(delay: Duration) = SendChangesWorker.wake(phone, Clock.System.now() + delay).get()
+
+    private fun WorkInfo.dueIn(): Duration = Instant.fromEpochMilliseconds(nextScheduleTimeMillis) - Clock.System.now()
+
     @Test
-    fun leavingTheAppQueuesOneSendForWhenTheNetworkIsThere() {
-        SendChangesWorker.wake(phone)
-        SendChangesWorker.wake(phone)
-        val send = queued("calendar-send").single()
+    fun aNewWakeNeverWaitsOutALaterRun() {
+        // As a run that failed several times waits for its next try.
+        wakeIn(5.hours)
+        wakeIn(10.minutes)
+
+        assertTrue(send().dueIn() <= 10.minutes)
+    }
+
+    @Test
+    fun aLaterWakeKeepsTheEarlierTime() {
+        wakeIn(10.minutes)
+        wakeIn(5.hours)
+
+        assertTrue(send().dueIn() <= 10.minutes)
+    }
+
+    @Test
+    fun leavingTheAppWithNothingWaitingQueuesNoSend() {
+        SendChangesWorker.leaving(phone, waits = false)
+
+        assertEquals(emptyList<WorkInfo>(), queued("calendar-send"))
+    }
+
+    @Test
+    fun leavingTheAppWithAChangeWaitingQueuesOneSendForAfterTheUndo() {
+        SendChangesWorker.leaving(phone, waits = true)
+        SendChangesWorker.leaving(phone, waits = true)
+        // A wake that does nothing but end once those before it are queued.
+        wakeIn(1.hours)
+
+        val send = send()
         assertEquals(WorkInfo.State.ENQUEUED, send.state)
         assertEquals(NetworkType.CONNECTED, send.constraints.requiredNetworkType)
+        assertTrue(send.dueIn() > 30.seconds && send.dueIn() <= 1.minutes)
     }
 }

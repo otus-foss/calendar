@@ -4,14 +4,15 @@ import android.content.Context
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
-import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /**
  * Sends the changes that wait for the server once the network is there, such as an event saved
@@ -30,29 +31,34 @@ class SendChangesWorker(
     }
 
     companion object {
-        private const val NAME = "calendar-send"
         private val FIRST_RETRY = 30.seconds
 
         /** Longer than a toast's Undo, so a deletion held for it has left or been taken back. */
         private val AFTER_LEAVING = 1.minutes
 
+        private val runs =
+            UniqueRun("calendar-send", keepEarlier = true) {
+                OneTimeWorkRequestBuilder<SendChangesWorker>()
+                    .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED))
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, FIRST_RETRY.inWholeSeconds, TimeUnit.SECONDS)
+            }
+
         /**
-         * Sends what waits as soon as the network allows, for the app that leaves the screen. A run
-         * already queued is kept, since it takes everything with it, and a running one is never cut
-         * off mid-send.
+         * Sends what waits at [at], or as soon as the network allows. A wake during a run follows
+         * that run. Otherwise the waiting run is replaced by one at the earliest time either wanted,
+         * so a new change never waits out a failing run's backoff. The future ends once it is queued.
          */
-        fun wake(context: Context) {
-            WorkManager
-                .getInstance(context)
-                .enqueueUniqueWork(
-                    NAME,
-                    ExistingWorkPolicy.KEEP,
-                    OneTimeWorkRequestBuilder<SendChangesWorker>()
-                        .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED))
-                        .setInitialDelay(AFTER_LEAVING.inWholeSeconds, TimeUnit.SECONDS)
-                        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, FIRST_RETRY.inWholeSeconds, TimeUnit.SECONDS)
-                        .build(),
-                )
+        fun wake(
+            context: Context,
+            at: Instant = Clock.System.now(),
+        ): Future<*> = runs.wake(context, at)
+
+        /** For the app that leaves the screen. Nothing is queued when no change [waits]. */
+        fun leaving(
+            context: Context,
+            waits: Boolean,
+        ) {
+            if (waits) wake(context, Clock.System.now() + AFTER_LEAVING)
         }
     }
 }

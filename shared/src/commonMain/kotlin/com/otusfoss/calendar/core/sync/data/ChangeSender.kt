@@ -35,6 +35,8 @@ internal class ChangeSender(
     private val copy: DeviceCopy,
     private val guard: LoginGuard,
     private val orders: LoginLocks,
+    /** Asks for a later run, once something is left that waits for the network or the server. */
+    private val wake: () -> Unit,
 ) {
     private val triesLock = Mutex()
     private val tries = QueueTries()
@@ -73,7 +75,7 @@ internal class ChangeSender(
     ) {
         var unclear = 0
         while (loginId !in run.stopped) {
-            val change = copy.read().waiting.nextFor(loginId, run.passed) ?: return
+            val change = copy.read().waiting.nextFor(loginId, run.passed) ?: break
             when (val delivery = attempt(change)) {
                 is Delivery.Answered -> {
                     record(session, change, delivery)
@@ -96,6 +98,7 @@ internal class ChangeSender(
                 }
             }
         }
+        if (run.retry) wake()
     }
 
     private suspend fun attempt(change: WaitingChange): Delivery =
