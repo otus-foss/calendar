@@ -1,4 +1,4 @@
-package com.otusfoss.calendar.feature.invitations.presentation.screens
+package com.otusfoss.calendar.feature.invitations.presentation.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Spacer
@@ -32,8 +32,6 @@ import com.otusfoss.calendar.feature.invitations.presentation.InviteSources
 import com.otusfoss.calendar.feature.invitations.presentation.Meeting
 import com.otusfoss.calendar.feature.invitations.presentation.StatusLine
 import com.otusfoss.calendar.feature.invitations.presentation.availabilityDetail
-import com.otusfoss.calendar.feature.invitations.presentation.components.TimesView
-import com.otusfoss.calendar.feature.invitations.presentation.components.ToLine
 import com.otusfoss.calendar.feature.invitations.presentation.inviteLine
 import com.otusfoss.calendar.feature.invitations.presentation.invited
 import com.otusfoss.calendar.feature.invitations.presentation.proposedTime

@@ -44,7 +44,6 @@ so every object is kept by account too.
 | `changes` | The waiting changes, by login | at once (`commit`) |
 | `event_names` | The device id of each event made here, by login, account, and server id | at once (`commit`) |
 | `people` | Each login's contacts and directory entries, for the people search | soon after (`apply`) |
-
 | `refusals` | What kind of change was refused, while the user has not been told | at once (`commit`) |
 
 An event made on this device gets a `device:` id. The server later gives it another, and the name
