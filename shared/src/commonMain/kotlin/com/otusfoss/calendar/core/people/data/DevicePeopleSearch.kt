@@ -36,8 +36,9 @@ internal class DevicePeopleSearch(
         val stored = events.events.filterNotNull().first()
         val fromServers = servers()
         val addresses =
-            calendars.accounts.value
-                .orEmpty()
+            calendars.accounts
+                .filterNotNull()
+                .first()
                 .flatMap { it.addresses }
         val own = (addresses + logins()).map { it.lowercase() }.toSet()
         return withContext(work) {
