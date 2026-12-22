@@ -67,6 +67,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        (application as OtusCalendarApplication).services.visibility.show()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        (application as OtusCalendarApplication).services.visibility.hide()
+    }
+
     /** Asks for permission to show reminders; null where there is nothing to ask. */
     private fun notificationRequest(): (() -> Unit)? {
         val needed =

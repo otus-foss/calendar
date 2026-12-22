@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.app
 
+import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
 import com.otusfoss.core.accounts.data.JmapAccountRepository
 import com.otusfoss.core.accounts.domain.AccountRepository
 import com.otusfoss.core.accounts.domain.AccountService
@@ -66,6 +67,12 @@ class CalendarServices(
 
     /** The toasts, which stay up while the activity is recreated. */
     internal val toasts = ToastState()
+
+    /** Whether the app is on screen. */
+    val visibility = CalendarVisibility()
+
+    /** Says what became of the user's changes, with Undo for those that wait for it. */
+    internal val changes by lazy { ChangeToasts(toasts, work, visibility.shown) }
 
     /** What the platform asks the app to open. */
     val requests = CalendarRequests()
