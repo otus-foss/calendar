@@ -3,6 +3,8 @@ package com.otusfoss.calendar.core.events.data.invitations
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
+import com.otusfoss.calendar.core.events.data.Participation
+import com.otusfoss.calendar.core.events.data.identityOf
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.Invitation
@@ -11,8 +13,8 @@ import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.sync.data.StoredEvents
-import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.sync.domain.HeldChange
+import com.otusfoss.calendar.core.sync.domain.ImpossibleChange
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.ParticipationStatus
@@ -69,7 +71,7 @@ class StoredInvitationRepository(
         calendar: CalendarKey,
     ): HeldChange {
         require(calendar.account == event.account) { "an invitation stays in its account" }
-        val stored = events.events.filterNotNull().first()[event] ?: return Vanished
+        val stored = events.events.filterNotNull().first()[event] ?: return ImpossibleChange
         val addresses =
             calendars.accounts
                 .filterNotNull()
@@ -77,7 +79,7 @@ class StoredInvitationRepository(
                 .firstOrNull { it.key == event.account }
                 ?.addresses
                 .orEmpty()
-        val patch = eventPatch(stored, stored.edited { answer(identities(addresses), answer.status) })
+        val patch = eventPatch(stored, stored.edited { answer(addresses.map(::identityOf), answer.status) })
         return events.hold {
             if (calendar.id in stored.calendarIds) {
                 patch(event, patch, notify = true)
@@ -100,7 +102,7 @@ class StoredInvitationRepository(
                     event.calendarIds.firstNotNullOfOrNull { answerable[CalendarKey(key.account, it)] }
                         ?: return@mapNotNull null
                 val next = event.nextAwaiting(addresses, now, zone) ?: return@mapNotNull null
-                val organizer = next.event.organizingPerson() ?: return@mapNotNull null
+                val organizer = Participation(next.event, addresses).organizer ?: return@mapNotNull null
                 val occurrence = OccurrenceKey(key, next.recurrenceId?.format(LocalDateTime.Formats.ISO))
                 Waiting(occurrence, organizer, next.start, next.event.title)
             }.sortedWith(compareBy<Waiting> { it.start }.thenBy { it.title })
@@ -123,13 +125,6 @@ class StoredInvitationRepository(
         val start: LocalDateTime,
         val title: String,
     )
-
-    /** The answer to an event that is no longer there. */
-    private object Vanished : HeldChange {
-        override suspend fun undo() = Unit
-
-        override suspend fun send() = ChangeResult.Refused
-    }
 }
 
 /** An invitation leaves when its event ends, which no change of the events says. */

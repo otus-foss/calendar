@@ -23,3 +23,10 @@ interface HeldChange {
     /** Lets it go to the server, such as once the toast that offers Undo is gone. */
     suspend fun send(): ChangeResult
 }
+
+/** A change that could not be made: there is nothing to take back, and sending it says so. */
+internal object ImpossibleChange : HeldChange {
+    override suspend fun undo() = Unit
+
+    override suspend fun send(): ChangeResult = ChangeResult.Refused
+}

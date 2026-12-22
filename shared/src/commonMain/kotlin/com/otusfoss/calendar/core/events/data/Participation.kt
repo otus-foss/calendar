@@ -5,7 +5,9 @@ import com.otusfoss.calendar.core.people.domain.Attendee
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.EventParticipant
+import com.otusfoss.core.jmap.calendars.ParticipantIdentity
 import com.otusfoss.core.jmap.calendars.ParticipationStatus
+import com.otusfoss.core.jmap.calendars.bareAddress
 import com.otusfoss.core.jmap.calendars.isOrganizer
 
 /** Who takes part in [event], seen by the user who has [addresses]. */
@@ -38,7 +40,7 @@ internal class Participation(
         get() =
             listed.firstOrNull(event::isOrganizer)?.person
                 ?: event.organizer
-                    ?.bare()
+                    ?.bareAddress()
                     ?.takeIf { it.isNotEmpty() }
                     ?.let { Person(it) }
 
@@ -59,7 +61,8 @@ internal class Participation(
 
     private fun isMine(participant: EventParticipant): Boolean = addresses.any(participant::hasAddress)
 
-    private fun isMyAddress(address: String): Boolean = addresses.any { it.bare().equals(address.bare(), true) }
+    private fun isMyAddress(address: String): Boolean =
+        addresses.any { it.bareAddress().equals(address.bareAddress(), ignoreCase = true) }
 }
 
 private val EventParticipant.person: Person get() = Person(email.orEmpty(), name)
@@ -73,7 +76,6 @@ private val EventParticipant.answer: Answer?
             else -> null
         }
 
-/** A calendar address without its `mailto:`. */
-internal fun String.bare(): String = if (startsWith(MAILTO, ignoreCase = true)) drop(MAILTO.length) else this
-
-internal const val MAILTO = "mailto:"
+/** Someone who takes part, or invites, under [address]. */
+internal fun identityOf(address: String): ParticipantIdentity =
+    ParticipantIdentity(id = "", calendarAddress = "mailto:" + address.bareAddress())

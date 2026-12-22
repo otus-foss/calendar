@@ -23,6 +23,7 @@ import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.CalendarEventType
 import com.otusfoss.core.jmap.calendars.ParticipantIdentity
 import com.otusfoss.core.jmap.calendars.ParticipantIdentityType
+import com.otusfoss.core.jmap.calendars.bareAddress
 import com.otusfoss.core.jmap.login.JmapLogin
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -113,7 +114,7 @@ internal class CalendarAccountCalls(
                 response[identities]
                     .list
                     .sortedByDescending { it.isDefault }
-                    .map { it.calendarAddress.withoutMailto() }
+                    .map { it.calendarAddress.bareAddress() }
                     .filter { it.isNotEmpty() }
                     .distinct()
             },
@@ -269,13 +270,8 @@ private fun JsonObject.right(name: String): Boolean =
 private fun scheduling(notify: Boolean) =
     if (notify) mapOf("sendSchedulingMessages" to JsonPrimitive(true)) else emptyMap()
 
-private fun String.withoutMailto(): String =
-    if (startsWith(MAILTO, ignoreCase = true)) substring(MAILTO.length) else this
-
 /** The creation id of the one object a set call creates. */
 internal const val CREATION = "new"
-
-private const val MAILTO = "mailto:"
 
 /** Ids asked for in one query; the server answers with fewer when its own limit is lower. */
 private const val QUERY_PAGE = 5000

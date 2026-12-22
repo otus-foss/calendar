@@ -11,7 +11,6 @@ import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
-import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -22,7 +21,7 @@ internal data class EventSpan(
     val last: LocalDate?,
 ) {
     fun canTouch(days: LocalDateRange): Boolean =
-        first <= days.endInclusive.plusDays(ZONE_DAYS) && (last == null || last >= days.start.minusDays(ZONE_DAYS))
+        first <= days.endInclusive.plusDays(ZONE_DAYS) && (last == null || last >= days.start.plusDays(-ZONE_DAYS))
 }
 
 /** A cheap bound on when this stored event happens, so only those near a range are expanded. */
@@ -56,9 +55,7 @@ internal fun CalendarEvent.overrides(): Map<String, JsonObject> =
         .mapNotNull { (key, value) -> (value as? JsonObject)?.let { key to it } }
         .toMap()
 
-private fun LocalDate.plusDays(days: Int): LocalDate = plus(days, DateTimeUnit.DAY)
-
-private fun LocalDate.minusDays(days: Int): LocalDate = minus(days, DateTimeUnit.DAY)
+internal fun LocalDate.plusDays(days: Int): LocalDate = plus(days, DateTimeUnit.DAY)
 
 // Two zones are at most 26 hours apart, so a day moves by two dates at most.
 internal const val ZONE_DAYS = 2

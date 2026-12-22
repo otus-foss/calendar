@@ -3,6 +3,7 @@ package com.otusfoss.calendar.core.events.data
 import com.otusfoss.calendar.core.events.domain.EventQuery
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.sync.data.patched
+import com.otusfoss.calendar.core.text.words
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 
 /** What search compares of an event, or of one occurrence: its words and who takes part. */
@@ -16,7 +17,7 @@ internal data class Searchable(
 internal class SearchTerms(
     query: EventQuery,
 ) {
-    private val words = query.text.searchWords()
+    private val words = query.text.words()
     private val people = query.people.map { it.email.lowercase() }
 
     fun matches(event: Searchable): Boolean =
@@ -44,7 +45,7 @@ internal fun CalendarEvent.searchable(): Searchable {
     val people = everyone()
     val texts = listOf(title, notes) + places + people.flatMap { listOf(it.name.orEmpty(), it.email) }
     return Searchable(
-        words = texts.flatMap { it.searchWords() }.toSet(),
+        words = texts.flatMap { it.words() }.toSet(),
         addresses = people.map { it.email.lowercase() }.toSet(),
     )
 }

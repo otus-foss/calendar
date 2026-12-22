@@ -37,7 +37,7 @@ internal class EventReading(
     val participation = Participation(event, calendar.addresses)
 
     /** Whether no view shows it: called off, a draft, or declined by the user. */
-    val hidden: Boolean get() = event.status == "cancelled" || event.isDraft || participation.declined
+    val hidden: Boolean get() = event.isCancelled || event.isDraft || participation.declined
 
     val inShownCalendar: Boolean get() = calendar.shownAs.shown
 

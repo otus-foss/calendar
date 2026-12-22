@@ -108,15 +108,15 @@ class CalendarServices(
 
     /** The events; saving one with a reminder asks for the permission to show it. */
     internal val events: EventRepository by lazy {
-        AskingEventRepository(StoredEventRepository(deviceCalendars), notifications::ask)
+        AskingEventRepository(StoredEventRepository(deviceCalendars, work = computing), notifications::ask)
     }
-    internal val eventSearch: EventSearch by lazy { StoredEventSearch(deviceCalendars) }
+    internal val eventSearch: EventSearch by lazy { StoredEventSearch(deviceCalendars, work = computing) }
     internal val invitations: InvitationRepository by lazy {
-        StoredInvitationRepository(deviceCalendars.events, calendars, { events.event(it) })
+        StoredInvitationRepository(deviceCalendars.events, calendars, { events.event(it) }, work = computing)
     }
     internal val people: PeopleSearch by lazy {
         val usernames = suspend { serverPeople.logins().map { it.username } }
-        DevicePeopleSearch(deviceCalendars.events, calendars, serverPeople::all, usernames)
+        DevicePeopleSearch(deviceCalendars.events, calendars, serverPeople::all, usernames, work = computing)
     }
     internal val availability: AvailabilitySource by lazy { JmapAvailabilitySource(connections) }
 

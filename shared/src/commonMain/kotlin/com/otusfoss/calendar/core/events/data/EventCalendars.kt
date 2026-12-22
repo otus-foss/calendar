@@ -9,6 +9,7 @@ import com.otusfoss.calendar.core.sync.data.CopyState
 import com.otusfoss.calendar.core.sync.data.shownCalendars
 import com.otusfoss.core.jmap.calendars.Calendar
 import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.bareAddress
 
 /** A calendar as its events are read against it. */
 internal data class EventCalendar(
@@ -29,7 +30,7 @@ internal data class EventCalendars(
     fun addresses(): Set<String> =
         calendars.values
             .flatMap { it.addresses }
-            .map { it.bare().lowercase() }
+            .map { it.bareAddress().lowercase() }
             .toSet()
 
     /** Those of its calendars [event] is in that the device has. */

@@ -1,4 +1,4 @@
-package com.otusfoss.calendar.core.people.data
+package com.otusfoss.calendar.core.text
 
 import kotlinx.cinterop.BetaInteropApi
 import platform.Foundation.NSDiacriticInsensitiveSearch
@@ -7,8 +7,7 @@ import platform.Foundation.create
 import platform.Foundation.stringByFoldingWithOptions
 
 @OptIn(BetaInteropApi::class)
-internal actual fun String.folded(): String =
+internal actual fun String.withoutAccents(): String =
     NSString
         .create(string = this)
         .stringByFoldingWithOptions(NSDiacriticInsensitiveSearch, locale = null)
-        .lowercase()

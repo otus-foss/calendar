@@ -35,8 +35,7 @@ internal fun EventChanges.add(
 }
 
 /** Who the calendar's account invites as: its default address; null when it has none. */
-internal fun EventCalendar.organizer(): ParticipantIdentity? =
-    addresses.firstOrNull()?.let { ParticipantIdentity(id = "", calendarAddress = MAILTO + it) }
+internal fun EventCalendar.organizer(): ParticipantIdentity? = addresses.firstOrNull()?.let(::identityOf)
 
 /** What names [organizer] as the one replies go to. */
 internal fun organizedBy(organizer: ParticipantIdentity): Map<String, JsonElement> =

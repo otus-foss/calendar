@@ -1,5 +1,7 @@
 package com.otusfoss.calendar.core.people.data
 
+import com.otusfoss.calendar.core.text.folded
+import com.otusfoss.calendar.core.text.words
 import kotlinx.datetime.LocalDateTime
 
 /** What one source knows of an address, or all of them together once [oneEach] joined them. */

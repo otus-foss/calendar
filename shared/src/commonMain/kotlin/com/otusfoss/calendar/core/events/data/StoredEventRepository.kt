@@ -12,6 +12,7 @@ import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.sync.domain.HeldChange
+import com.otusfoss.calendar.core.sync.domain.ImpossibleChange
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.recurrence.occurrences
@@ -86,7 +87,7 @@ class StoredEventRepository(
         withContext(work) {
             var accepted = true
             val held = devices.events.hold { accepted = remove(current(), key, scope) }
-            if (accepted) held else RefusedDelete
+            if (accepted) held else ImpossibleChange
         }
 
     private fun current() =
@@ -126,13 +127,6 @@ private data class Listed(
 )
 
 private fun List<Listed>.inOrder(): List<Listed> = sortedWith(compareBy(ListOrder) { it.occurrence })
-
-/** A delete that was not allowed: there is nothing to take back, and sending it says so. */
-private object RefusedDelete : HeldChange {
-    override suspend fun undo() = Unit
-
-    override suspend fun send(): ChangeResult = ChangeResult.Refused
-}
 
 // Display order, and then the keys, so equal events keep their places from one reading to the next.
 internal val ListOrder: Comparator<Occurrence> =

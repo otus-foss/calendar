@@ -5,12 +5,9 @@ import com.otusfoss.core.jmap.calendars.period
 import com.otusfoss.core.jmap.calendars.recurrence.EventOccurrence
 import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
 import com.otusfoss.core.jmap.calendars.recurrence.occurrences
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -50,17 +47,13 @@ internal fun CalendarEvent.occurrenceAt(
 private fun CalendarEvent.around(
     day: LocalDate,
     zone: TimeZone,
-): List<EventOccurrence> = occurrences(day.minusDays(ZONE_DAYS), day.plusDays(ZONE_DAYS), zone)
+): List<EventOccurrence> = occurrences(day.plusDays(-ZONE_DAYS), day.plusDays(ZONE_DAYS), zone)
 
 private fun CalendarEvent.firstOccurrence(zone: TimeZone): EventOccurrence? =
-    span()?.let { occurrences(it.first.minusDays(ZONE_DAYS), it.first.plusDays(FIRST_WITHIN), zone).firstOrNull() }
+    span()?.let { occurrences(it.first.plusDays(-ZONE_DAYS), it.first.plusDays(FIRST_WITHIN), zone).firstOrNull() }
 
 private fun JsonObject.localStart(): LocalDateTime? =
     (this["start"] as? JsonPrimitive)?.content?.let(LocalDateTime.Formats.ISO::parseOrNull)
-
-private fun LocalDate.plusDays(days: Int): LocalDate = plus(days, DateTimeUnit.DAY)
-
-private fun LocalDate.minusDays(days: Int): LocalDate = minus(days, DateTimeUnit.DAY)
 
 // The longest a series can take to show its first occurrence: a leap day each four years, and a margin.
 private const val FIRST_WITHIN = 1500

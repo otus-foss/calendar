@@ -16,11 +16,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.coroutines.CoroutineContext
 
@@ -82,7 +79,7 @@ class StoredEventSearch(
         return when {
             days != null -> if (span.canTouch(days)) read(days.start, days.endInclusive) else emptyList()
             candidate.event.isRecurring -> listOfNotNull(nextOrLast(span, now, read))
-            else -> read(span.first.shifted(-ZONE_DAYS), span.first.shifted(ZONE_DAYS))
+            else -> read(span.first.plusDays(-ZONE_DAYS), span.first.plusDays(ZONE_DAYS))
         }
     }
 
@@ -93,7 +90,7 @@ class StoredEventSearch(
             .values
             // A copy of an event in another account is the same meeting.
             .distinctBy { it.event.uid ?: it }
-            .filterNot { it.event.status == "cancelled" || it.event.isDraft }
+            .filterNot { it.event.isCancelled || it.event.isDraft }
             .flatMap { made -> made.value.people.filterNot { it.email.lowercase() in mine } }
             .groupBy { it.email.lowercase() }
             .values
@@ -118,18 +115,15 @@ private fun nextOrLast(
     read: (LocalDate, LocalDate) -> List<Occurrence>,
 ): Occurrence? {
     val today = now.date
-    val from = today.shifted(-ZONE_DAYS)
+    val from = today.plusDays(-ZONE_DAYS)
 
-    fun upcoming(days: Int) = read(from, today.shifted(days)).find { it.time.end > now }
+    fun upcoming(days: Int) = read(from, today.plusDays(days)).find { it.time.end > now }
     val over = span.last?.let { it < from } == true
     val next = if (over) null else REACH.firstNotNullOfOrNull(::upcoming)
     return next
-        ?: REACH.firstNotNullOfOrNull { read(today.shifted(-it), today.shifted(ZONE_DAYS)).lastOrNull() }
-        ?: read(span.first.shifted(-ZONE_DAYS), maxOf(today, span.first.shifted(REACH.last()))).lastOrNull()
+        ?: REACH.firstNotNullOfOrNull { read(today.plusDays(-it), today.plusDays(ZONE_DAYS)).lastOrNull() }
+        ?: read(span.first.plusDays(-ZONE_DAYS), maxOf(today, span.first.plusDays(REACH.last()))).lastOrNull()
 }
-
-private fun LocalDate.shifted(days: Int): LocalDate =
-    if (days < 0) minus(-days, DateTimeUnit.DAY) else plus(days, DateTimeUnit.DAY)
 
 // How many days from today an occurrence is looked for, a wider window each time none is found.
 private val REACH = listOf(NEAR, A_YEAR, TEN_YEARS)
