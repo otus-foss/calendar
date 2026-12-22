@@ -105,7 +105,8 @@ all three. Pages slide, keep their state, and survive rotation and process death
   None, At start time, 5, 15, 30 minutes, 1 hour, 1 day before.
 - Saving a repeating event asks "Save changes to": Only this event, This and future events, All
   events. A changed rule cannot apply to one event, so that row is missing then. Moving an event with
-  people asks everyone again.
+  people asks everyone again. So does "This and future events", since it makes a new series, which a
+  server sends only to people without an answer.
 - Leaving a changed form asks before it discards, the way Mail's contact editor does.
 
 ### Deleting and Undo

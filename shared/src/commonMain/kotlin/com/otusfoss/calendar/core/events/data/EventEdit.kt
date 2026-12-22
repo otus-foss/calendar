@@ -70,7 +70,8 @@ internal class EventEdit(
         val changes = JsonObject(patch + rule() + change.leader(stored))
         val split = stored.splitAt(id, changes, Uuid.random().toString())
         val rest = split.following ?: return whole(asked(split.patch))
-        val unanswered = if (change.asksAgain) rest.edited { askAgain() } else rest
+        // The server sends a new event only to guests who have no answer yet.
+        val unanswered = if (change.notifySplit) rest.edited { askAgain() } else rest
         // The split gave it a uid of its own already.
         val next = CalendarEvent(unanswered.json.patched(JsonObject(change.reissued(unanswered) - "uid")))
         // The old series is cut last: if the new one is refused, nothing is lost. It stays in its calendar.

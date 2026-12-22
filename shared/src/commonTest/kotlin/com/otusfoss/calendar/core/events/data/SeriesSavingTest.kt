@@ -3,6 +3,7 @@ package com.otusfoss.calendar.core.events.data
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.domain.SeriesScope
+import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -27,6 +28,9 @@ class SeriesSavingTest {
     }
 
     private fun serverSeries(): JsonObject = server.events.getValue("s")
+
+    private suspend fun StoredEventRepository.answers(week: Int): List<Answer?> =
+        details(week(week).key).people.map { it.answer }
 
     @Test
     fun thisEventAloneChangesAndCanChangeAgain() =
@@ -155,6 +159,20 @@ class SeriesSavingTest {
             repository.edit(repository.week(1), SeriesScope.Following) { it.copy(reminders = listOf(1.hours)) }
 
             assertEquals(listOf(true, true), sets.map { it.telling() })
+        }
+
+    // A server sends a new event only to guests without an answer.
+    @Test
+    fun aSplitAsksTheGuestsOfTheNewSeriesAgain() =
+        runTest {
+            val guests = arrayOf(guest("nina@home.test", "accepted"), guest("eli@home.test", "declined"))
+            weekly(people(organizer("alex@cal.test"), *guests))
+            val repository = with(events) { synced() }
+
+            repository.edit(repository.week(1), SeriesScope.Following) { it.copy(title = "Retro") }
+
+            assertEquals(listOf(Answer.Accepted, Answer.Accepted, Answer.Declined), repository.answers(week = 0))
+            assertEquals(listOf(Answer.Accepted, null, null), repository.answers(week = 1))
         }
 
     @Test

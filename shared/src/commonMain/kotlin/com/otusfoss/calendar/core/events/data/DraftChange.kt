@@ -45,8 +45,8 @@ internal class DraftChange(
     val notify: Boolean = invited && public
 
     /**
-     * Whether the server tells them when the series is split, which ends theirs and starts one with a
-     * new uid: whatever else changed, if the user speaks for the event.
+     * Whether the server tells them when the series is split, which ends theirs and asks them to one
+     * with a new uid: whatever else changed, if the user speaks for the event.
      */
     val notifySplit: Boolean = shown.occurrence.access.edit && invited
 
