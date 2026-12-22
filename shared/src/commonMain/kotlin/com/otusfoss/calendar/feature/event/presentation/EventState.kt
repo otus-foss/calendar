@@ -63,7 +63,8 @@ class EventState(
                 present = found != null
                 if (found == null) return@collectLatest
                 details = found
-                events.clashes(found.occurrence.time, key.event).collect { clashes = it }
+                // The page can have followed its event to a new series, so its own event is the one found.
+                events.clashes(found.occurrence.time, found.occurrence.key.event).collect { clashes = it }
             }
         }
     }
