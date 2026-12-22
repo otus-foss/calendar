@@ -7,12 +7,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
 import com.otusfoss.calendar.core.people.domain.PeopleSearch
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.people.presentation.avatar
 import com.otusfoss.calendar.feature.invitations.presentation.InvitePeopleState
 import com.otusfoss.core.designsystem.shared.forms.components.AddressInput
 import com.otusfoss.core.designsystem.shared.forms.components.RecipientLine
+import com.otusfoss.core.designsystem.shared.forms.elements.FormRowStyle
 import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
 import com.otusfoss.core.designsystem.shared.people.components.Recipient
 import com.otusfoss.core.designsystem.shared.selection.components.Dropdown
@@ -24,6 +26,9 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private val SEARCH_PAUSE = 300.milliseconds
 private const val SUGGESTIONS = 5
+
+/** As tall as the rows of the event form, with the first chip right after "To". */
+private val ToStyle = FormRowStyle.Regular.copy(labelWidth = 0.dp)
 
 /** The "To" line with its chips, and people who match what is being typed. */
 @Composable
@@ -46,6 +51,7 @@ internal fun ToLine(
             recipients = state.people.map { Recipient(it.label, it.avatar, it.email) },
             input = AddressInput(state.typed, state::type, state::commit, state::removeLast),
             onChipClick = state::edit,
+            style = ToStyle,
         )
         if (suggestions.isNotEmpty() && dismissed != state.typed) {
             Dropdown(onDismiss = { dismissed = state.typed }, focusable = false) {
