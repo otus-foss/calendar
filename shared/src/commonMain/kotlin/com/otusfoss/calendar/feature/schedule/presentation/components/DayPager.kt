@@ -7,53 +7,55 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.theme.motion.MotionCurve
 import com.otusfoss.core.designsystem.theme.motion.MotionSpeed
 import com.otusfoss.core.designsystem.theme.motion.motionTween
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.datetime.LocalDate
-import kotlin.math.abs
 
 /**
- * Pages of [step] days, of which one starts at [selected]. A sideways swipe runs [onPage] with the
- * pages it moved; a selection made elsewhere slides or jumps the pager to it.
+ * Pages of [step] days, of which one starts at [selected]. Each time the pager comes to rest on a page
+ * that starts on another day, such as after a swipe, or a touch that stops a slide, [onTurn] gets that
+ * day. A selection made elsewhere slides the pager to it when it is at most a page away.
  */
 @Composable
 internal fun DayPager(
     selected: LocalDate,
     step: Int,
-    onPage: (Int) -> Unit,
+    onTurn: (first: LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     page: @Composable (first: LocalDate) -> Unit,
 ) {
     key(step) {
-        val epochDay = selected.toEpochDays()
-        val phase = epochDay.mod(step.toLong())
-        val target = (epochDay.floorDiv(step.toLong()) + CENTER).toInt()
-        val pager = rememberPagerState(initialPage = target) { CENTER * 2 }
-        val latest by rememberUpdatedState(target)
-        val move by rememberUpdatedState(onPage)
+        val pager = rememberPagerState(initialPage = DayPages.CENTER) { DayPages.CENTER * 2 }
+        val pages = remember(pager) { DayPages(pager, step, selected) }
+        val latest by rememberUpdatedState(selected)
+        val turned by rememberUpdatedState(onTurn)
         val turn = motionTween<Float>(MotionSpeed.Normal, MotionCurve.Enter)
 
-        LaunchedEffect(target) {
-            val distance = abs(pager.currentPage - target)
-            if (distance == 1) {
-                pager.animateScrollToPage(target, animationSpec = turn)
-            } else if (distance > 1) {
-                pager.scrollToPage(target)
-            }
-        }
-        LaunchedEffect(pager) {
-            snapshotFlow { pager.settledPage }.drop(1).collect { if (it != latest) move(it - latest) }
+        LaunchedEffect(pages, selected) { pages.show(selected, turn) }
+        LaunchedEffect(pages) {
+            snapshotFlow { pager.settledPage to pager.isScrollInProgress }
+                .drop(1)
+                .collectLatest { (_, scrolling) ->
+                    if (scrolling) return@collectLatest
+                    // A slide that takes over from another one starts within the same frame.
+                    withFrameNanos {}
+                    if (pager.isScrollInProgress) return@collectLatest
+                    val first = pages.rest()
+                    if (first != latest) turned(first)
+                }
         }
         HorizontalPager(pager, modifier.fillMaxSize()) { index ->
-            page(LocalDate.fromEpochDays((index - CENTER).toLong() * step + phase))
+            val first = pages.firstOf(index)
+            // A page that shows another day starts anew, such as a list at its top.
+            key(first) { page(first) }
         }
     }
 }
-
-/** The page of the epoch's first day, far enough from both ends that no one reaches them. */
-private const val CENTER = 100_000

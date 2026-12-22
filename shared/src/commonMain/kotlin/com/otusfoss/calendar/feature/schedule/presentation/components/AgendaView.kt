@@ -31,7 +31,7 @@ internal fun AgendaView(
     actions: ScheduleActions,
     padding: PaddingValues,
 ) {
-    DayPager(ui.selected, step = 1, onPage = controls::page) { day ->
+    DayPager(ui.selected, step = 1, onTurn = controls::select) { day ->
         AgendaDay(day, ui.days.on(day), ui, actions, padding)
     }
 }

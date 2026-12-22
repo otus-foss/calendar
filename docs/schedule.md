@@ -23,9 +23,14 @@ New event starts on the selected day: at the next full hour today, at 09:00 on a
 
 ## Views
 
-Agenda, Day and 3 days page sideways through `DayPager`. Day and 3 days are one grid and keep one
-scroll position. Changing the view keeps the day. Spreading two fingers steps from Month to 3 days
-to Day, and closing them steps back. Agenda takes no part.
+Agenda, Day and 3 days page sideways through `DayPager`. The page at rest is the selected day: a
+swipe, or a touch that stops a slide, moves the selection there. A day at most a page away slides
+in, and a farther one shows at once. `DayPages` numbers the pages anew only at rest, so a page on
+screen never changes its days.
+
+Day and 3 days are one grid and keep one scroll position. Changing the view keeps the day.
+Spreading two fingers steps from Month to 3 days to Day, and closing them steps back. Agenda takes
+no part.
 
 ## Search
 

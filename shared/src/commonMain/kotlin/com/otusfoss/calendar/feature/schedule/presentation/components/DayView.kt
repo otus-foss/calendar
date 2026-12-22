@@ -38,7 +38,7 @@ internal fun DayView(
     padding: PaddingValues,
 ) {
     val scroll = rememberTimeGridScroll(opensAt(ui))
-    DayPager(ui.selected, ui.view.step, onPage = controls::page) { first ->
+    DayPager(ui.selected, ui.view.step, onTurn = controls::select) { first ->
         DayPage(ui.shownDays(first), ui, actions, scroll, padding)
     }
 }
