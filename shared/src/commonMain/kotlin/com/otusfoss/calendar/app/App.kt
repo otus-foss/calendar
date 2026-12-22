@@ -24,6 +24,7 @@ import com.otusfoss.core.designsystem.shared.feedback.components.ToastHost
 import com.otusfoss.core.designsystem.shared.pages.components.BottomClearance
 import com.otusfoss.core.designsystem.shared.pages.components.LocalBottomClearance
 import com.otusfoss.core.designsystem.shared.pages.components.SlidingPages
+import com.otusfoss.core.designsystem.shared.pages.components.ignoreSecondTap
 import com.otusfoss.core.designsystem.shared.sidebar.components.SidebarSwipeArea
 import com.otusfoss.core.designsystem.shared.sidebar.components.rememberSidebarState
 import com.otusfoss.core.designsystem.theme.OtusTheme
@@ -72,7 +73,7 @@ fun App(
             } else if (onboarding == false) {
                 BackToSchedule(page, navigation)
                 SidebarSwipeArea(sidebar, enabled = page is CalendarPage.Destination) {
-                    SlidingPages(page, depth = CalendarPage::depth) { shown ->
+                    SlidingPages(page, depth = CalendarPage::depth, Modifier.ignoreSecondTap(page)) { shown ->
                         pages.SaveableStateProvider(shown.toString()) {
                             CalendarPageContent(shown, context)
                         }
