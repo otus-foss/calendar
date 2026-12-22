@@ -35,6 +35,9 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 /** Wider than any date written after "Shown as", and short of the row's button. */
 private val DATE_LINE_WIDTH = 200.dp
 
+/** Black is drawn only for the pages with the phone preview, which the theme recolors most. */
+private val PICTURED_IN_BLACK = setOf("first_run_look", "theme")
+
 /** Pictures of the first run, signing in, and the appearance pages, dark and light. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 class ShellScreenshotTest(
@@ -137,11 +140,18 @@ class ShellScreenshotTest(
         compose.onNodeWithText("Connect").performClick()
     }
 
-    private fun picture(name: String) = compose.screenshot("${name}_$suffix")
+    private fun picture(name: String) {
+        if (theme != ThemeBase.Black || name in PICTURED_IN_BLACK) compose.screenshot("${name}_$suffix")
+    }
 
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{1}")
-        fun themes() = listOf(arrayOf<Any>(ThemeBase.Otus, "dark"), arrayOf<Any>(ThemeBase.Light, "light"))
+        fun themes() =
+            listOf(
+                arrayOf<Any>(ThemeBase.Otus, "dark"),
+                arrayOf<Any>(ThemeBase.Light, "light"),
+                arrayOf<Any>(ThemeBase.Black, "black"),
+            )
     }
 }
