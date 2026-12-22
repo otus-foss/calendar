@@ -159,6 +159,19 @@ class EventPageTest {
     }
 
     @Test
+    fun aReminderOfASeriesWithGuestsIsForAllEventsOnly() {
+        val series = walkthrough.copy(repeats = true)
+        val details = EventDetails(series, people = listOf(Attendee(SamplePeople.nina)))
+        show(EventPageHost(series, details = details))
+        button("Reminder, None").performClick()
+        choose("1 hour before")
+
+        text("All events").assertIsDisplayed()
+        text("This and future events").assertDoesNotExist()
+        text("Only this event").assertDoesNotExist()
+    }
+
+    @Test
     fun theUsersOwnEntryAsOrganizerIsNotListed() {
         val me = Attendee(SamplePeople.mara, organizer = true, me = true)
         val details = EventDetails(walkthrough, people = listOf(me, Attendee(SamplePeople.nina)))

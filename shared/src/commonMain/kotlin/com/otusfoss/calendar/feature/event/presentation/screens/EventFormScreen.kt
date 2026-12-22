@@ -105,7 +105,7 @@ private fun FormQuestions(state: EventFormState) {
 private fun SaveScopeSheet(
     state: EventFormState,
     question: FormQuestion.Scope,
-) = ScopeSheet("Save changes to", state::pickScope, state::dismiss, onlyThis = question.onlyThis)
+) = ScopeSheet("Save changes to", state::pickScope, state::dismiss, question.onlyThis, question.following)
 
 @Composable
 private fun DiscardDialog(state: EventFormState) {

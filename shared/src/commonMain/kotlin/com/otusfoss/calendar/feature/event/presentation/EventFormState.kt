@@ -16,6 +16,7 @@ import com.otusfoss.calendar.core.events.domain.EventDraft
 import com.otusfoss.calendar.core.events.domain.EventRepository
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.SeriesScope
+import com.otusfoss.calendar.core.events.domain.hasGuests
 import com.otusfoss.calendar.core.settings.domain.SettingsRepository
 import com.otusfoss.calendar.core.time.DeviceClock
 import kotlinx.coroutines.CoroutineScope
@@ -69,6 +70,7 @@ sealed interface FormQuestion {
     /** Which events of a series the change is for. */
     data class Scope(
         val onlyThis: Boolean,
+        val following: Boolean = true,
     ) : FormQuestion
 
     data object Discard : FormQuestion
@@ -155,7 +157,7 @@ class EventFormState(
         when {
             key == null -> finish(SeriesScope.All)
             !current.changed -> exits.leave()
-            current.repeats -> question = FormQuestion.Scope(onlyThis = current.fitsOneEvent())
+            current.repeats -> question = current.scopeQuestion(guests = stored?.hasGuests == true)
             else -> finish(SeriesScope.All)
         }
     }
@@ -188,6 +190,6 @@ class EventFormState(
         val calendar = current.form.calendar
         if (calendar == null || done) return
         done = true
-        exits.save(current.eventDraft(key, calendar, stored, scope), scope, current.encoded())
+        exits.save(current.eventDraft(key, calendar, stored), scope, current.encoded())
     }
 }

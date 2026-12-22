@@ -13,6 +13,7 @@ import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.domain.SeriesScope
+import com.otusfoss.calendar.core.events.domain.hasGuests
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
 import com.otusfoss.calendar.core.sync.presentation.Refusal
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +47,10 @@ class EventState(
     /** A change to a series that waits to hear which of its events it is for. */
     var asking: EventDraft? by mutableStateOf(null)
         private set
+
+    /** Whether the change that waits may split the series: not for a reminder while others are invited. */
+    val askingFollowing: Boolean
+        get() = details?.let { shown -> !shown.hasGuests || asking?.repeat != shown.repeat } ?: true
 
     private var accounts by mutableStateOf(calendars.accounts.value)
 

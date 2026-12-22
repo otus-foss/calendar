@@ -15,3 +15,6 @@ data class EventDetails(
     /** Everyone taking part, the organizer first; none for an event of the user alone. */
     val people: List<Attendee> = emptyList(),
 )
+
+/** Whether anyone besides the user and the organizer takes part. */
+val EventDetails.hasGuests: Boolean get() = people.any { !it.me && !it.organizer }

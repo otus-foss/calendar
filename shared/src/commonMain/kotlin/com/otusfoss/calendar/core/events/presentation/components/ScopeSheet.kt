@@ -13,7 +13,7 @@ import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 /**
  * Asks which occurrences of a series a change applies to, titled [title], such as "Save changes
  * to". A row closes the sheet and runs [onPick]. Without [onlyThis], as after the rule itself
- * changed, "Only this event" is left out.
+ * changed, "Only this event" is left out, and without [following] "This and future events" is.
  */
 @Composable
 fun ScopeSheet(
@@ -21,6 +21,7 @@ fun ScopeSheet(
     onPick: (SeriesScope) -> Unit,
     onDismiss: () -> Unit,
     onlyThis: Boolean = true,
+    following: Boolean = true,
 ) {
     val pick = { scope: SeriesScope ->
         onDismiss()
@@ -30,6 +31,7 @@ fun ScopeSheet(
         RowGroup(
             SeriesScope.entries
                 .filter { onlyThis || it != SeriesScope.This }
+                .filter { following || it != SeriesScope.Following }
                 .map { scope -> { ScopeChoice(scope.label) { pick(scope) } } },
             Modifier.sheetBodyInset(),
         )

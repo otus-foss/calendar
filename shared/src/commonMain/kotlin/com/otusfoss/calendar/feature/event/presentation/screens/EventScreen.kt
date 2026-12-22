@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.Occurrence
+import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.events.presentation.components.AlsoAtThisTime
 import com.otusfoss.calendar.core.events.presentation.components.ReminderSheet
 import com.otusfoss.calendar.core.events.presentation.components.RepeatSheet
@@ -63,7 +64,8 @@ fun EventScreen(
     }
     // The rule belongs to the series, and the server keeps no reminder for one occurrence.
     state.asking?.let { change ->
-        ScopeSheet("Save changes to", { state.pickScope(change, it) }, state::dismissScope, onlyThis = false)
+        val pick = { scope: SeriesScope -> state.pickScope(change, scope) }
+        ScopeSheet("Save changes to", pick, state::dismissScope, onlyThis = false, state.askingFollowing)
     }
 }
 

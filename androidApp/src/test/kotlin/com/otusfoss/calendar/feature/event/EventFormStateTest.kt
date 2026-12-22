@@ -155,14 +155,14 @@ class EventFormStateTest {
             val harness = edit(weekly)
             harness.state.edit { movedTo(SampleEvents.day(15)) }
             harness.state.save()
+            assertEquals(Repeat.Weekly(setOf(DayOfWeek.THURSDAY)), harness.form.repeat)
             assertEquals(FormQuestion.Scope(onlyThis = true), harness.state.question)
             harness.state.pickScope(scope)
 
             val (draft, picked) = harness.saves.single()
-            val kept = if (scope == SeriesScope.This) DayOfWeek.WEDNESDAY else DayOfWeek.THURSDAY
             assertEquals(scope, picked)
             assertEquals(SampleEvents.day(15), draft.time.start.date)
-            assertEquals(Repeat.Weekly(setOf(kept)), draft.repeat)
+            assertEquals("The time alone moves the series", weekly.repeat, draft.repeat)
         }
     }
 
@@ -173,7 +173,7 @@ class EventFormStateTest {
         harness.state.edit { movedTo(SampleEvents.day(15)) }
         harness.state.edit { movedTo(SampleEvents.day(16)) }
 
-        assertEquals(Repeat.Weekly(both.days + DayOfWeek.FRIDAY), harness.form.repeat)
+        assertEquals(Repeat.Weekly(setOf(DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)), harness.form.repeat)
         harness.state.edit { movedTo(SampleEvents.day(14)) }
         assertEquals(both, harness.form.repeat)
     }
@@ -191,6 +191,18 @@ class EventFormStateTest {
 
             assertEquals(FormQuestion.Scope(onlyThis = false), harness.state.question)
         }
+    }
+
+    @Test
+    fun aReminderAloneNeverSplitsASeriesWithGuests() {
+        val harness = edit(custom)
+        harness.state.edit { withReminders(listOf(5.minutes)) }
+        harness.state.save()
+        assertEquals(FormQuestion.Scope(onlyThis = false, following = false), harness.state.question)
+
+        harness.state.edit { copy(title = "Second walkthrough") }
+        harness.state.save()
+        assertEquals(FormQuestion.Scope(onlyThis = false), harness.state.question)
     }
 
     @Test
