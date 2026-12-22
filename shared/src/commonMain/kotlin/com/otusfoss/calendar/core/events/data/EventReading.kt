@@ -36,8 +36,11 @@ internal class EventReading(
     private val event = occurrence.event
     val participation = Participation(event, calendar.addresses)
 
+    /** Whether its organizer cancelled it. A server keeps it with the guests, and only marks it. */
+    val calledOff: Boolean get() = event.isCancelled
+
     /** Whether no view shows it: called off, a draft, or declined by the user. */
-    val hidden: Boolean get() = event.isCancelled || event.isDraft || participation.declined
+    val hidden: Boolean get() = calledOff || event.isDraft || participation.declined
 
     val inShownCalendar: Boolean get() = calendar.shownAs.shown
 

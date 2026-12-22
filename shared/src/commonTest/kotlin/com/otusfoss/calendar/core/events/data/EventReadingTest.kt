@@ -2,10 +2,12 @@ package com.otusfoss.calendar.core.events.data
 
 import com.otusfoss.calendar.core.events.domain.EventAccess
 import com.otusfoss.calendar.core.events.domain.EventTime
+import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.domain.RepeatUnit
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.testing.rights
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -18,6 +20,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -74,6 +78,22 @@ class EventReadingTest {
             val repository = with(events) { synced() }
 
             assertEquals(listOf("Kept"), repository.listed().map { it.title })
+        }
+
+    @Test
+    fun whatItsOrganizerCalledOffHasNoPage() =
+        runTest {
+            val off = JsonObject(mapOf("status" to text("cancelled")))
+            val second = "2026-10-21T09:30:00"
+            val dates = "recurrenceOverrides" to JsonObject(mapOf(second to off))
+            server.putEvent(stored("Off", extra = arrayOf("status" to text("cancelled"))), "off")
+            server.putEvent(stored("Standup", extra = arrayOf(rule("weekly"), dates)), "standup")
+            val repository = with(events) { synced() }
+            val first = repository.titled("Standup").key
+
+            assertNull(repository.event(OccurrenceKey(first.event.copy(id = "off"))).first())
+            assertNull(repository.event(first.copy(recurrenceId = second)).first())
+            assertNotNull(repository.event(first).first())
         }
 
     @Test

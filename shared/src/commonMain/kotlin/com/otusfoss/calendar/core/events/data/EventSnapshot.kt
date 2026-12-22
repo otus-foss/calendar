@@ -38,7 +38,8 @@ internal class EventSnapshot(
             stored.occurrence(key.recurrenceId, zone)?.let { reading(key.event, stored, it) }
         }
 
-    fun details(key: OccurrenceKey): EventDetails? = reading(key)?.details()
+    /** What the page of [key] shows; null when it is gone or was called off. */
+    fun details(key: OccurrenceKey): EventDetails? = reading(key)?.takeUnless { it.calledOff }?.details()
 }
 
 /**
