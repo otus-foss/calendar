@@ -1,0 +1,34 @@
+# The Schedule
+
+The page the app opens on: `feature/schedule`, connected to the app by `app/pages/SchedulePage.kt`.
+
+## State
+
+`ScheduleState` holds what the user picked in a `ScheduleSelection`, which the page saves:
+
+- One selected day drives all four views. No day means today, so the selection follows the date
+  past midnight.
+- The month shown by the date room, the month card and the pill follows the selected day until the
+  user turns it. Paging the Month view turns the month and keeps the day.
+- The Month view lists what is coming today and tomorrow. A tapped day, or any day other than
+  today, lists that day instead.
+
+The view is a device setting, so the app reopens on it.
+
+The state loads two ranges of events: three weeks around the selected day, and the shown month with
+its neighbors. A swipe therefore never shows an empty page first. `keepTime` moves today and the
+time on while the app is on screen.
+
+New event starts on the selected day: at the next full hour today, at 09:00 on another day.
+
+## Views
+
+Agenda, Day and 3 days page sideways through `DayPager`. Day and 3 days are one grid and keep one
+scroll position. Changing the view keeps the day. Spreading two fingers steps from Month to 3 days
+to Day, and closing them steps back. Agenda takes no part.
+
+## Search
+
+The Schedule has no search of its own. It lends one its header, the panel's room, the pills, the
+bar and the page through `ScheduleSearch`, and `app` passes an implementation to `SchedulePage`.
+Without one the page shows no search button.

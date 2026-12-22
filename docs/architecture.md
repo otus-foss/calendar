@@ -86,6 +86,8 @@ What the app keeps on the device and how it reaches the server is in [storage an
 What a held event offers is the same on every page: `eventActions(page)` gives a page the menu, and
 `App` shows what deleting asks.
 
+The first page's state, views and search slot are in [the Schedule](schedule.md).
+
 Code that runs without a screen, such as an alarm or a worker, reaches the app through
 `CalendarServices` as well. See [reminders](reminders.md).
 
