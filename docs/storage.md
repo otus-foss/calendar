@@ -68,13 +68,16 @@ two device stores must be `SealedMapStore`s: a waiting change carries event text
 A text that does not open reads as missing. A missing event state means the next sync reads that
 account in full. So that no event stays missing, an account loses its state when one of its event
 rows no longer opens or reads, or when its events are kept but the account list does not name it.
-When the cache cannot be read at all, as while the database is locked, the next sync reads that
-login in full, whatever states are saved.
+When the cache cannot be read at all, as while the database is locked, the login counts as unread.
+The next sync reads its kept copy again before it asks the server, so its events come back offline
+too. If the copy still cannot be read, that sync reads the login in full, whatever states are saved.
+Saved logins that cannot be listed are listed again by the next sync in the same way. Until
+everything was read, `DeviceCalendars.isAllRead` is false.
 
 ## Memory
 
-The device's copy is read once, when `DeviceCalendars` is made. After that everything is in one
-immutable state, and `StoredEvents.events` is a map of every event by key with the waiting changes
+The device's copy is read once, when `DeviceCalendars` is made; a sync reads again only what could
+not be read then. Everything is in one immutable state, and `StoredEvents.events` is a map of every event by key with the waiting changes
 laid over it. With no change waiting it is the server's map itself, so it is not rebuilt. A change
 of the state is saved first and shown after, and the two cannot be split by a canceled caller.
 

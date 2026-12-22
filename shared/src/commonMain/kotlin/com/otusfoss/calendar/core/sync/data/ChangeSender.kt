@@ -4,9 +4,6 @@ import com.otusfoss.calendar.core.cache.CalendarCache
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.login.LoginStoreException
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -61,13 +58,8 @@ internal class ChangeSender(
         loginId: String,
         run: SendRun,
     ) {
-        try {
-            guard.session(loginId) { session ->
-                orders.of(loginId).withLock { drain(session, loginId, run) }
-            }
-        } catch (expected: CancellationException) {
-            // The login was removed meanwhile; only the caller's own cancellation goes on.
-            currentCoroutineContext().ensureActive()
+        guard.sessionWhileSaved(loginId) { session ->
+            orders.of(loginId).withLock { drain(session, loginId, run) }
         }
     }
 

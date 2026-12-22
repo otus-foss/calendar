@@ -23,7 +23,9 @@ A reminder can come at most 28 days before its event and still be planned in tim
 ## When it runs
 
 `Reminders.check` shows what is due, takes back what no longer holds, and sets the next alarms. It is
-safe to run at any time, and runs never overlap. It runs:
+safe to run at any time, and runs never overlap. It does nothing while the device could not read
+all it keeps, as with a locked database: an event that is missing then may only be unread, so its
+notification and alarm stay. It runs:
 
 - after every change of events, calendars, or the time zone while the app's process lives;
 - when an alarm goes off;
@@ -78,8 +80,8 @@ runs without a network too.
 
 ## What it is connected to
 
-`CalendarServices` gives reminders and workers its events, its sync, and the queue as
-`ReminderSources`. Its `events` are an `AskingEventRepository`, so saving a reminder asks for the
+`CalendarServices` gives reminders and workers its events, its sync, the queue, and whether all the
+device keeps was read, as `ReminderSources`. Its `events` are an `AskingEventRepository`, so saving a reminder asks for the
 permission. The Reminder row in Settings reads "Notifications are off" while
 `services.notifications.off` is true.
 

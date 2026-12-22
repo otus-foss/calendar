@@ -1,12 +1,11 @@
 package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.cache.CacheKind
-import com.otusfoss.calendar.core.cache.CacheStorageException
 import com.otusfoss.calendar.core.cache.CachedObject
-import com.otusfoss.calendar.core.cache.CalendarCache
 import com.otusfoss.calendar.core.cache.InMemoryCalendarCache
 import com.otusfoss.calendar.core.cache.SealedCalendarCache
 import com.otusfoss.calendar.testing.ALEX
+import com.otusfoss.calendar.testing.LockableCache
 import com.otusfoss.calendar.testing.TestDevice
 import com.otusfoss.calendar.testing.event
 import com.otusfoss.calendar.testing.start
@@ -46,6 +45,26 @@ class UnreadCopyTest {
         }
 
     @Test
+    fun theKeptCopyIsReadAgainOnceTheDatabaseOpensAlsoOffline() =
+        runTest {
+            val cache = LockableCache(kept)
+            val device = TestDevice(cache = cache)
+            device.alex.accounts
+                .getValue("a")
+                .putEvent(event("Lunch"))
+            start(device).sync.refresh()
+
+            cache.locked = true
+            val restarted = start(device)
+            restarted.copy.read()
+            cache.locked = false
+            device.alex.offline = true
+            restarted.sync.refresh()
+
+            assertEquals(listOf("Lunch"), restarted.titles())
+        }
+
+    @Test
     fun anEventRowThatNoLongerOpensIsReadFromTheServerAgain() =
         runTest {
             val device = TestDevice(cache = SealedCalendarCache(kept, MarkingTextCipher(), EmptyCoroutineContext))
@@ -77,18 +96,4 @@ class UnreadCopyTest {
 
             assertEquals(listOf("Lunch"), restarted.titles())
         }
-
-    private class LockableCache(
-        private val cache: CalendarCache,
-    ) : CalendarCache by cache {
-        var locked = false
-
-        override suspend fun value(
-            loginId: String,
-            key: String,
-        ): String? {
-            if (locked) throw CacheStorageException(IllegalStateException("locked"))
-            return cache.value(loginId, key)
-        }
-    }
 }

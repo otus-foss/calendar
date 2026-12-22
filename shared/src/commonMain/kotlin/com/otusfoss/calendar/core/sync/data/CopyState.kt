@@ -39,6 +39,8 @@ internal data class StoredAccount(
 internal data class CopyState(
     /** Whether the device's copy has been read. */
     val read: Boolean = false,
+    /** Whether the saved logins could not be listed, so there may be some that [logins] lacks. */
+    val loginsUnread: Boolean = false,
     /** In the order the logins were saved. */
     val logins: Map<String, StoredLogin> = emptyMap(),
     val accounts: Map<AccountKey, StoredAccount> = emptyMap(),
@@ -58,6 +60,9 @@ internal data class CopyState(
     val problem: SyncProblem? = null,
 ) {
     val status: SyncStatus get() = SyncStatus(running, logins.values.any { it.synced }, problem)
+
+    /** Whether all the device keeps was read, so what is not here is not kept. */
+    val allRead: Boolean get() = !loginsUnread && logins.values.none { it.unread }
 
     /** The id [account]'s server knows the object [target] of this device by. */
     fun serverId(

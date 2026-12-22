@@ -128,7 +128,7 @@ class CalendarServices(
 
     /** What background work keeps fresh and reminders read. */
     val reminderSources: ReminderSources by lazy {
-        sources ?: ReminderSources(events, sync, deviceCalendars::sendWaiting)
+        sources ?: ReminderSources(events, sync, deviceCalendars::isAllRead, deviceCalendars::sendWaiting)
     }
 
     /** Reminders on this device; null without a device for them. */

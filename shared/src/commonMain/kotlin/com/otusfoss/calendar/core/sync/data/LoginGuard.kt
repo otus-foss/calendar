@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -39,6 +40,19 @@ internal class LoginGuard {
             }
         }
     }
+
+    /** Like [session], but a login removed or changed meanwhile only ends [block], and gives null. */
+    suspend fun <T> sessionWhileSaved(
+        loginId: String,
+        block: suspend (LoginSession) -> T,
+    ): T? =
+        try {
+            session(loginId, block)
+        } catch (expected: CancellationException) {
+            // Only the caller's own cancellation goes on.
+            currentCoroutineContext().ensureActive()
+            null
+        }
 
     /** Ends every session of [loginId] and runs [then] before anything else is saved for it. */
     suspend fun close(

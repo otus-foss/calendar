@@ -58,6 +58,12 @@ class DeviceCalendars(
      */
     suspend fun sendWaiting(): Boolean = queue.sendWaiting()
 
+    /**
+     * Whether all the device keeps of its logins was read. While not, an event that is missing may
+     * only be unread.
+     */
+    suspend fun isAllRead(): Boolean = copy.read().allRead
+
     /** Whether a change waits to reach its server, also one still held for Undo. */
     val hasWaiting: Boolean get() =
         copy.state.value.waiting

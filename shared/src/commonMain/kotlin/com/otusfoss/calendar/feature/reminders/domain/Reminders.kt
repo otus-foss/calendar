@@ -17,6 +17,8 @@ class ReminderSources(
     val events: EventRepository,
     /** Brings the changes made elsewhere. */
     val sync: CalendarSync,
+    /** False while the device could not read all it keeps, so a missing event may only be unread. */
+    val allRead: suspend () -> Boolean,
     /** Sends the changes that wait for the server; true while some still do. */
     val sendWaiting: suspend () -> Boolean,
 )
@@ -27,7 +29,8 @@ private val SETTLE = 500.milliseconds
 /**
  * Keeps the device's notifications and alarms right for the events it has. [check] is safe to run
  * whenever anything may have changed: it shows what is due, takes back what no longer holds, and
- * sets the next alarms. Runs never overlap.
+ * sets the next alarms. It does nothing while the device could not read all it keeps, since an
+ * event it does not list may only be unread. Runs never overlap.
  */
 class Reminders(
     private val sources: ReminderSources,
@@ -40,6 +43,7 @@ class Reminders(
     suspend fun check() {
         withContext(context) {
             running.withLock {
+                if (!sources.allRead()) return@withLock
                 val reminders = sources.events.reminders(device.clock)
                 val now = device.clock.clock.now()
                 if (device.notifications.allowed) post(reminders.filter { it.at <= now }, now)
