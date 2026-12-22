@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.feature.search.presentation.SearchState
+import com.otusfoss.calendar.feature.search.presentation.rowsBefore
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.panels.components.ContextPanelScope
 import com.otusfoss.core.designsystem.shared.panels.components.GROWN_EXPANDED_STOP
@@ -99,16 +100,16 @@ fun rememberSearchPanel(
     val picking = rememberSaveable { mutableStateOf<SearchFilter?>(null) }
     val panel = remember(state, expansion) { SearchPanel(state, expansion, SearchLists(room, page), picking) }
     panel.events = events
-    TopForNewResults(state, panel.lists)
+    StartForNewResults(state, panel.lists)
     return panel
 }
 
 /**
- * Takes both lists to the top when they come to answer something else, as Mail's results do. A
+ * Takes both lists to what is coming when they answer something else, with what is over above it. A
  * search that comes back, such as from an opened event, keeps the place it was left at.
  */
 @Composable
-private fun TopForNewResults(
+private fun StartForNewResults(
     state: SearchState,
     lists: SearchLists,
 ) {
@@ -119,8 +120,9 @@ private fun TopForNewResults(
             .withIndex()
             .filterNot { (index, answered) -> index == 0 && answered == cameBack }
             .collect {
-                lists.room.requestScrollToItem(0)
-                lists.page.requestScrollToItem(0)
+                val start = state.days.orEmpty().rowsBefore(state.clock.today())
+                lists.room.requestScrollToItem(start)
+                lists.page.requestScrollToItem(start)
             }
     }
 }

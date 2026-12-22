@@ -32,6 +32,16 @@ fun searchDays(
         .map { (date, events) -> SearchDay(date, events.sortedWith(OccurrenceOrder)) }
         .sortedBy { it.date }
 
+/**
+ * How many rows, with each day's heading, stand before the first event that is not over by [today],
+ * or before the last day when all of them are.
+ */
+fun List<SearchDay>.rowsBefore(today: LocalDate): Int {
+    val coming = indexOfFirst { day -> day.events.any { it.time.lastDay >= today } }
+    val passed = if (coming >= 0) take(coming) else dropLast(1)
+    return passed.sumOf { it.events.size + 1 }
+}
+
 /** A range the Date sheet offers by name. */
 data class DayChoice(
     val label: String,

@@ -64,7 +64,7 @@ class SearchState(
 
     private var found by mutableStateOf<Found?>(null)
 
-    /** Set from the moment the user opens the search until its field has the keyboard. */
+    /** Set when the user opens the search or clears its text, until its field has the keyboard. */
     var wantsKeyboard by mutableStateOf(false)
         private set
 
@@ -152,9 +152,11 @@ class SearchState(
         if (query.blank) close() else showResults()
     }
 
-    /** What ✕ does: the text goes first, and without one the search. */
+    /** What ✕ does: the text goes first and the field waits for another, and without one the search ends. */
     fun clear() {
-        if (query.text.isEmpty()) close() else type("")
+        if (query.text.isEmpty()) return close()
+        type("")
+        wantsKeyboard = true
     }
 
     private fun ask(next: EventQuery) {

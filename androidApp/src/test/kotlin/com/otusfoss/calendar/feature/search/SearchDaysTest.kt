@@ -1,8 +1,10 @@
 package com.otusfoss.calendar.feature.search
 
+import com.otusfoss.calendar.feature.search.presentation.SearchDay
 import com.otusfoss.calendar.feature.search.presentation.dayChoices
 import com.otusfoss.calendar.feature.search.presentation.formatResultDay
 import com.otusfoss.calendar.feature.search.presentation.formatSearchDays
+import com.otusfoss.calendar.feature.search.presentation.rowsBefore
 import com.otusfoss.calendar.feature.search.presentation.searchDays
 import com.otusfoss.calendar.sample.SampleEvents
 import com.otusfoss.core.dateformat.DateFormatPreference
@@ -28,6 +30,26 @@ class SearchDaysTest {
     fun anEventBegunBeforeTheAskedDaysStandsUnderTheFirstOfThem() {
         val asked = SampleEvents.day(16)..SampleEvents.day(18)
         assertEquals(listOf(SampleEvents.day(16)), searchDays(listOf(SampleEvents.printFair), asked).map { it.date })
+    }
+
+    @Test
+    fun whatIsOverStandsBeforeTheFirstRow() {
+        val days = searchDays(SampleEvents.all.filter { it.time.start.date >= SampleEvents.day(14) })
+        // Wednesday's heading and its seven events.
+        assertEquals(8, days.rowsBefore(SampleEvents.day(15)))
+        assertEquals(0, days.rowsBefore(today))
+        assertEquals(
+            "The fair still runs",
+            0,
+            searchDays(listOf(SampleEvents.printFair)).rowsBefore(SampleEvents.day(16)),
+        )
+        assertEquals(0, emptyList<SearchDay>().rowsBefore(today))
+    }
+
+    @Test
+    fun theLastDayStandsFirstWhenAllIsOver() {
+        val days = searchDays(listOf(SampleEvents.coffee, SampleEvents.standup, SampleEvents.proofs))
+        assertEquals(3, days.rowsBefore(LocalDate(2027, 1, 1)))
     }
 
     @Test

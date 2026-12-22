@@ -117,8 +117,9 @@ all three. Pages slide, keep their state, and survive rotation and process death
 
 Opens in the panel like Mail's (`search-open`, `search-results`, `search-shown`, `search-none`).
 Three pills: People, Date, Calendars; each opens a sheet like Mail's filter sheets, and a set pill
-names its choice. A series is one row with its next date. Tapping a result opens the event, and back
-returns to the results. Closing the field returns to the view as it was.
+names its choice. A series is one row with its next date. The results open at today, with what is
+over above it. Tapping a result opens the event, and back returns to the results. Closing the field
+returns to the view as it was. ✕ clears the text and puts the cursor back in the field.
 
 ### Invitations
 

@@ -3,6 +3,9 @@ package com.otusfoss.calendar.feature.search
 import android.view.ViewGroup
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -114,6 +117,30 @@ class SearchOnScheduleTest {
         compose.onNodeWithText("Gallery opening").assertExists()
         compose.tap("Back to schedule")
         assertEquals(before, compose.scrolled())
+    }
+
+    @Test
+    fun clearingShownResultsPutsTheCursorBackInTheField() {
+        val scene = show(searchScene())
+        showGallery()
+        compose.searchField().assertIsNotFocused()
+
+        compose.tap("Clear search")
+
+        compose.searchField().assertIsFocused()
+        assertTrue(scene.search.roomOpen)
+    }
+
+    @Test
+    fun aTapOnTheFieldOverShownResultsBringsTheRoomBack() {
+        val scene = show(searchScene())
+        showGallery()
+
+        compose.searchField().performTouchInput { click() }
+        compose.settle()
+
+        assertTrue(scene.search.roomOpen)
+        assertEquals("gallery", scene.search.query.text)
     }
 
     @Test

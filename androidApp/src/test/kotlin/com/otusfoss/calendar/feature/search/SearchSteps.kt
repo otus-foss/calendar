@@ -2,6 +2,7 @@ package com.otusfoss.calendar.feature.search
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -55,9 +56,12 @@ internal fun Screen.press(text: String) {
 /** Opens search and types [text]. */
 internal fun Screen.searchFor(text: String) {
     tap("Search events")
-    onNode(hasSetTextAction() and hasContentDescription("Search events")).performTextInput(text)
+    searchField().performTextInput(text)
     settle()
 }
+
+internal fun Screen.searchField(): SemanticsNodeInteraction =
+    onNode(hasSetTextAction() and hasContentDescription("Search events"))
 
 /** How far down the page's grid or list stands. */
 internal fun Screen.scrolled(): Float =
