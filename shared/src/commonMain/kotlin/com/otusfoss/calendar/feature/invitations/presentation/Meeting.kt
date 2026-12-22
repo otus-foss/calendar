@@ -68,6 +68,14 @@ internal class Meeting(
     private val changed: Boolean
         get() = sending.toSet() != invited || state.moved != null || state.typedNewcomers.isNotEmpty()
 
+    /** Whether the change only takes people off the meeting, so nobody is asked to come. */
+    val onlyRemoves: Boolean
+        get() {
+            val there = invited.map { it.email.lowercase() }
+            val coming = (sending + state.typedNewcomers).map { it.email.lowercase() }
+            return changed && state.moved == null && there.containsAll(coming)
+        }
+
     /** Text in "To" that is no address holds Send back, since sending would drop it without a word. */
     val canSend: Boolean get() = answered && changed && typedPeople(state.typed).rest.isEmpty()
 

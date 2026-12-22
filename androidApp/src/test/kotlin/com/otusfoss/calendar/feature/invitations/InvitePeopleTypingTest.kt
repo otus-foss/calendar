@@ -57,7 +57,8 @@ class InvitePeopleTypingTest {
     @After
     fun stop() = work.cancel()
 
-    private fun show(invited: List<Person> = emptyList()) = compose.showInTheme(content = invitePage(changes, invited))
+    private fun show(invited: List<Person> = emptyList()) =
+        compose.showInTheme(content = invitePage(changes, walkthroughWith(invited)))
 
     private fun field() = compose.onNode(hasSetTextAction())
 

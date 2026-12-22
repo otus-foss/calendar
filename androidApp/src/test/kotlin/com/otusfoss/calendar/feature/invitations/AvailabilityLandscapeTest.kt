@@ -38,7 +38,7 @@ class AvailabilityLandscapeTest {
 
     @Test
     fun theDayOpensWithTheMeetingAboveTheButton() {
-        compose.showInTheme(content = invitePage(changes, listOf(SamplePeople.nina, SamplePeople.eli)))
+        compose.showInTheme(content = invitePage(changes, walkthroughWith(listOf(SamplePeople.nina, SamplePeople.eli))))
 
         compose.onNodeWithContentDescription("See times").performClick()
 

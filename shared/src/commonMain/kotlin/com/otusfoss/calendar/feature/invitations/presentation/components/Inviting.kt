@@ -37,6 +37,7 @@ import com.otusfoss.calendar.feature.invitations.presentation.invited
 import com.otusfoss.calendar.feature.invitations.presentation.proposedTime
 import com.otusfoss.calendar.feature.invitations.presentation.sendLabel
 import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_check
 import com.otusfoss.core.designsystem.resources.symbol_schedule
 import com.otusfoss.core.designsystem.resources.symbol_send
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBar
@@ -82,7 +83,7 @@ internal fun Inviting(
 ) {
     val meeting = rememberMeeting(details, state, sources, clock)
     val send = rememberSend(meeting, sources, onBack)
-    val bar: @Composable (String) -> Unit = { label -> SendBar(label, meeting.canSend, send) }
+    val bar: @Composable (String) -> Unit = { label -> SendBar(label, meeting, send) }
     if (state.showingTimes) TimesPage(meeting, bar) else ToPage(meeting, sources, onBack) { bar("Send invites") }
     LaunchedEffect(state.people.isEmpty()) { if (state.people.isEmpty()) state.moved = null }
 }
@@ -115,8 +116,10 @@ private fun rememberSend(
         if (!sent) {
             sent = true
             val draft = current.draft()
-            sources.changes.submit(Refusal.SendInvites) { sources.events.save(draft, scope) }
-            sources.changes.toasts.show(ToastMessage("Invites sent"))
+            val invites = !current.onlyRemoves
+            val refusal = if (invites) Refusal.SendInvites else Refusal.SaveEvent
+            sources.changes.submit(refusal) { sources.events.save(draft, scope) }
+            if (invites) sources.changes.toasts.show(ToastMessage("Invites sent"))
             onSent()
         }
     }
@@ -127,13 +130,16 @@ private fun rememberSend(
     }
 }
 
+/** Sends, as [label] says. Taking people off the meeting saves, like the form. */
 @Composable
 private fun SendBar(
     label: String,
-    enabled: Boolean,
+    meeting: Meeting,
     onSend: () -> Unit,
 ) {
-    ActionBar(BarAction(UiAction(label, Res.drawable.symbol_send, enabled = enabled, onClick = onSend)))
+    val said = if (meeting.onlyRemoves) "Save" else label
+    val icon = if (meeting.onlyRemoves) Res.drawable.symbol_check else Res.drawable.symbol_send
+    ActionBar(BarAction(UiAction(said, icon, enabled = meeting.canSend, onClick = onSend)))
 }
 
 @Composable

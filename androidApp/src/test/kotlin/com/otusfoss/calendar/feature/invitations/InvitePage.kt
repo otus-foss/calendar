@@ -37,15 +37,19 @@ internal val eliIsBusy: Map<Person, Availability> =
             ),
     )
 
-/** The invite page of the sample walkthrough over fake sources, with [invited] already on it. */
-internal fun invitePage(
-    changes: ChangeToasts,
-    invited: List<Person> = emptyList(),
-): @Composable () -> Unit {
+/** The sample walkthrough, with [invited] already on it. */
+internal fun walkthroughWith(invited: List<Person>): FakeEventRepository {
     val meeting = SampleEvents.walkthrough
     val details = EventDetails(meeting, people = invited.map { Attendee(it) })
-    val events = FakeEventRepository(listOf(meeting), mapOf(meeting.key to details))
+    return FakeEventRepository(listOf(meeting), mapOf(meeting.key to details))
+}
+
+/** The invite page of the sample walkthrough, which is among [events], over fake sources. */
+internal fun invitePage(
+    changes: ChangeToasts,
+    events: FakeEventRepository = walkthroughWith(emptyList()),
+): @Composable () -> Unit {
     val sources = InviteSources(events, FakePeopleSearch(), FakeAvailabilitySource(), changes)
     val clock = DeviceClock(morning) { TimeZone.UTC }
-    return { InvitePeopleScreen(meeting.key, sources, onBack = {}, clock) }
+    return { InvitePeopleScreen(SampleEvents.walkthrough.key, sources, onBack = {}, clock) }
 }

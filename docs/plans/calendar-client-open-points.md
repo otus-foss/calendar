@@ -211,6 +211,10 @@ features. These are smaller:
 - A shared calendar in which the user may change only their own events counts as read-only.
 - A server limits how many people an event takes; Stalwart's limit is 20. The app does not check it, so
   a save with more fails with the usual toast.
+- Invitations and updates travel as mail. Stalwart takes 25 mails an hour from one domain to one person
+  unless its settings say otherwise, so the updates of a meeting that changes often can arrive late.
+- After a burst of fast taps on the views and swipes, an event once opened by itself. It could not be
+  repeated.
 - When a whole series is deleted, someone who was invited to a single date keeps that date in their
   calendar. Stalwart sends them the cancellation by mail, but does not apply it to a copy of one date.
 

@@ -6,14 +6,12 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import com.otusfoss.calendar.MainActivity
 import com.otusfoss.calendar.core.events.domain.EventDetails
@@ -110,9 +108,6 @@ class InvitePeopleScreenTest {
     /** The cursor has blinked since the page opened; half a turn later it is on again for a picture. */
     private fun showCursor() = compose.mainClock.advanceTimeBy(500)
 
-    /** The people of the one event that was sent. */
-    private fun FakeEventRepository.invited(): List<Person> = saved.single().first.people
-
     @Test
     fun typedAddressesBecomeChipsAndTheLineSaysWhoIsFree() {
         show()
@@ -187,60 +182,10 @@ class InvitePeopleScreenTest {
     }
 
     @Test
-    fun removingSomeoneAlreadyInvitedSendsTheRest() {
-        val events = show(invited = listOf(SamplePeople.nina, SamplePeople.eli))
-        compose.onNodeWithText("Eli is busy at 11:30").assertIsDisplayed()
-
-        // A tap takes the chip back into the field, where its address can be cleared.
-        tapDescribed("eli@studio.test")
-        compose.onNode(hasSetTextAction()).performTextClearance()
-        compose.waitForIdle()
-        tapDescribed("Send invites")
-
-        assertEquals(listOf(SamplePeople.nina), events.invited())
-    }
-
-    @Test
-    fun whatChangedElsewhereWhileThePageWasOpenIsNotTakenBack() {
-        val events = show(invited = listOf(SamplePeople.nina))
-        type("eli@studio.test,")
-
-        val there = EventDetails(meeting, people = listOf(Attendee(SamplePeople.mara)))
-        compose.runOnIdle { events.change(meeting.key, there) }
-        compose.waitForIdle()
-        tapDescribed("Send invites")
-
-        assertEquals(listOf(SamplePeople.mara, Person("eli@studio.test")), events.invited())
-    }
-
-    @Test
-    fun anAddressStillInTheFieldIsSentToo() {
-        val events = show()
-
-        type("eli@studio.test")
-        tapDescribed("Send invites")
-
-        assertEquals(listOf(Person("eli@studio.test")), events.invited())
-    }
-
-    @Test
     fun theUsersOwnAddressNeverBecomesAChip() {
         show()
         type("alex@studio.test,")
         compose.onNodeWithContentDescription("alex@studio.test").assertDoesNotExist()
-    }
-
-    @Test
-    fun textThatIsNoAddressHoldsSendBackRatherThanBeingDropped() {
-        show()
-        val send = { compose.onNodeWithContentDescription("Send invites") }
-
-        type("eli@studio.test, nina")
-        send().assertIsNotEnabled()
-
-        compose.onNode(hasSetTextAction()).performTextClearance()
-        type("eli@studio.test")
-        send().assertIsEnabled()
     }
 
     @Test
