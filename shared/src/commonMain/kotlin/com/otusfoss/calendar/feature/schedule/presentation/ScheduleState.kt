@@ -90,6 +90,7 @@ class ScheduleState(
             return ScheduleUi(
                 view = view,
                 today = today,
+                time = now.time,
                 selected = selected,
                 month = month,
                 weekStart = weekStart,

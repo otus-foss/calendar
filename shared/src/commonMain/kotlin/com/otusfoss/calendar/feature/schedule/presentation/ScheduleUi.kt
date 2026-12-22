@@ -7,6 +7,7 @@ import com.otusfoss.calendar.core.sync.domain.SyncProblem
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
@@ -15,6 +16,8 @@ import kotlinx.datetime.yearMonth
 data class ScheduleUi(
     val view: ScheduleView,
     val today: LocalDate,
+    /** The time of day on [today]. */
+    val time: LocalTime,
     /** The one day every view is on. */
     val selected: LocalDate,
     /** The month the date room, the month card, and the pill show. */
