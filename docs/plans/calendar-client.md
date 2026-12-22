@@ -444,6 +444,9 @@ Not drawn, or waiting for a decision:
 - Notes, attachments, links, time zones, and "show as free" in the form. Their data survives edits.
 - Deleting a calendar, subscribing to one, sharing, and publishing.
 - CalDAV (Calendar #11), email to attendees (#6), auto-accept rules (#10), snoozing a reminder.
+- Everything that joins the two apps (#5): opening calendar files from a mail, answering an invitation in
+  Mail, going from an event to its mail, and mentioning an event in a mail. An invitation that arrives by
+  mail shows because the server adds it to the calendar.
 - OAuth. Sign-in uses an app password as in Mail.
 - Settings for density, first day of the week, working hours, and default length. The week starts by
   the device's region.
