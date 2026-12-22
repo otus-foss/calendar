@@ -1,5 +1,9 @@
 package com.otusfoss.calendar.app
 
+import com.otusfoss.calendar.app.pages.pageFromSchedule
+import com.otusfoss.calendar.core.events.domain.EventTime
+import com.otusfoss.calendar.core.events.domain.Occurrence
+import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -42,6 +46,18 @@ class CalendarNavigationTest {
         assertEquals(CalendarPage.Settings, CalendarPage.Calendar(calendarKey).destination)
         assertEquals(CalendarPage.Invitations, CalendarPage.Invitation(eventKey).destination)
         assertEquals(CalendarPage.Schedule, CalendarPage.InvitePeople(occurrenceKey).destination)
+    }
+
+    @Test
+    fun anEventThatWaitsForAnAnswerOpensAsItsInvitation() {
+        val time = EventTime(LocalDateTime(2026, 10, 14, 9, 30), LocalDateTime(2026, 10, 14, 10, 15))
+        val event = Occurrence(occurrenceKey, calendarKey, "Poster design review", time, color = null)
+
+        assertEquals(CalendarPage.Event(occurrenceKey), event.pageFromSchedule())
+        assertEquals(
+            CalendarPage.Invitation(eventKey, CalendarPage.Schedule),
+            event.copy(awaitsAnswer = true).pageFromSchedule(),
+        )
     }
 
     @Test

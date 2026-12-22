@@ -138,17 +138,7 @@ class ScheduleScreenTest {
 
         compose.onNodeWithText("Studio standup").performClick()
 
-        assertEquals(listOf("event ${SampleEvents.standup.key.event.id}"), scene.asked)
-    }
-
-    @Test
-    fun aProposedEventOpensItsInvitation() {
-        val asking = SampleEvents.all.map { if (it == SampleEvents.standup) it.copy(awaitsAnswer = true) else it }
-        val scene = show(ScheduleScene(events = FakeEventRepository(asking)))
-
-        compose.onNodeWithText("Studio standup").performClick()
-
-        assertEquals(listOf("invitation ${SampleEvents.standup.key.event.id}"), scene.asked)
+        assertEquals(listOf("open ${SampleEvents.standup.key.event.id}"), scene.asked)
     }
 
     @Test

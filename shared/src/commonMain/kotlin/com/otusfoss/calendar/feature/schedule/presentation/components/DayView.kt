@@ -62,7 +62,7 @@ private fun DayPage(
             blocks = events.map { (id, event) -> event.block(id, ui) },
             today = ui.today,
             scroll = scroll,
-            onBlock = { id -> events[id]?.let(actions::open) },
+            onBlock = { id -> events[id]?.let(actions.open) },
             onHold = actions.newEvent,
             modifier = Modifier.weight(1f),
             blockActions = { id -> events[id]?.let(actions.eventActions).orEmpty() },

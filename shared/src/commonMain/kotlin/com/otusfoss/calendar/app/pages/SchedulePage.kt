@@ -10,6 +10,7 @@ import com.otusfoss.calendar.app.CalendarPage
 import com.otusfoss.calendar.app.EventFormTarget
 import com.otusfoss.calendar.app.PageContext
 import com.otusfoss.calendar.app.eventActions
+import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleSelection
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleSources
@@ -57,6 +58,10 @@ private fun rememberScheduleState(context: PageContext): ScheduleState {
     return rememberSaveable(services, saver = saver) { stateOf(ScheduleSelection()) }
 }
 
+/** The page a tap on this event opens: its invitation while that still waits for an answer. */
+internal fun Occurrence.pageFromSchedule(): CalendarPage =
+    if (awaitsAnswer) CalendarPage.Invitation(key.event, CalendarPage.Schedule) else CalendarPage.Event(key)
+
 @Composable
 private fun scheduleActions(context: PageContext): ScheduleActions {
     val held = context.eventActions(CalendarPage.Schedule)
@@ -64,8 +69,7 @@ private fun scheduleActions(context: PageContext): ScheduleActions {
     val go = context.navigation::go
     return ScheduleActions(
         openNavigation = context.navigation.openSidebar,
-        openEvent = { go(CalendarPage.Event(it, parent = CalendarPage.Schedule)) },
-        openInvitation = { go(CalendarPage.Invitation(it, parent = CalendarPage.Schedule)) },
+        open = { go(it.pageFromSchedule()) },
         newEvent = { go(CalendarPage.EventForm(EventFormTarget.New(it), parent = CalendarPage.Schedule)) },
         refresh = { services.work.launch { services.sync.refresh() } },
         eventActions = { held.of(it) },

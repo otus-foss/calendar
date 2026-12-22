@@ -8,7 +8,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.otusfoss.calendar.app.CalendarPage
 import com.otusfoss.calendar.app.PageContext
 import com.otusfoss.calendar.app.eventActions
-import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.calendar.feature.schedule.presentation.components.ScheduleSearch
 import com.otusfoss.calendar.feature.search.presentation.SearchSaved
@@ -33,7 +32,7 @@ internal fun PageContext.rememberScheduleSearch(): ScheduleSearch {
     val events =
         remember(this, actions) {
             SearchEvents(
-                open = { event -> navigation.go(event.foundPage()) },
+                open = { event -> navigation.go(event.pageFromSchedule()) },
                 actions = actions::of,
             )
         }
@@ -62,9 +61,6 @@ fun rememberSearchOnSchedule(
     val panel = rememberSearchPanel(state, events)
     return remember(panel) { SearchOnSchedule(panel) }
 }
-
-private fun Occurrence.foundPage(): CalendarPage =
-    if (awaitsAnswer) CalendarPage.Invitation(key.event, CalendarPage.Schedule) else CalendarPage.Event(key)
 
 /** Puts the parts of [panel] in the places the Schedule lends its search. */
 private class SearchOnSchedule(

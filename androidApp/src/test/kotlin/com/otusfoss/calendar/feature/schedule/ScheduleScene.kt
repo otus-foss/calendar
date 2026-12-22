@@ -101,8 +101,7 @@ internal class ScheduleScene(
         val actions =
             ScheduleActions(
                 openNavigation = { asked += "navigation" },
-                openEvent = { asked += "event ${it.event.id}" },
-                openInvitation = { asked += "invitation ${it.id}" },
+                open = { asked += "open ${it.key.event.id}" },
                 newEvent = { asked += "new $it" },
                 refresh = { asked += "refresh" },
                 eventActions = { event -> listOf(UiAction("Delete event") { delete(scope, event) }) },
