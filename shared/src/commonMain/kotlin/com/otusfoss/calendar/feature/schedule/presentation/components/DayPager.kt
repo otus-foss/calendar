@@ -10,6 +10,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import com.otusfoss.core.designsystem.theme.motion.MotionCurve
+import com.otusfoss.core.designsystem.theme.motion.MotionSpeed
+import com.otusfoss.core.designsystem.theme.motion.motionTween
 import kotlinx.coroutines.flow.drop
 import kotlinx.datetime.LocalDate
 import kotlin.math.abs
@@ -33,11 +36,12 @@ internal fun DayPager(
         val pager = rememberPagerState(initialPage = target) { CENTER * 2 }
         val latest by rememberUpdatedState(target)
         val move by rememberUpdatedState(onPage)
+        val turn = motionTween<Float>(MotionSpeed.Normal, MotionCurve.Enter)
 
         LaunchedEffect(target) {
             val distance = abs(pager.currentPage - target)
             if (distance == 1) {
-                pager.animateScrollToPage(target)
+                pager.animateScrollToPage(target, animationSpec = turn)
             } else if (distance > 1) {
                 pager.scrollToPage(target)
             }
