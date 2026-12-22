@@ -14,11 +14,12 @@ import com.otusfoss.calendar.feature.schedule.presentation.ScheduleControls
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleUi
 import com.otusfoss.core.dateformat.formatLongDay
 import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_calendar_today
+import com.otusfoss.core.designsystem.resources.symbol_event
 import com.otusfoss.core.designsystem.shared.feedback.components.EmptyState
 import com.otusfoss.core.designsystem.shared.pages.components.pageSideInset
 import com.otusfoss.core.designsystem.shared.pages.elements.PageHeading
 import com.otusfoss.core.designsystem.shared.rows.components.entryNeighbors
+import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import kotlinx.datetime.LocalDate
@@ -60,7 +61,8 @@ private fun AgendaDay(
         item(key = "heading") { PageHeading(heading) }
         val shown = events.orEmpty()
         itemsIndexed(shown, key = { _, event -> event.blockId }) { index, event ->
-            ScheduleRow(event, day, ui, actions, entryNeighbors(index, shown.size), Modifier.animateItem())
+            val motion = Modifier.animateItem(motionTween(), motionTween(), motionTween())
+            ScheduleRow(event, day, ui, actions, entryNeighbors(index, shown.size), motion)
         }
     }
 }
@@ -73,7 +75,7 @@ private fun EmptyDay(
     Column(modifier) {
         PageHeading(heading)
         Box(Modifier.weight(1f)) {
-            EmptyState("No events", description = null, icon = Res.drawable.symbol_calendar_today)
+            EmptyState("No events", description = null, icon = Res.drawable.symbol_event)
         }
     }
 }
