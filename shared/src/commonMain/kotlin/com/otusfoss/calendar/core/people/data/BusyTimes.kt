@@ -2,31 +2,28 @@ package com.otusfoss.calendar.core.people.data
 
 import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.after
+import com.otusfoss.calendar.core.people.domain.Availability
+import com.otusfoss.calendar.core.people.domain.joined
 import com.otusfoss.core.jmap.calendars.BusyPeriod
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * The periods that fall between [from] and [until] as the clock in [zone] shows them, in order,
- * with those that overlap or touch joined. A tentative period counts as busy.
+ * What of these periods falls between [from] and [until], as the clock in [zone] shows it. A
+ * tentative period counts as busy.
  */
-internal fun List<BusyPeriod>.busyTimes(
+internal fun List<BusyPeriod>.known(
     from: Instant,
     until: Instant,
     zone: TimeZone,
-): List<EventTime> =
-    filter { it.start < until && it.end > from && it.end > it.start }
-        .map { it.onClock(zone) }
-        .sortedBy { it.start }
-        .fold(emptyList()) { joined, next ->
-            val last = joined.lastOrNull()
-            if (last == null || next.start > last.end) {
-                joined + next
-            } else {
-                joined.dropLast(1) + last.copy(end = maxOf(last.end, next.end))
-            }
-        }
+): Availability.Known {
+    val within = filter { it.start < until && it.end > from && it.end > it.start }
+    return Availability.Known(
+        times = within.map { it.onClock(zone) }.joined(),
+        confirmed = within.filter { it.busyStatus == "confirmed" }.map { it.onClock(zone) }.joined(),
+    )
+}
 
 // In the hour the clocks repeat, a period can end before it starts by the clock. It keeps its length.
 private fun BusyPeriod.onClock(zone: TimeZone): EventTime {

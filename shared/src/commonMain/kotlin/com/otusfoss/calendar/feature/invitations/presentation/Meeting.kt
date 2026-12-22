@@ -4,6 +4,7 @@ import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.EventDraft
 import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
+import com.otusfoss.calendar.core.people.domain.Attendee
 import com.otusfoss.calendar.core.people.domain.Availability
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.time.DeviceClock
@@ -14,8 +15,10 @@ import com.otusfoss.calendar.feature.invitations.domain.ownBusyTimes
 import com.otusfoss.calendar.feature.invitations.domain.typedPeople
 import com.otusfoss.calendar.feature.invitations.domain.without
 
+private fun EventDetails.guests(): List<Attendee> = people.filterNot { it.me || it.organizer }
+
 /** Who was invited before this page, without the user. */
-internal fun EventDetails.invited(): List<Person> = people.filterNot { it.me || it.organizer }.map { it.person }
+internal fun EventDetails.invited(): List<Person> = guests().map { it.person }
 
 /**
  * The meeting as the invite page shows it: with the people in "To", at the time picked. [asked] is
@@ -39,7 +42,7 @@ internal class Meeting(
     private val known =
         asked.orEmpty().without(
             occurrences.filter { it.key.event == event.key.event }.map { it.time }.toSet() + event.time,
-            invited,
+            details.guests(),
         )
 
     val time: EventTime = state.moved ?: event.time

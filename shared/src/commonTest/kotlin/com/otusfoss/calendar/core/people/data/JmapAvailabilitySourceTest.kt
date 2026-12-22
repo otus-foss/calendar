@@ -57,6 +57,22 @@ class JmapAvailabilitySourceTest {
         }
 
     @Test
+    fun whatSomeoneAgreedToIsSaidApartFromTheRest() =
+        runTest {
+            server.busy["m"] =
+                listOf(
+                    period("2026-03-02T09:00:00Z", "2026-03-02T10:00:00Z", "confirmed"),
+                    period("2026-03-02T10:00:00Z", "2026-03-02T11:00:00Z"),
+                )
+
+            val answer = source().of(listOf(MARA), DAY, ALEX_ACCOUNT)
+
+            val times = known("2026-03-02T10:00" to "2026-03-02T12:00").times
+            val confirmed = known("2026-03-02T10:00" to "2026-03-02T11:00").times
+            assertEquals(Availability.Known(times, confirmed), answer[MARA])
+        }
+
+    @Test
     fun aDayTheClocksGoBackIsAskedWholeAndAPeriodKeepsItsLength() =
         runTest {
             val day = LocalDate(2026, 10, 25)

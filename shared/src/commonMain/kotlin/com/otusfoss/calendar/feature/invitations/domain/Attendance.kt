@@ -2,8 +2,11 @@ package com.otusfoss.calendar.feature.invitations.domain
 
 import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
+import com.otusfoss.calendar.core.people.domain.Answer
+import com.otusfoss.calendar.core.people.domain.Attendee
 import com.otusfoss.calendar.core.people.domain.Availability
 import com.otusfoss.calendar.core.people.domain.Person
+import com.otusfoss.calendar.core.people.domain.joined
 import kotlinx.datetime.LocalDateTime
 
 /** Who can make a meeting at one time. */
@@ -58,20 +61,24 @@ fun ownBusyTimes(
         .map { it.time }
 
 /**
- * Takes [times] out of what the [invited] are busy with: their servers count the meeting they are
- * already invited to, which would make them busy at its own time. A server joins periods that
- * touch, so the meeting arrives inside a period that holds all of it: only the meeting's part of
- * that one goes, and what is left on either side stays. A period without the whole meeting in it
- * is something else.
+ * Takes [meetings] out of what the [guests] are busy with: their servers count the meeting they are
+ * already invited to, which would make them busy at its own time. A server joins periods that touch,
+ * so a meeting is in what it says when one period holds all of it, and only the meeting's part of that
+ * one goes. What someone has agreed to stays unless they accepted the meeting: then nothing tells the
+ * two apart.
  */
 fun Map<Person, Availability>.without(
-    times: Set<EventTime>,
-    invited: Set<Person>,
-): Map<Person, Availability> =
-    mapValues { (person, availability) ->
-        if (person !in invited || availability !is Availability.Known) return@mapValues availability
-        Availability.Known(times.fold(availability.times) { left, meeting -> left.flatMap { it.without(meeting) } })
+    meetings: Set<EventTime>,
+    guests: List<Attendee>,
+): Map<Person, Availability> {
+    val answers = guests.associate { it.person to it.answer }
+    return mapValues { (person, availability) ->
+        if (person !in answers || availability !is Availability.Known) return@mapValues availability
+        val kept = if (answers[person] == Answer.Accepted) emptyList() else availability.confirmed
+        val left = meetings.fold(availability.times) { left, meeting -> left.flatMap { it.without(meeting) } }
+        availability.copy(times = (left + kept).joined())
     }
+}
 
 private fun EventTime.without(meeting: EventTime): List<EventTime> {
     if (meeting.start < start || meeting.end > end) return listOf(this)

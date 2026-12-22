@@ -48,7 +48,7 @@ internal class JmapAvailabilitySource(
         val busy = busy(account.loginId, addresses, from, until)
         return people.associateWith { person ->
             val periods = busy[person.email.lowercase()]
-            periods?.let { Availability.Known(it.busyTimes(from, until, zone)) } ?: Availability.Unknown
+            periods?.known(from, until, zone) ?: Availability.Unknown
         }
     }
 

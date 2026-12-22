@@ -6,8 +6,11 @@ import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import com.otusfoss.calendar.core.people.domain.Answer
+import com.otusfoss.calendar.core.people.domain.Attendee
 import com.otusfoss.calendar.core.people.domain.Availability
 import com.otusfoss.calendar.core.people.domain.Person
+import com.otusfoss.calendar.core.people.domain.joined
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,8 +61,8 @@ class AttendanceTest {
     fun theMeetingDoesNotMakeItsOwnGuestsBusy() {
         val known = mapOf<Person, Availability>(eli to Availability.Known(listOf(meeting)))
 
-        assertEquals(Availability.Known(emptyList()), known.without(setOf(meeting), setOf(eli))[eli])
-        assertEquals(known[eli], known.without(setOf(meeting), setOf(nina))[eli])
+        assertEquals(Availability.Known(emptyList()), known.without(setOf(meeting), invited(eli))[eli])
+        assertEquals(known[eli], known.without(setOf(meeting), invited(nina))[eli])
     }
 
     @Test
@@ -72,7 +75,7 @@ class AttendanceTest {
                 mara to Availability.Known(listOf(time(10, 30, 12, 30))),
             )
 
-        val left = known.without(setOf(meeting), setOf(eli, nina, mara))
+        val left = known.without(setOf(meeting), invited(eli, nina, mara))
 
         assertEquals(Availability.Known(listOf(time(12, 0, 13, 0))), left[eli])
         assertEquals(Availability.Known(listOf(time(10, 0, 11, 0))), left[nina])
@@ -84,7 +87,53 @@ class AttendanceTest {
     fun aClashInsideTheMeetingStaysWhenTheServerDoesNotCountTheMeeting() {
         val known = mapOf<Person, Availability>(eli to Availability.Known(listOf(time(11, 30, 12, 0))))
 
-        assertEquals(known, known.without(setOf(meeting), setOf(eli)))
+        assertEquals(known, known.without(setOf(meeting), invited(eli)))
+    }
+
+    @Test
+    fun theMeetingAloneMakesNoGuestBusyWhateverTheyAnswered() {
+        answers.forEach { assertEquals(emptyList(), left(it), "$it") }
+    }
+
+    @Test
+    fun whatAGuestAgreedToAtItsTimeKeepsThemBusyUntilTheyAcceptTheMeeting() {
+        val around = time(10, 0, 18, 0)
+
+        assertEquals(listOf(around), left(null, around))
+        assertEquals(listOf(around), left(Answer.Maybe, around))
+        assertEquals(listOf(time(10, 0, 11, 0), time(12, 0, 18, 0)), left(Answer.Accepted, around))
+    }
+
+    @Test
+    fun whatIsBeforeTheMeetingOrTouchesItStays() {
+        val beside = arrayOf(time(9, 0, 10, 0), time(10, 0, 11, 0), time(12, 0, 13, 0))
+
+        answers.forEach { assertEquals(listOf(time(9, 0, 11, 0), time(12, 0, 13, 0)), left(it, *beside), "$it") }
+    }
+
+    // Stalwart cuts an unanswered meeting short where something agreed to begins inside it.
+    @Test
+    fun aMeetingTheServerSaysInPartsIsStillTakenOut() {
+        val over = time(11, 30, 13, 0)
+
+        assertEquals(listOf(over), left(null, over))
+        assertEquals(listOf(over), left(Answer.Maybe, over))
+        assertEquals(listOf(time(12, 0, 13, 0)), left(Answer.Accepted, over))
+    }
+
+    private val answers = listOf(null, Answer.Maybe, Answer.Accepted)
+
+    private fun invited(vararg people: Person) = people.map { Attendee(it) }
+
+    /** What is left of Eli's busy times when they have [answer]ed the meeting and agreed to [others]. */
+    private fun left(
+        answer: Answer?,
+        vararg others: EventTime,
+    ): List<EventTime> {
+        val accepted = listOfNotNull(meeting.takeIf { answer == Answer.Accepted })
+        val said = Availability.Known((others.toList() + meeting).joined(), (others.toList() + accepted).joined())
+        val left = mapOf<Person, Availability>(eli to said).without(setOf(meeting), listOf(Attendee(eli, answer)))
+        return (left.getValue(eli) as Availability.Known).times
     }
 
     private fun LocalDateTime.withTime(

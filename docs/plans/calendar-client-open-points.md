@@ -228,7 +228,9 @@ For reference. None of these holds anything up.
 - "Send invites" is off until something changes, and for up to 5 seconds while the servers are asked.
 - Whole-day invitations always read "Send invites", also when someone is busy.
 - Going back from Availability drops the moved time.
-- People who were already invited count as free at the event's own time. The status lines use first names.
+- Someone already invited counts as free at the event's own time, unless their server says that something
+  they agreed to is there too. For someone who accepted the event, the two cannot be told apart.
+- The status lines use first names.
 - People invited elsewhere while the page is open stay invited, but "To" does not show them.
 - Blocks in Availability do not say where an event takes place. A tentative time counts as busy.
 - Reminders are private, so changing them tells nobody. "This and future events" always tells the

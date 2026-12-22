@@ -19,8 +19,10 @@
 - A typed address becomes a chip when it has a name, an `@`, and a domain with a dot.
 - Availability is asked once per person, for two weeks from the event. A server that has not
   answered after five seconds counts as not telling, so the person is "unknown".
-- A guest who was already invited counts as free at the event's own time, since their server lists
-  the event itself.
+- The server of a guest who was already invited counts the event itself, so the event's hour is taken
+  out of what it says. For one who has not accepted, a `confirmed` period stays, since that is
+  something else they agreed to. For one who accepted, the two cannot be told apart, and they count
+  as free.
 - "Next free time" tries quarter hours from 08:00 to 18:00, the closest to the event's time first,
   on its day and then the 14 days after. `freeTimes` holds these rules. The button shows only while
   someone is busy at the time shown.

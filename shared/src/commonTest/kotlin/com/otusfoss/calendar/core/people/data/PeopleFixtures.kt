@@ -30,7 +30,7 @@ internal fun principal(
 internal fun period(
     start: String,
     end: String,
-    status: String = "confirmed",
+    status: String = "unavailable",
 ): JsonObject = json("""{"utcStart":"$start","utcEnd":"$end","busyStatus":"$status"}""")
 
 private fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
