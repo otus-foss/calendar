@@ -77,7 +77,7 @@ private fun unknownTimes(
 ): String? =
     when (people.size) {
         0 -> null
-        1 -> "${names.of(people.single())}’s times are unknown"
+        1 -> "${names.of(people.single())}'s times are unknown"
         else -> "Times are unknown for ${listed(people.map(names::of))}"
     }
 

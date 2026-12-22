@@ -3,7 +3,6 @@ package com.otusfoss.calendar.feature.invitations.presentation.screens
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -27,9 +26,10 @@ import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.Repeat
-import com.otusfoss.calendar.core.events.presentation.formatEventDays
+import com.otusfoss.calendar.core.events.presentation.components.AlsoAtThisTime
+import com.otusfoss.calendar.core.events.presentation.components.textLine
+import com.otusfoss.calendar.core.events.presentation.components.whenAndWhere
 import com.otusfoss.calendar.core.events.presentation.formatRepeat
-import com.otusfoss.calendar.core.events.presentation.formatTimes
 import com.otusfoss.calendar.core.events.presentation.shownTitle
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.feature.invitations.domain.answerCalendar
@@ -39,7 +39,6 @@ import com.otusfoss.calendar.feature.invitations.presentation.InvitationShown
 import com.otusfoss.calendar.feature.invitations.presentation.InvitationSources
 import com.otusfoss.calendar.feature.invitations.presentation.InvitationState
 import com.otusfoss.calendar.feature.invitations.presentation.components.AnswerBar
-import com.otusfoss.calendar.feature.invitations.presentation.components.ClashingEvents
 import com.otusfoss.calendar.feature.invitations.presentation.read
 import com.otusfoss.calendar.feature.invitations.presentation.readInvitation
 import com.otusfoss.core.dateformat.DateFormatter
@@ -120,14 +119,12 @@ private fun OpenInvitation(
         calendar = accounts.orEmpty().find(calendar),
         onPickCalendar = choices?.let { { picking = true } },
         onAnswer = { answer ->
-            if (calendar != null &&
-                occurrence != null
-            ) {
+            if (calendar != null && occurrence != null) {
                 state.answer(answer, calendar, shown.answer, occurrence.calendar)
             }
         },
         onBack = onBack,
-    ) { ClashingEvents(clashes, accounts.orEmpty(), onOpenClash, clashActions) }
+    ) { AlsoAtThisTime(clashes, { accounts.orEmpty().find(it.calendar) }, onOpenClash, clashActions) }
     if (picking && calendar != null && choices != null) {
         CalendarPickSheet("Calendar", listOf(choices), calendar, onPick = { picked = it }) { picking = false }
     }
@@ -202,19 +199,7 @@ private fun invitationLines(
     formatter: DateFormatter,
 ): List<DetailLine> {
     val event = shown.event
-    val time = event.occurrence.time
-    return listOfNotNull(
-        shown.organizer?.let { line("From", it.label) },
-        line("Date", formatter.formatEventDays(time)),
-        if (time.allDay) null else line("Time", formatTimes(time)),
-        event.occurrence.place
-            ?.takeIf { it.isNotBlank() }
-            ?.let { line("Location", it) },
-        if (event.repeat == Repeat.Never) null else line("Repeat", formatter.formatRepeat(event.repeat)),
-    )
+    val from = shown.organizer?.let { textLine("From", it.label) }
+    val repeat = event.repeat.takeUnless { it == Repeat.Never }?.let { textLine("Repeat", formatter.formatRepeat(it)) }
+    return listOfNotNull(from) + formatter.whenAndWhere(event.occurrence) + listOfNotNull(repeat)
 }
-
-private fun line(
-    label: String,
-    value: String,
-): DetailLine = DetailLine(label) { Text(value) }

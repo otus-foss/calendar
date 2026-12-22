@@ -20,6 +20,7 @@ import com.otusfoss.core.designsystem.calendar.grid.components.GridBlock
 import com.otusfoss.core.designsystem.calendar.grid.components.TimeGrid
 import com.otusfoss.core.designsystem.calendar.grid.components.rememberTimeGridScroll
 import com.otusfoss.core.designsystem.shared.pages.components.pageSideInset
+import com.otusfoss.core.designsystem.shared.pages.elements.PageHeading
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import kotlinx.datetime.LocalDate
@@ -52,7 +53,7 @@ private fun DayPage(
 ) {
     val events = days.flatMap { ui.days.on(it).orEmpty() }.associateBy { it.blockId }
     Column(Modifier.fillMaxSize()) {
-        DayHeading(LocalDateFormatter.current.heading(days), Modifier.pageSideInset())
+        PageHeading(LocalDateFormatter.current.heading(days), Modifier.pageSideInset())
         TimeGrid(
             days = days,
             blocks = events.map { (id, event) -> event.block(id, ui) },

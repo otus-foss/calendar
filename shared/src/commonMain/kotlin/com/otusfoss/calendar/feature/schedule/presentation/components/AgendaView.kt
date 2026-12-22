@@ -17,6 +17,7 @@ import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_calendar_today
 import com.otusfoss.core.designsystem.shared.feedback.components.EmptyState
 import com.otusfoss.core.designsystem.shared.pages.components.pageSideInset
+import com.otusfoss.core.designsystem.shared.pages.elements.PageHeading
 import com.otusfoss.core.designsystem.shared.rows.components.entryNeighbors
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
@@ -46,7 +47,7 @@ private fun AgendaDay(
     val heading = LocalDateFormatter.current.formatLongDay(day)
     if (events?.isEmpty() == true) {
         Column(Modifier.fillMaxSize().pageSideInset()) {
-            DayHeading(heading)
+            PageHeading(heading)
             Box(Modifier.weight(1f)) {
                 EmptyState("No events", description = null, icon = Res.drawable.symbol_calendar_today)
             }
@@ -58,7 +59,7 @@ private fun AgendaDay(
         contentPadding = padding,
         verticalArrangement = Arrangement.spacedBy(EntryTokens.gap),
     ) {
-        item(key = "heading") { DayHeading(heading) }
+        item(key = "heading") { PageHeading(heading) }
         val shown = events.orEmpty()
         itemsIndexed(shown, key = { _, event -> event.blockId }) { index, event ->
             ScheduleRow(event, day, ui, actions, entryNeighbors(index, shown.size), Modifier.animateItem())

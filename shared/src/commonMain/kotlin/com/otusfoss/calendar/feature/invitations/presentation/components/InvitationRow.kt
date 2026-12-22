@@ -8,6 +8,7 @@ import com.otusfoss.calendar.core.events.presentation.shownTitle
 import com.otusfoss.calendar.core.events.presentation.symbol
 import com.otusfoss.calendar.core.events.presentation.verb
 import com.otusfoss.calendar.core.people.domain.Answer
+import com.otusfoss.calendar.core.people.presentation.avatar
 import com.otusfoss.core.designsystem.calendar.events.components.InvitationEntry
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.HoldMenu
@@ -41,7 +42,7 @@ internal fun InvitationRow(
                 title = invitation.event.occurrence.shownTitle,
                 line = formatter.formatInvitationLine(invitation.organizer, time),
                 date = formatter.formatShortDay(time.start.date, withYear = time.start.year != today.year),
-                avatar = invitation.organizer.avatar(),
+                avatar = invitation.organizer.avatar,
                 onClick = onOpen,
                 neighbors = neighbors,
                 onLongClick = onHold,

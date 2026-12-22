@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.otusfoss.calendar.core.people.domain.PeopleSearch
 import com.otusfoss.calendar.core.people.domain.Person
+import com.otusfoss.calendar.core.people.presentation.avatar
 import com.otusfoss.calendar.feature.invitations.presentation.InvitePeopleState
 import com.otusfoss.core.designsystem.shared.forms.components.AddressInput
 import com.otusfoss.core.designsystem.shared.forms.components.RecipientLine
@@ -42,7 +43,7 @@ internal fun ToLine(
     Box {
         RecipientLine(
             label = "To",
-            recipients = state.people.map { Recipient(it.label, it.avatar(), it.email) },
+            recipients = state.people.map { Recipient(it.label, it.avatar, it.email) },
             input = AddressInput(state.typed, state::type, state::commit, state::removeLast),
             onChipClick = state::edit,
         )
@@ -60,6 +61,6 @@ private fun Suggestion(
     onPick: () -> Unit,
 ) {
     PersonPickRow(person.label, person.name?.let { person.email }, PickMark(selected = false), onPick) {
-        PersonAvatar(person.avatar(), AvatarTokens.menuSize)
+        PersonAvatar(person.avatar, AvatarTokens.menuSize)
     }
 }

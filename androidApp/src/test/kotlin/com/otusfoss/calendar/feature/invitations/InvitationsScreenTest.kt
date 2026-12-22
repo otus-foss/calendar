@@ -146,7 +146,7 @@ class InvitationsScreenTest {
         val sync = FakeCalendarSync(SyncStatus(problem = SyncProblem.Offline))
         show(FakeInvitationRepository(emptyList()), sync)
 
-        compose.onNodeWithText("Couldn’t load invitations").assertIsDisplayed()
+        compose.onNodeWithText("Couldn't load invitations").assertIsDisplayed()
         tap("Try again")
 
         assertEquals(1, sync.refreshes)
@@ -156,7 +156,7 @@ class InvitationsScreenTest {
     fun aListFromBeforeAFailedSyncSaysSo() {
         show(sync = FakeCalendarSync(SyncStatus(loaded = true, problem = SyncProblem.Offline)))
 
-        compose.onNodeWithText("Couldn’t reach the server.").assertIsDisplayed()
+        compose.onNodeWithText("Couldn't reach the server.").assertIsDisplayed()
         row().assertIsDisplayed()
     }
 }

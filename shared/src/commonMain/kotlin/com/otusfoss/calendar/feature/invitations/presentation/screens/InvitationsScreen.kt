@@ -20,6 +20,7 @@ import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
 import com.otusfoss.calendar.core.sync.domain.SyncStatus
+import com.otusfoss.calendar.core.sync.presentation.notice
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.calendar.feature.invitations.domain.answerCalendar
 import com.otusfoss.calendar.feature.invitations.presentation.InvitationSources
@@ -58,7 +59,7 @@ fun InvitationsScreen(
         Subpage("Invitations", onBack) {
             val pending = invitations ?: return@Subpage
             val problem = status.problem
-            if (problem != null && pending.isNotEmpty()) PageNote(problem.said)
+            if (problem != null && pending.isNotEmpty()) PageNote(problem.notice)
             InvitationList(pending, today, onOpen = { onOpen(it.event.occurrence.key.event) }, onAnswer = answer)
         }
         AnimatedVisibility(
@@ -126,13 +127,5 @@ private fun LoadFailure(
     problem: SyncProblem,
     onRetry: () -> Unit,
 ) {
-    EmptyState("Couldn’t load invitations", problem.said, Res.drawable.symbol_mail, "Try again", onRetry)
+    EmptyState("Couldn't load invitations", problem.notice, Res.drawable.symbol_mail, "Try again", onRetry)
 }
-
-private val SyncProblem.said: String
-    get() =
-        when (this) {
-            SyncProblem.Offline -> "Couldn’t reach the server."
-            SyncProblem.SignIn -> "The server rejected the sign-in. Reconnect in Settings."
-            SyncProblem.Server -> "The server returned an error."
-        }

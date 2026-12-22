@@ -36,6 +36,7 @@ import com.otusfoss.core.designsystem.calendar.month.components.MonthCard
 import com.otusfoss.core.designsystem.calendar.month.elements.CalendarDates
 import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.pages.components.pageSideInset
+import com.otusfoss.core.designsystem.shared.pages.elements.PageHeading
 import com.otusfoss.core.designsystem.shared.rows.components.entryNeighbors
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.calendar.DateRoomTokens
@@ -64,14 +65,14 @@ internal fun MonthView(
         item(key = "month") { MonthCard(ui.month, dates, onSelect = controls::pickInMonth, onShow = controls::show) }
         val upcoming = ui.upcoming
         if (upcoming == null) {
-            item(key = "heading") { DayHeading(selectedDay, Modifier.pageSideInset()) }
+            item(key = "heading") { PageHeading(selectedDay, Modifier.pageSideInset()) }
             val events = ui.days.on(ui.selected)
             if (events?.isEmpty() == true) {
                 item(key = "empty") { Note("No events") }
             }
             rows(ui.selected, events.orEmpty(), ui, actions)
         } else {
-            item(key = "heading") { DayHeading("Upcoming", Modifier.pageSideInset()) }
+            item(key = "heading") { PageHeading("Upcoming", Modifier.pageSideInset()) }
             if (upcoming.isEmpty()) {
                 item(key = "empty") { Note("No events") }
             }

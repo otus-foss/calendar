@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.settings.domain.ScheduleView
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
+import com.otusfoss.calendar.core.sync.presentation.notice
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleControls
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleLoad
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleUi
@@ -54,7 +55,7 @@ internal fun ScheduleBody(
         ScheduleLoad.Failed -> {
             EmptyState(
                 "Couldn't load events",
-                ui.problem.notice,
+                ui.problem?.notice,
                 Res.drawable.symbol_calendar_month,
                 actionLabel = "Try again",
                 onAction = actions.refresh,
@@ -76,17 +77,9 @@ private fun ProblemNotice(problem: SyncProblem?) {
     var shown by remember { mutableStateOf(problem) }
     if (problem != null) shown = problem
     Collapsible(expanded = problem != null) {
-        Box(Modifier.pageSideInset().padding(top = PageTokens.contentInset)) { PageNote(shown.notice) }
+        Box(Modifier.pageSideInset().padding(top = PageTokens.contentInset)) { shown?.let { PageNote(it.notice) } }
     }
 }
-
-private val SyncProblem?.notice: String
-    get() =
-        when (this) {
-            SyncProblem.SignIn -> "The server rejected the sign-in. Reconnect in Settings."
-            SyncProblem.Server -> "The server returned an error."
-            SyncProblem.Offline, null -> "Couldn't reach the server."
-        }
 
 /** The views that share a page: Day and 3 days are one grid, which keeps its scroll between them. */
 private enum class ViewFamily { Agenda, Grid, Month }

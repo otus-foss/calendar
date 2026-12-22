@@ -33,7 +33,7 @@ class StatusLinesTest {
 
     @Test
     fun unknownTimesAreSaidByName() {
-        assertEquals(StatusLine("Mara’s times are unknown"), inviteLine(attendance(unknown = listOf(mara)), names))
+        assertEquals(StatusLine("Mara's times are unknown"), inviteLine(attendance(unknown = listOf(mara)), names))
         assertEquals(
             "Times are unknown for Mara and Nina",
             inviteLine(attendance(unknown = listOf(mara, nina)), names)?.title,
@@ -51,7 +51,7 @@ class StatusLinesTest {
         assertEquals("You are busy", availabilityDetail(attendance(userBusy = true), names))
         assertEquals("Everyone is free", availabilityDetail(attendance(free = listOf(nina)), names))
         assertEquals(
-            "Eli is busy, Mara’s times are unknown",
+            "Eli is busy, Mara's times are unknown",
             availabilityDetail(attendance(busy = listOf(eli), unknown = listOf(mara)), names),
         )
     }

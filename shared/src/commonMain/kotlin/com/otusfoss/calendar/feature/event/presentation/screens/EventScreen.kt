@@ -1,6 +1,5 @@
 package com.otusfoss.calendar.feature.event.presentation.screens
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -13,15 +12,14 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.Occurrence
+import com.otusfoss.calendar.core.events.presentation.components.AlsoAtThisTime
 import com.otusfoss.calendar.core.events.presentation.components.ReminderSheet
 import com.otusfoss.calendar.core.events.presentation.components.RepeatSheet
 import com.otusfoss.calendar.core.events.presentation.components.ScopeSheet
 import com.otusfoss.calendar.core.events.presentation.shownTitle
 import com.otusfoss.calendar.feature.event.presentation.EventScreenActions
 import com.otusfoss.calendar.feature.event.presentation.EventState
-import com.otusfoss.calendar.feature.event.presentation.components.AlsoAtThisTime
 import com.otusfoss.calendar.feature.event.presentation.components.EventDetailRows
-import com.otusfoss.calendar.feature.event.presentation.components.OtherEvents
 import com.otusfoss.calendar.feature.event.presentation.components.PeopleList
 import com.otusfoss.core.designsystem.calendar.controls.elements.CalendarChip
 import com.otusfoss.core.designsystem.resources.Res
@@ -35,7 +33,6 @@ import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
-import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 
 /**
  * One occurrence: its rows, what else happens then, and who takes part. The bar shows only for an
@@ -59,9 +56,7 @@ fun EventScreen(
             chips = state.calendar?.let { calendar -> { item("calendar") { EventChip(calendar) } } },
         ) {
             if (details != null) {
-                Column(Modifier.padding(barPadding), verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
-                    EventBody(state, details, actions)
-                }
+                Column(Modifier.padding(barPadding)) { EventBody(state, details, actions) }
             }
         }
     }
@@ -84,7 +79,7 @@ private fun EventBody(
         onRepeat = if (editable) ({ sheet = EventSheet.Repeat }) else null,
         onReminder = if (editable) ({ sheet = EventSheet.Reminder }) else null,
     )
-    AlsoAtThisTime(state.clashes, OtherEvents(state::calendarOf, actions.open, actions.held))
+    AlsoAtThisTime(state.clashes, state::calendarOf, actions.open, actions.held)
     // The user's own entry as organizer says nothing; without it an event without guests lists nobody.
     PeopleList(details.people.filterNot { it.me && it.organizer })
     val close = { sheet = null }
