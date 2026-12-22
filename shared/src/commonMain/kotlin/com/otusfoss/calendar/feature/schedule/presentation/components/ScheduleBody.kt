@@ -111,7 +111,7 @@ private fun Views(
         kept.SaveableStateProvider(view.family.name) {
             when (view.family) {
                 ViewFamily.Agenda -> Refreshable(ui, actions) { AgendaView(ui, controls, actions, padding) }
-                ViewFamily.Grid -> DayView(ui, controls, actions, padding)
+                ViewFamily.Grid -> DayView(ui, view, controls, actions, padding)
                 ViewFamily.Month -> Refreshable(ui, actions) { MonthView(ui, controls, actions, dates, padding) }
             }
         }
