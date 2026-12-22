@@ -65,7 +65,7 @@ private fun userCalendars(
         }
 
 /** Null for an object this app cannot read, so one odd calendar does not take the others with it. */
-private fun JsonObject.calendar(): Calendar? =
+internal fun JsonObject.calendar(): Calendar? =
     try {
         JmapJson.decodeFromJsonElement(Calendar.serializer(), this)
     } catch (expected: SerializationException) {
