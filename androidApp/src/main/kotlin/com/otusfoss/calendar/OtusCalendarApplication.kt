@@ -9,6 +9,8 @@ import com.otusfoss.calendar.feature.reminders.domain.ReminderDevice
 import com.otusfoss.core.avatar.FileAvatarStore
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.jmap.login.AndroidLoginStore
+import com.otusfoss.core.jmap.login.AppLoginOffers
+import com.otusfoss.core.jmap.login.OtusApp
 import com.otusfoss.core.settings.presentation.DateFormatSettingsState
 import com.otusfoss.core.storage.KeystoreTextCipher
 import com.otusfoss.core.storage.PreferenceMap
@@ -40,6 +42,7 @@ open class OtusCalendarApplication :
     protected open fun createServices(): CalendarServices =
         CalendarServices(
             AndroidLoginStore(this),
+            mailLogins = AppLoginOffers(this, OtusApp.Mail),
             avatarStore = FileAvatarStore(File(cacheDir, "avatars-v1").absolutePath),
             stores =
                 CalendarDeviceStores(

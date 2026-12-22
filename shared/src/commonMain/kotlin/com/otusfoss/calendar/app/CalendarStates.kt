@@ -12,6 +12,7 @@ import com.otusfoss.calendar.core.calendars.domain.readAccount
 import com.otusfoss.calendar.core.calendars.domain.saved
 import com.otusfoss.calendar.core.events.presentation.EventDeletion
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleWindow
+import com.otusfoss.core.accounts.data.LoginOfferedAccounts
 import com.otusfoss.core.accounts.presentation.AccountsState
 import com.otusfoss.core.avatar.ui.presentation.OwnAvatarsState
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
@@ -26,7 +27,7 @@ internal class CalendarStates(
 ) {
     val toasts: ToastState get() = services.toasts
 
-    val accounts = AccountsState(services.accounts, scope)
+    val accounts = AccountsState(services.accounts, scope, services.mailLogins?.let(::LoginOfferedAccounts))
 
     /**
      * The account whose calendars the pages show, or null for every account. Once the accounts have

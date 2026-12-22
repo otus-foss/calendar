@@ -335,7 +335,8 @@ the docs of the repository, and removes `feature/welcome`. Pictures `accounts`, 
   account, toasts, accounts, avatars.
 - `CalendarServices`: one per process, lazy wiring, a scope for toasts. Repositories come in wave 2.
 - Accounts, Appearance, and Theme pages with Core's screens, working, with their stores.
-- First run from Mail's: Welcome, Connect, Notifications (permission only), Look, Ready.
+- First run from Mail's: Welcome, Connect, Notifications (permission only), Look, Ready. Connect offers the accounts
+  of the Mail build in the same channel as "Continue as …", which copies that sign-in (Core's decision 0023).
 - Android entry points: application, activity, device stores with Core's sealed storage, no backup,
   icon and splash as Mail has them, a debug-only network config that trusts user certificates.
   A build without accounts opens on the first run. iOS compiles with the same `App`.
@@ -444,7 +445,7 @@ Not drawn, or waiting for a decision:
 - Notes, attachments, links, time zones, and "show as free" in the form. Their data survives edits.
 - Deleting a calendar, subscribing to one, sharing, and publishing.
 - CalDAV (Calendar #11), email to attendees (#6), auto-accept rules (#10), snoozing a reminder.
-- Everything that joins the two apps (#5): opening calendar files from a mail, answering an invitation in
+- Everything that joins the two apps (#5) besides copying Mail's sign-in: opening calendar files from a mail, answering an invitation in
   Mail, going from an event to its mail, and mentioning an event in a mail. An invitation that arrives by
   mail shows because the server adds it to the calendar.
 - OAuth. Sign-in uses an app password as in Mail.

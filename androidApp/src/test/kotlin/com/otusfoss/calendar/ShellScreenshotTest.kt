@@ -24,6 +24,7 @@ import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
+import com.otusfoss.core.jmap.login.LoginOffers
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
 import com.otusfoss.core.storage.inMemoryChoice
@@ -66,6 +67,14 @@ class ShellScreenshotTest(
     }
 
     @Test
+    fun firstRunWithMail() {
+        start(firstRunAhead(), mailLogins = MailLogins("alex@studio.test", "alex@home.test"))
+        compose.waitForNode(hasText("Connect an account"))
+        compose.onNodeWithText("Connect an account").performClick()
+        picture("first_run_connect_mail")
+    }
+
+    @Test
     fun accounts() {
         start(firstRunDone(), twoLogins())
         openSettingsPage("Accounts")
@@ -100,8 +109,9 @@ class ShellScreenshotTest(
     private fun start(
         firstRun: FirstRun,
         logins: LoginStore = InMemoryLoginStore(),
+        mailLogins: LoginOffers? = null,
     ) {
-        val services = calendarServices(logins)
+        val services = calendarServices(logins, mailLogins = mailLogins)
         val state = ThemeSettingsState(inMemoryChoice()).apply { select(ThemeChoice(base = theme)) }
         val settings = SharedSettings(theme = state)
         compose.show {

@@ -6,6 +6,16 @@
   <!-- Reminders fire on time. From Android 13 on, a calendar app has the right without asking. -->
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
   <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+  <!-- Copies a saved login from Mail's build of the same channel, once the user picks it. -->
+  <uses-permission android:name="com.otusfoss.mail.permission.COPY_LOGINS" />
+  <uses-permission android:name="com.otusfoss.mail.dev.permission.COPY_LOGINS" />
+  <uses-permission android:name="com.otusfoss.mail.nightly.permission.COPY_LOGINS" />
+  <!-- Android hides other apps from this one unless they are named. Mail's build of the same channel offers its logins. -->
+  <queries>
+    <package android:name="com.otusfoss.mail" />
+    <package android:name="com.otusfoss.mail.dev" />
+    <package android:name="com.otusfoss.mail.nightly" />
+  </queries>
   <application
     android:name=".OtusCalendarApplication"
     android:allowBackup="false"

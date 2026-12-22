@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.feature.onboarding.presentation.screens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +38,8 @@ fun OnboardingScreen(
     var step by rememberSaveable { mutableStateOf(OnboardingStep.Welcome) }
     // Decided once, so granting the permission does not change how many steps there are.
     val asks = rememberSaveable { allowNotifications != null }
+    // From the first step on, so Mail has answered by the time the sign-in shows.
+    LaunchedEffect(accounts) { accounts.offers.load() }
     val steps = OnboardingStep.entries.filter { asks || it != OnboardingStep.Notifications }
     val index = steps.indexOf(step)
     val go = { target: OnboardingStep ->

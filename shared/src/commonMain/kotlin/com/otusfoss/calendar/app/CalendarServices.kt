@@ -41,6 +41,7 @@ import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
+import com.otusfoss.core.jmap.login.LoginOffers
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.core.jmap.login.LoginStoreException
 import kotlinx.coroutines.CoroutineScope
@@ -68,6 +69,8 @@ enum class SavedAccounts { None, Some, Unreadable }
  */
 class CalendarServices(
     private val logins: LoginStore = InMemoryLoginStore(),
+    /** Mail's logins, which the first run offers to copy; null where apps can't ask each other, such as on iOS. */
+    internal val mailLogins: LoginOffers? = null,
     private val avatarStore: AvatarStore = EmptyAvatarStore,
     private val stores: CalendarDeviceStores = CalendarDeviceStores(),
     private val io: CoroutineContext = Dispatchers.IO,
