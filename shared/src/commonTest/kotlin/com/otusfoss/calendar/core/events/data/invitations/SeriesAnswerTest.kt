@@ -100,6 +100,42 @@ class SeriesAnswerTest {
             assertEquals(emptyList(), invited.waiting())
         }
 
+    // Accepted like its series, it has no answer of its own. Its time still tells that it was asked by itself.
+    @Test
+    fun aMovedDateThatWasAcceptedIsDeclinedAlone() =
+        runTest {
+            val id = series("accepted", SECOND to override("needs-action", "start" to "2026-03-10T15:00:00"))
+            val invited = invited(device)
+            invited.repository.answer(occurrence(id, SECOND), Answer.Accepted, ALEX_HOME).send()
+
+            invited.repository.answer(occurrence(id, SECOND), Answer.Declined, ALEX_HOME).send()
+
+            assertEquals("accepted", device.myAnswer(id))
+            assertEquals(mapOf(SECOND to "declined"), ownAnswers(id))
+        }
+
+    @Test
+    fun aDateThatTakesLongerIsDeclinedAlone() =
+        runTest {
+            val id = series("accepted", SECOND to override("accepted", "duration" to "PT3H"))
+
+            invited(device).repository.answer(occurrence(id, SECOND), Answer.Declined, ALEX_HOME).send()
+
+            assertEquals("accepted", device.myAnswer(id))
+            assertEquals(mapOf(SECOND to "declined"), ownAnswers(id))
+        }
+
+    @Test
+    fun theFirstAnswerIsForTheWholeSeriesAlsoFromAMovedDate() =
+        runTest {
+            val id = series("needs-action", SECOND to override("needs-action", "start" to "2026-03-10T15:00:00"))
+
+            invited(device).repository.answer(occurrence(id, SECOND), Answer.Accepted, ALEX_HOME).send()
+
+            assertEquals("accepted", device.myAnswer(id))
+            assertEquals(emptyMap(), ownAnswers(id))
+        }
+
     @Test
     fun aDateAnsweredByItselfChangesByItselfAgain() =
         runTest {
@@ -135,23 +171,23 @@ class SeriesAnswerTest {
         }
 
     /** Mara's weekly series, which the user accepted. [own] is their answer to single dates. */
-    private fun acceptedSeries(vararg own: Pair<String, String>): String {
-        val answers =
-            own.associate { (date, answer) ->
-                date to JsonObject(mapOf(MY_ANSWER to JsonPrimitive(answer)))
-            }
-        return device.account.putEvent(
-            invitation(
-                "Standup",
-                answer = "accepted",
-                more =
-                    arrayOf(
-                        weekly,
-                        "recurrenceOverrides" to JsonObject(answers),
-                    ),
-            ),
-        )
+    private fun acceptedSeries(vararg own: Pair<String, String>): String =
+        series("accepted", *own.map { (date, answer) -> date to override(answer) }.toTypedArray())
+
+    /** Mara's weekly series with the user's [answer], and its [overrides]. */
+    private fun series(
+        answer: String,
+        vararg overrides: Pair<String, JsonObject>,
+    ): String {
+        val dates = "recurrenceOverrides" to JsonObject(overrides.toMap())
+        return device.account.putEvent(invitation("Standup", answer = answer, more = arrayOf(weekly, dates)))
     }
+
+    /** One date with the user's [answer] to it, and what [more] it says. */
+    private fun override(
+        answer: String,
+        vararg more: Pair<String, String>,
+    ) = JsonObject((more.toMap() + (MY_ANSWER to answer)).mapValues { JsonPrimitive(it.value) })
 
     private suspend fun Invited.waiting(): List<String?> =
         repository.pending.first().map { it.event.occurrence.key.recurrenceId }
@@ -160,11 +196,9 @@ class SeriesAnswerTest {
     private fun ownAnswers(id: String): Map<String, String> =
         (device.account.events.getValue(id)["recurrenceOverrides"] as? JsonObject)
             .orEmpty()
-            .mapValues {
-                it.value.jsonObject
-                    .getValue(MY_ANSWER)
-                    .jsonPrimitive.content
-            }
+            .mapValues { it.value.jsonObject[MY_ANSWER] }
+            .filterValues { it != null }
+            .mapValues { (_, answer) -> checkNotNull(answer).jsonPrimitive.content }
 }
 
 // The dates of a weekly series from the invitation's start.

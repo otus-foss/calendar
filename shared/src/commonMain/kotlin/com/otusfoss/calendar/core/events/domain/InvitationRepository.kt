@@ -18,9 +18,9 @@ interface InvitationRepository {
     val pending: Flow<List<Invitation>>
 
     /**
-     * Answers for the whole series, or for [occurrence] alone when its answer is not the series': it
-     * moved and asks again, or was answered by itself. The event is kept in [calendar], which must be
-     * of the same account. The organizer hears of it when the change is sent.
+     * Answers for the whole series, or for [occurrence] alone once the series has an answer and this
+     * one has another, or a time of its own. The event is kept in [calendar], which must be of the same
+     * account. The organizer hears of it when the change is sent.
      */
     suspend fun answer(
         occurrence: OccurrenceKey,

@@ -135,8 +135,8 @@ returns to the view as it was. ✕ clears the text, then the filters, and puts t
   calendar the event is in, else the account's default, else the first that can be written to.
 - Accept, Maybe, and Decline return to the page before and show "Invitation accepted", "Marked as
   maybe", or "Invitation declined" with Undo. The answer leaves the device when the toast goes.
-- An answer counts for the whole series. A date whose own answer differs from it takes the answer for
-  itself alone: one that moved and asks again, or one that was answered by itself.
+- An answer counts for the whole series. Once the series has one, a date with a time of its own or with
+  another answer takes the answer for itself alone: it moved and asked again, or was answered by itself.
 - In the list, a swipe right accepts and a swipe left declines, with the same Undo, in Core's
   `SwipeActions`. Holding a row opens the menu with all three answers. Both take the calendar the
   invitation page would start with.

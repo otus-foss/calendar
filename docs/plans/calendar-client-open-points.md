@@ -87,9 +87,9 @@ Others follow from how the app works:
 
 ### Invitations and people
 
-- An answer counts for the whole series. Only a date that moved and asks again, or that was answered by
-  itself, takes the answer alone. To decline one date of an accepted series first, the app would have to
-  ask "Only this event" or "All events", as Delete does.
+- An answer counts for the whole series. Once the series has one, a date that moved, or that was answered
+  by itself, takes the answer alone. To decline any other date of an accepted series, the app would have
+  to ask "Only this event" or "All events", as Delete does.
 - A pending invitation does not block your time. Declined and cancelled events are hidden.
 - The list and its number cover every account, whichever one the sidebar shows.
 - An invitation that has ended leaves the list within a minute.
@@ -201,6 +201,8 @@ features. These are smaller:
 - If one date of a series in a hidden calendar is deleted elsewhere while its form is open, Save can
   make the series a second time.
 - A change to one date is refused when another device has just taken back that date's last change.
+- Some calendar apps ask again about a date when only its place changes. Once the user accepts such a date,
+  nothing tells it from the others, so declining it then declines the whole series.
 - An answer to one date can be lost in the organizer's calendar when their app had not seen it yet.
   That takes the first change to any date of that series, a change to the place or the guests of the
   answered date, or "This and future events". Other changes keep the answer.
