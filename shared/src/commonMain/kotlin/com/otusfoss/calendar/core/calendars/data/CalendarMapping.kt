@@ -10,8 +10,6 @@ import com.otusfoss.calendar.core.sync.data.CopyState
 import com.otusfoss.calendar.core.sync.data.ObjectKind
 import com.otusfoss.calendar.core.sync.data.ObjectRef
 import com.otusfoss.calendar.core.sync.data.StoredAccount
-import com.otusfoss.calendar.core.sync.data.mayAnswer
-import com.otusfoss.calendar.core.sync.data.mayDelete
 import com.otusfoss.calendar.core.sync.data.shownCalendars
 import com.otusfoss.core.jmap.JmapJson
 import com.otusfoss.core.jmap.calendars.Calendar
@@ -49,22 +47,21 @@ private fun CopyState.userCalendars(
     stored: List<JsonObject>,
 ): List<UserCalendar> =
     stored
-        .mapNotNull { json -> json.calendar()?.let { it to json } }
-        .sortedWith(compareBy(CalendarOrder) { it.first })
-        .map { (calendar, json) ->
+        .mapNotNull { it.calendar() }
+        .sortedWith(CalendarOrder)
+        .map { calendar ->
             val writes = !account.readOnly
             val own = CalendarKey(key, calendar.id)
             UserCalendar(
                 key = own,
                 name = calendar.name,
                 color = calendar.color,
-                shown = calendar.isSubscribed && calendar.isVisible,
+                shown = calendar.isShown,
                 accountDefault = calendar.isDefault,
                 access =
                     CalendarAccess(
                         editEvents = writes && calendar.myRights.mayWriteAll,
-                        answer = writes && json.mayAnswer(),
-                        delete = writes && json.mayDelete(),
+                        answer = writes && calendar.myRights.mayRSVP,
                     ),
                 defaultWaits = waits<ChangeAction.MakeDefault>(own),
                 pending = waits<ChangeAction.Create>(own),

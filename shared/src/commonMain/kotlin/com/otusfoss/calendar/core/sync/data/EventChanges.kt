@@ -79,14 +79,10 @@ class EventChanges internal constructor(
         to: CalendarKey,
         patch: JsonObject = JsonObject(emptyMap()),
         notify: Boolean = false,
-    ): EventKey =
-        if (event.account ==
-            to.account
-        ) {
-            within(event, to, patch, notify)
-        } else {
-            across(event, to, patch, notify)
-        }
+    ): EventKey {
+        val sameAccount = event.account == to.account
+        return if (sameAccount) within(event, to, patch, notify) else across(event, to, patch, notify)
+    }
 
     private fun within(
         event: EventKey,

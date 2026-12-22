@@ -24,15 +24,14 @@ import com.otusfoss.core.jmap.calendars.CalendarEventType
 import com.otusfoss.core.jmap.calendars.CalendarsCapability
 import com.otusfoss.core.jmap.calendars.ParticipantIdentity
 import com.otusfoss.core.jmap.calendars.ParticipantIdentityType
+import com.otusfoss.core.jmap.calendars.SendSchedulingMessages
 import com.otusfoss.core.jmap.calendars.bareAddress
+import com.otusfoss.core.jmap.calendars.onSuccessSetIsDefault
 import com.otusfoss.core.jmap.login.JmapLogin
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
-
-// The JMAP calls of this package that Core's `jmap-calendars` and `JmapConnections` will offer.
-// Everything that talks about calendars goes through here, so it can be replaced in one place.
 
 /** The `Calendar` type as raw JSON: the cache keeps the whole object. */
 private val RawCalendarType = JmapType("Calendar", JmapCapability.CALENDARS, JsonObject.serializer())
@@ -193,7 +192,7 @@ internal class CalendarAccountCalls(
                         create = create?.let { mapOf(CREATION to it) }.orEmpty(),
                         update = update,
                         destroy = listOfNotNull(destroy),
-                        extra = scheduling(notify),
+                        extra = if (notify) SendSchedulingMessages else emptyMap(),
                     )
                 set = call(method)
                 get = call(GetMethod(CalendarEventType, accountId, JmapIds.Of(update.keys.toList())))
@@ -221,7 +220,7 @@ internal class CalendarAccountCalls(
                             accountId,
                             create = create?.let { mapOf(CREATION to it) }.orEmpty(),
                             update = update,
-                            extra = makeDefault?.let { mapOf("onSuccessSetIsDefault" to JsonPrimitive(it)) }.orEmpty(),
+                            extra = makeDefault?.let(::onSuccessSetIsDefault).orEmpty(),
                         ),
                     )
                 get = call(GetMethod(RawCalendarType, accountId))
@@ -262,19 +261,8 @@ private class ChangeCalls(
 }
 
 /** Whether the user may read the calendar's events. */
-internal fun JsonObject.mayRead(): Boolean = right("mayReadItems")
-
-/** Whether the calendar allows the user to answer its invitations. Core's rights do not read it yet. */
-internal fun JsonObject.mayAnswer(): Boolean = right("mayRSVP")
-
-/** Whether the user may delete the calendar. */
-internal fun JsonObject.mayDelete(): Boolean = right("mayDelete")
-
-private fun JsonObject.right(name: String): Boolean =
-    ((this["myRights"] as? JsonObject)?.get(name) as? JsonPrimitive)?.booleanOrNull == true
-
-private fun scheduling(notify: Boolean) =
-    if (notify) mapOf("sendSchedulingMessages" to JsonPrimitive(true)) else emptyMap()
+internal fun JsonObject.mayRead(): Boolean =
+    ((this["myRights"] as? JsonObject)?.get("mayReadItems") as? JsonPrimitive)?.booleanOrNull == true
 
 /** The creation id of the one object a set call creates. */
 internal const val CREATION = "new"

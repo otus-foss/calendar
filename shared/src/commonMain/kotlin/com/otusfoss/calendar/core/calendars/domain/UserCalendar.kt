@@ -37,12 +37,10 @@ data class CalendarAccess(
     val editEvents: Boolean = false,
     /** Answer the invitations in it. */
     val answer: Boolean = false,
-    /** Delete the calendar itself. */
-    val delete: Boolean = false,
 ) {
     companion object {
         /** The user's own calendar. */
-        val Full = CalendarAccess(editEvents = true, answer = true, delete = true)
+        val Full = CalendarAccess(editEvents = true, answer = true)
     }
 }
 

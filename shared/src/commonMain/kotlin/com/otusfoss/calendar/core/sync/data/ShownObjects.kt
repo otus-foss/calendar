@@ -3,6 +3,7 @@ package com.otusfoss.calendar.core.sync.data
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.calendarPatch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -43,7 +44,7 @@ internal fun CopyState.shownCalendars(): Map<CalendarKey, JsonObject> {
 
 /** A calendar the server has not named yet, as it will likely make it: shown, under its device id. */
 private fun ChangeAction.Create.pending(deviceId: String): JsonObject {
-    val shown = mapOf("isSubscribed" to JsonPrimitive(true), "isVisible" to JsonPrimitive(true))
+    val shown = calendarPatch { shown(true) }
     return JsonObject(shown + properties + ("id" to JsonPrimitive(deviceId)))
 }
 

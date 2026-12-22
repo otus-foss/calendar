@@ -11,16 +11,14 @@ import com.otusfoss.calendar.core.sync.data.ObjectKind
 import com.otusfoss.calendar.core.sync.data.WaitingChange
 import com.otusfoss.calendar.core.sync.data.deviceId
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
+import com.otusfoss.core.jmap.calendars.calendarPatch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlin.uuid.Uuid
 
 /** The calendars of [devices], shared in [scope]. Changes go through its queue. */
@@ -38,22 +36,17 @@ class StoredCalendarRepository(
     override suspend fun setShown(
         calendar: CalendarKey,
         shown: Boolean,
-    ): ChangeResult {
-        val visible = mapOf("isVisible" to JsonPrimitive(shown))
-        // A calendar shared with the user shows only once they also subscribe to it.
-        val subscribed = if (shown) mapOf("isSubscribed" to JsonPrimitive(true)) else emptyMap()
-        return update(calendar, JsonObject(visible + subscribed))
-    }
+    ): ChangeResult = update(calendar, calendarPatch { shown(shown) })
 
     override suspend fun rename(
         calendar: CalendarKey,
         name: String,
-    ): ChangeResult = update(calendar, property("name", JsonPrimitive(name)))
+    ): ChangeResult = update(calendar, calendarPatch { name(name) })
 
     override suspend fun recolor(
         calendar: CalendarKey,
         color: String?,
-    ): ChangeResult = update(calendar, property("color", color?.let(::JsonPrimitive) ?: JsonNull))
+    ): ChangeResult = update(calendar, calendarPatch { color(color) })
 
     override suspend fun makeDefault(calendar: CalendarKey): ChangeResult =
         queue(calendar.account, calendar.id, ChangeAction.MakeDefault)
@@ -61,7 +54,7 @@ class StoredCalendarRepository(
     override suspend fun create(
         account: AccountKey,
         name: String,
-    ): ChangeResult = queue(account, deviceId(), ChangeAction.Create(property("name", JsonPrimitive(name))))
+    ): ChangeResult = queue(account, deviceId(), ChangeAction.Create(calendarPatch { name(name) }))
 
     private suspend fun update(
         calendar: CalendarKey,
@@ -77,11 +70,6 @@ class StoredCalendarRepository(
             val id = Uuid.random().toString()
             listOf(WaitingChange(id, account.loginId, account.accountId, ObjectKind.Calendar, target, action))
         }
-
-    private fun property(
-        name: String,
-        value: JsonElement,
-    ) = JsonObject(mapOf(name to value))
 }
 
 internal fun sameCalendars(
