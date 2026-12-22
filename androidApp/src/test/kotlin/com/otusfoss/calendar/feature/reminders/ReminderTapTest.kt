@@ -1,7 +1,9 @@
 package com.otusfoss.calendar.feature.reminders
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import com.otusfoss.calendar.MainActivity
@@ -9,7 +11,7 @@ import com.otusfoss.calendar.ReminderOpenActivity
 import com.otusfoss.calendar.chevronBack
 import com.otusfoss.calendar.firstRunChoice
 import com.otusfoss.calendar.sample.SampleEvents
-import com.otusfoss.calendar.waitForText
+import com.otusfoss.calendar.waitForNode
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -37,7 +39,7 @@ class ReminderTapTest {
     @Test
     fun tappingAReminderOpensItsEventOverTheSchedule() {
         val phone = ApplicationProvider.getApplicationContext<ReminderTestApplication>()
-        compose.waitForText("Schedule")
+        compose.waitForNode(hasContentDescription("New event"))
         compose.runOnUiThread {
             phone.clock.moveTo(14, "13:45")
             phone.have(SampleEvents.posterReview)
@@ -54,6 +56,6 @@ class ReminderTapTest {
 
         compose.onNodeWithText("Event").assertIsDisplayed()
         compose.chevronBack()
-        compose.onNodeWithText("Schedule").assertIsDisplayed()
+        compose.onNodeWithContentDescription("New event").assertIsDisplayed()
     }
 }

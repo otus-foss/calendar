@@ -2,6 +2,7 @@ package com.otusfoss.calendar
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -60,7 +61,7 @@ class OnboardingTest {
         assertEquals(1, asked)
         compose.onNodeWithText("Continue").performClick()
         compose.onNodeWithText("Open calendar").performClick()
-        compose.onNodeWithText("Schedule").assertIsDisplayed()
+        compose.onNodeWithContentDescription("New event").assertIsDisplayed()
         assertTrue(firstRun.isFinished)
     }
 
@@ -114,7 +115,7 @@ class OnboardingTest {
         val firstRun = firstRunAhead()
         assertFalse(firstRun.isFinished)
         start(firstRun, twoLogins())
-        compose.waitForNode(hasText("Schedule"))
+        compose.waitForNode(hasContentDescription("New event"))
         compose.onNodeWithText("Otus Calendar").assertDoesNotExist()
         assertTrue(firstRun.isFinished)
     }
@@ -124,7 +125,7 @@ class OnboardingTest {
         val firstRun = firstRunAhead()
         val services = calendarServices(twoLogins(), MockEngine { awaitCancellation() })
         compose.show { App(services = services, firstRun = firstRun) }
-        compose.waitForNode(hasText("Schedule"))
+        compose.waitForNode(hasContentDescription("New event"))
         assertTrue(firstRun.isFinished)
         compose.openFromSidebar("Settings")
         compose.onNodeWithText("Accounts").assertIsDisplayed()
@@ -135,7 +136,7 @@ class OnboardingTest {
     fun accountsThatCannotBeReadOpenThePagesAndAreAskedForAgainNextTime() {
         val firstRun = firstRunAhead()
         start(firstRun, UnreadableLogins)
-        compose.waitForNode(hasText("Schedule"))
+        compose.waitForNode(hasContentDescription("New event"))
         compose.onNodeWithText("Otus Calendar").assertDoesNotExist()
         assertFalse(firstRun.isFinished)
         compose.openFromSidebar("Settings")
