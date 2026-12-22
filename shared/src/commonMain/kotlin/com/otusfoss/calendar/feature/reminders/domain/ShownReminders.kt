@@ -7,6 +7,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
+/** The entry for the time of the last check; a mark starts with a time, so none is called this. */
+private const val LAST_CHECK = "last-check"
+
 /** How long an entry outlives its event, whose end may still be moved. */
 private val KEPT_AFTER_END = 7.days
 
@@ -21,12 +24,19 @@ class ShownReminders(
     /** Held while the store is read and written back, so a removal and a check cannot mix. */
     private val lock = Mutex()
 
+    /** When [add] last ran, which is each check with notifications allowed; null before the first. */
+    val lastCheck: Instant?
+        get() = store.read()[LAST_CHECK]?.toLongOrNull()?.let(Instant::fromEpochMilliseconds)
+
     operator fun contains(reminder: Reminder): Boolean {
         val shown = store.read()
         return reminder.marks().any { it in shown }
     }
 
-    /** Notes [reminders] as shown, and forgets those whose events were over a week before [now]. */
+    /**
+     * Notes [reminders] as shown at the check at [now], and forgets those whose events were over a
+     * week before it.
+     */
     suspend fun add(
         reminders: List<Reminder>,
         now: Instant,
@@ -39,7 +49,7 @@ class ShownReminders(
             }
         val oldest = (now - KEPT_AFTER_END).toEpochMilliseconds()
         val kept = stored.filterValues { it.substringBefore(' ').toLong() > oldest }
-        val next = kept + added
+        val next = kept + added + (LAST_CHECK to now.toEpochMilliseconds().toString())
         if (next != stored) store.write(next)
     }
 

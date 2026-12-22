@@ -30,6 +30,13 @@ safe to run at any time, and runs never overlap. It runs:
 - after a restart, an app update, a change of the time or zone, or of the exact alarm permission;
 - after each background sync, and when the app comes to the front.
 
+Only a reminder that came due since the last check sounds. One that was past before the device knew
+its event, as when a 14:00 event is saved at 13:50 with a reminder 15 minutes before, or right after
+signing in, is noted as shown without a notification. With no check before, nothing in the past
+sounds. A phone that was off at the time still shows the reminder once it starts, while the event
+runs. The time of the last check is kept with the shown reminders, and moves only while
+notifications are allowed, so one that came due while they were off still shows.
+
 An alarm carries nothing. It only asks for another run, which reads the events again, so the alarm of
 a moved or deleted event shows nothing wrong. At most 64 alarms are set at once (Android allows 500),
 one of them a week ahead. The last one to fire plans the ones after it.

@@ -46,7 +46,8 @@ class ShownRemindersTest {
 
             shown.add(emptyList(), now + 8.days)
             assertFalse(fair in shown)
-            assertEquals(emptyMap<String, String>(), store.read())
+            assertEquals(setOf("last-check"), store.read().keys)
+            assertEquals(now + 8.days, shown.lastCheck)
         }
 
     @Test

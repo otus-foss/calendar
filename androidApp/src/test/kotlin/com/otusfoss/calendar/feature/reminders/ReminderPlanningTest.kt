@@ -131,6 +131,7 @@ class ReminderPlanningTest {
         val deadline = SampleEvents.event(14, "14:00", "14:00", "Send invoices", null, SampleCalendars.work)
         phone.remind(deadline, listOf(0.minutes))
         phone.have(deadline)
+        phone.check()
         phone.clock.moveTo(14, "14:00")
         phone.check()
         assertEquals(listOf("Send invoices"), phone.titles())
