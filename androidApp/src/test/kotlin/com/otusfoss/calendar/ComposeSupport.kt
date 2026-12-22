@@ -30,10 +30,11 @@ internal fun ComposeTestRule.waitForText(text: String) = waitForNode(hasText(tex
 /** The back chevron at the top of a page or a first-run step. */
 internal fun ComposeTestRule.chevronBack() = onNodeWithContentDescription("Back").performClick()
 
-/** Opens the sidebar from the Schedule, then its [entry]. */
+/** Opens the sidebar from the Schedule, then its [entry]: a row such as Invitations, or the Settings gear. */
 internal fun ComposeTestRule.openFromSidebar(entry: String) {
     waitForNode(hasContentDescription("Open navigation"))
     onNodeWithContentDescription("Open navigation").performClick()
-    waitForNode(hasText(entry) and isSelectable())
-    onNode(hasText(entry) and isSelectable()).performClick()
+    val row = (hasText(entry) and isSelectable()) or hasContentDescription(entry)
+    waitForNode(row)
+    onNode(row).performClick()
 }

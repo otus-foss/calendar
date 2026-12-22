@@ -1,0 +1,23 @@
+package com.otusfoss.calendar.feature.calendars.presentation
+
+import com.otusfoss.calendar.core.calendars.domain.AccountKey
+import com.otusfoss.calendar.core.calendars.domain.CalendarKey
+import com.otusfoss.core.designsystem.theme.colors.FolderColor
+
+/** What the Calendars page does. */
+data class CalendarsActions(
+    val onBack: () -> Unit,
+    val onOpen: (CalendarKey) -> Unit,
+    val onShownChange: (CalendarKey, Boolean) -> Unit,
+    val onCreate: (AccountKey, String) -> Unit,
+    val onRetry: () -> Unit,
+    val onAccounts: () -> Unit,
+)
+
+/** What one calendar's page does. */
+data class CalendarActions(
+    val onBack: () -> Unit,
+    val onRename: (String) -> Unit,
+    val onRecolor: (FolderColor) -> Unit,
+    val onShownChange: (Boolean) -> Unit,
+)

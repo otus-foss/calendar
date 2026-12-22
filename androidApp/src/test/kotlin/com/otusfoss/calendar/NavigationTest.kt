@@ -82,7 +82,7 @@ class NavigationTest {
                 .fetchSemanticsNode()
                 .boundsInRoot.center.y
         compose.onRoot().performTouchInput { swipe(Offset(width * 0.2f, title), Offset(width * 0.8f, title)) }
-        compose.waitForNode(hasText("Settings") and isSelectable())
+        compose.waitForNode(hasContentDescription("Settings"))
         compose.onNode(hasText("Invitations") and isSelectable()).assertIsSelected()
     }
 
@@ -107,9 +107,9 @@ class NavigationTest {
     fun aReminderClosesTheSidebar() {
         compose.waitForNode(hasContentDescription("Open navigation"))
         compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.waitForNode(hasText("Settings") and isSelectable())
+        compose.waitForNode(hasContentDescription("Settings"))
         openReminder()
-        compose.waitUntil { compose.onAllNodes(hasText("Settings")).fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil { compose.onAllNodes(hasContentDescription("Settings")).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText("Event").assertIsDisplayed()
     }
 
