@@ -36,9 +36,8 @@ private fun EventChanges.remove(
     key: OccurrenceKey,
     scope: SeriesScope,
 ) {
-    val occurrence = stored.occurrence(key.recurrenceId, zone)
-    val notify = stored.hasGuests() || occurrence?.event?.hasGuests() == true
-    val id = occurrence?.recurrenceId
+    val notify = stored.hasGuests()
+    val id = stored.occurrence(key.recurrenceId, zone)?.recurrenceId
     if (scope == SeriesScope.All || !stored.isRecurring) {
         delete(key.event, notify)
     } else if (id != null) {
@@ -58,8 +57,6 @@ private fun CalendarEvent.without(
     } else {
         endedBefore(id)
     }
-
-private fun CalendarEvent.hasGuests(): Boolean = Participation(this, emptyList()).hasPeople
 
 /** Whether a series with an end has no occurrence left. */
 private fun CalendarEvent.isSpent(): Boolean {

@@ -44,6 +44,12 @@ internal class DraftChange(
     /** Whether the server tells them. */
     val notify: Boolean = guests && public
 
+    /**
+     * Whether the server tells them when the series is split, which ends theirs and starts one with a
+     * new uid: whatever else changed, if the user speaks for the event.
+     */
+    val notifySplit: Boolean = shown.occurrence.access.edit && (guests || stored.hasGuests())
+
     /** Whether a new time, or a new organizer, needs everyone's answer again. */
     val asksAgain: Boolean = guests && (time || account)
 

@@ -71,8 +71,8 @@ internal class EventEdit(
         // The split gave it a uid of its own already.
         val next = CalendarEvent(unanswered.json.patched(JsonObject(change.reissued(unanswered) - "uid")))
         // The old series is cut last: if the new one is refused, nothing is lost.
-        val added = create(draft.calendar, next.json, change.notify)
-        save(reissued(split.patch, stored))
+        val added = create(draft.calendar, next.json, change.notifySplit)
+        save(reissued(split.patch, stored), change.notifySplit)
         return placed(added, next)
     }
 
@@ -86,9 +86,12 @@ internal class EventEdit(
         return eventPatch(stored, CalendarEvent(stored.json.patched(patch).patched(JsonObject(own))))
     }
 
-    private fun EventChanges.save(patch: JsonObject): EventKey {
-        if (change.calendar) return move(reading.key, draft.calendar, patch, change.notify)
-        patch(reading.key, patch, change.notify)
+    private fun EventChanges.save(
+        patch: JsonObject,
+        notify: Boolean = change.notify,
+    ): EventKey {
+        if (change.calendar) return move(reading.key, draft.calendar, patch, notify)
+        patch(reading.key, patch, notify)
         return reading.key
     }
 

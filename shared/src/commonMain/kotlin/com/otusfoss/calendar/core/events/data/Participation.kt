@@ -3,6 +3,7 @@ package com.otusfoss.calendar.core.events.data
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.people.domain.Attendee
 import com.otusfoss.calendar.core.people.domain.Person
+import com.otusfoss.calendar.core.sync.data.patched
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.EventParticipant
 import com.otusfoss.core.jmap.calendars.ParticipantIdentity
@@ -75,6 +76,11 @@ private val EventParticipant.answer: Answer?
             ParticipationStatus.Declined.value -> Answer.Declined
             else -> null
         }
+
+/** Whether anyone besides the organizer takes part, in the event or in one of its occurrences. */
+internal fun CalendarEvent.hasGuests(): Boolean =
+    Participation(this, emptyList()).hasPeople ||
+        overrides().values.any { Participation(CalendarEvent(json.patched(it)), emptyList()).hasPeople }
 
 /** Someone who takes part, or invites, under [address]. */
 internal fun identityOf(address: String): ParticipantIdentity =

@@ -147,6 +147,8 @@ calendars.events.save {
 The changes of one block show together and are sent in order: each needs the one before it. So put
 what destroys last. A move into another account is a create there under the same `uid` and then a
 destroy here, which may be on another login. `notify = true` sends `sendSchedulingMessages`.
+"This and future events" tells the guests whatever changed, a reminder included: their series ends
+and one with a new `uid` starts. Only an organizer's split does.
 
 Changes of one object go out in the order they were made, one sender per login at a time. No
 `ifInState` is sent. After a change is accepted, the object is read back and replaces the change in
