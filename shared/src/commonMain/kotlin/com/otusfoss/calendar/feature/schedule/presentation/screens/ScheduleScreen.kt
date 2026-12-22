@@ -27,6 +27,7 @@ import com.otusfoss.calendar.feature.schedule.presentation.components.weekStrip
 import com.otusfoss.core.designsystem.calendar.grid.components.pinchSteps
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
+import com.otusfoss.core.designsystem.theme.tokens.core.Sizes
 import kotlinx.datetime.LocalDateTime
 
 /** The page the app opens on: the panel with its week strip, one of the four views, and the bar. */
@@ -60,7 +61,7 @@ fun ScheduleScreen(
             SchedulePanel(ui, controls, dates, room, search, strip, actions.openNavigation)
             ViewOrResults(search?.results, padding, Modifier.weight(1f).fillMaxWidth()) {
                 val pinching = Modifier.pinchSteps(onSpread = controls::spread, onPinch = controls::pinch)
-                Box(Modifier.restingHeight(strip.missing).then(pinching)) {
+                Box(Modifier.restingHeight(strip.missing, bar = padding.calculateBottomPadding()).then(pinching)) {
                     ScheduleBody(ui, controls, actions, dates, padding)
                 }
             }
@@ -87,11 +88,16 @@ private fun ViewOrResults(
 
 /**
  * Keeps the view at its resting height while the week strip is away, [missing] that much, so its
- * scroll is never cut short. With no height left, under search's open room, it is not drawn, or a
- * sliver of it would show beside the bar.
+ * scroll is never cut short. As the year or search's room closes in on the [bar], the view fades out,
+ * or slivers of it would stay beside the bar.
  */
-private fun Modifier.restingHeight(missing: Dp) =
-    layout { measurable, constraints ->
-        val view = measurable.measure(constraints.offset(vertical = -missing.roundToPx()))
-        layout(view.width, constraints.maxHeight) { if (view.height > 0) view.place(0, 0) }
+private fun Modifier.restingHeight(
+    missing: Dp,
+    bar: Dp,
+) = layout { measurable, constraints ->
+    val view = measurable.measure(constraints.offset(vertical = -missing.roundToPx()))
+    val aboveBar = view.height - bar.toPx()
+    layout(view.width, constraints.maxHeight) {
+        if (aboveBar > 0f) view.placeWithLayer(0, 0) { alpha = (aboveBar / Sizes.edgeFade.toPx()).coerceAtMost(1f) }
     }
+}

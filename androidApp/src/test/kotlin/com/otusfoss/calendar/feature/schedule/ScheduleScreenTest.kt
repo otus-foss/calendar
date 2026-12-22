@@ -1,6 +1,8 @@
 package com.otusfoss.calendar.feature.schedule
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -77,6 +79,18 @@ class ScheduleScreenTest {
 
         compose.onNodeWithText("October 2026").performClick()
         compose.onNodeWithText("2026").assertExists()
+    }
+
+    @Test
+    fun nothingOfTheViewShowsBesideTheBarUnderTheOpenYear() {
+        show(ScheduleScene())
+        compose.onNodeWithText("Wednesday, 14 October").assertIsDisplayed()
+
+        repeat(2) { compose.onNodeWithText("October 2026").performClick() }
+        compose.onNodeWithText("Wednesday, 14 October").assertIsNotDisplayed()
+
+        compose.pressBack()
+        compose.onNodeWithText("Wednesday, 14 October").assertIsDisplayed()
     }
 
     @Test
