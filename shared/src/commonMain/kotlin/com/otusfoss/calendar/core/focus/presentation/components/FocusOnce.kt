@@ -1,4 +1,4 @@
-package com.otusfoss.calendar.core.focus.presentation
+package com.otusfoss.calendar.core.focus.presentation.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

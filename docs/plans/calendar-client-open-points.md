@@ -203,6 +203,8 @@ features. These are smaller:
 - A shared calendar in which the user may change only their own events counts as read-only.
 - A server limits how many people an event takes; Stalwart's limit is 20. The app does not check it, so
   a save with more fails with the usual toast.
+- When a whole series is deleted, someone who was invited to a single date keeps that date in their
+  calendar. Stalwart sends them the cancellation by mail, but does not apply it to a copy of one date.
 
 ## Smaller decisions
 

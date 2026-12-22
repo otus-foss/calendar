@@ -12,7 +12,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
-import com.otusfoss.calendar.core.focus.presentation.FocusOnce
+import com.otusfoss.calendar.core.focus.presentation.components.FocusOnce
 import com.otusfoss.calendar.core.people.domain.PeopleSearch
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.people.presentation.avatar

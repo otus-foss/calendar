@@ -21,7 +21,7 @@ import androidx.compose.ui.text.input.ImeAction
 import com.otusfoss.calendar.core.events.presentation.formatReminders
 import com.otusfoss.calendar.core.events.presentation.formatRepeat
 import com.otusfoss.calendar.core.events.presentation.formatShortDay
-import com.otusfoss.calendar.core.focus.presentation.FocusOnce
+import com.otusfoss.calendar.core.focus.presentation.components.FocusOnce
 import com.otusfoss.calendar.feature.event.presentation.EventForm
 import com.otusfoss.calendar.feature.event.presentation.EventFormState
 import com.otusfoss.core.dateformat.formatLongDay

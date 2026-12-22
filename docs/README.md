@@ -32,7 +32,7 @@ Use JDK 21 and Android Studio with the Kotlin Multiplatform plugin. Install Andr
 `ANDROID_HOME` or add `sdk.dir=/your/android/sdk` to untracked `local.properties`. Open this
 directory in Android Studio and run `androidApp`.
 
-The build compiles the shared Otus libraries from an core checkout next to this one,
+The build compiles the shared Otus libraries from a core checkout next to this one,
 `../core`, or from the checkout the `otus.core.path` Gradle property names. See
 [Shared libraries](shared-libraries.md).
 
