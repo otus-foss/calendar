@@ -99,6 +99,26 @@ class SeriesSavingTest {
         }
 
     @Test
+    fun thisAndFutureInAnotherCalendarLeavesTheEarlierEventsInTheirs() =
+        runTest {
+            server.addCalendar("Work", "work")
+            weekly()
+            val repository = with(events) { synced() }
+            val before = repository.week(1).calendar
+            val work = before.copy(id = "work")
+
+            repository.edit(repository.week(1), SeriesScope.Following) { it.copy(calendar = work) }
+
+            assertEquals(listOf(before, work, work), repository.listed().map { it.calendar })
+            assertEquals(
+                setOf(setOf(before.id), setOf("work")),
+                server.events.values
+                    .map { it.getValue("calendarIds").jsonObject.keys }
+                    .toSet(),
+            )
+        }
+
+    @Test
     fun aSplitTellsTheGuestsWhenOnlyTheReminderOrTheCalendarChanged() =
         runTest {
             server.addCalendar("Work", "work")

@@ -139,7 +139,6 @@ Several shared parts still end in "…", such as the toast and the notice in a b
 - A change the server refuses without a clear reason is tried three times and then dropped.
 - "This and future events" makes a new series first and then ends the old one. If the second step is
   refused, the new series is deleted again.
-- "This and future events" with a new calendar also moves the earlier events.
 - A guest who changes only their reminder for "This and future events" still splits the series.
 - Alarms: at most 64 at a time, up to 28 days before the event. The background sync runs every 4 hours.
 - After a page change, taps are ignored for 240 ms, so the second tap of a double tap does nothing. Mail
