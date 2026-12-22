@@ -90,6 +90,22 @@ class EventDeletingTest {
         }
 
     @Test
+    fun theOneEventShownOfARuleWithinADayLeavesItsSeries() =
+        runTest {
+            val counted = rule("hourly", "interval" to number(8), "count" to number(20))
+            val ending = rule("hourly", "interval" to number(8), "until" to text("2026-10-30T09:30:00"))
+            server.putEvent(stored("Pills", extra = arrayOf(counted)))
+            server.putEvent(stored("Drops", extra = arrayOf(ending)))
+            val repository = with(events) { synced() }
+
+            repository.delete(repository.titled("Pills").key, SeriesScope.This).send()
+            repository.delete(repository.titled("Drops").key, SeriesScope.This).send()
+
+            assertEquals(emptyList(), repository.listed())
+            assertEquals(listOf("Pills", "Drops"), server.titles())
+        }
+
+    @Test
     fun anOccurrenceMovedToAnotherDayIsTheOneDeleted() =
         runTest {
             val moved = "2026-10-21T09:30:00" to JsonObject(mapOf("start" to text("2026-10-23T16:00:00")))
