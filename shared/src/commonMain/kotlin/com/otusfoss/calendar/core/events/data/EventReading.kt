@@ -26,12 +26,12 @@ import kotlin.time.Duration
  * one place that turns server objects into what screens show.
  */
 internal class EventReading(
-    private val key: EventKey,
+    val key: EventKey,
     val stored: CalendarEvent,
-    private val occurrence: EventOccurrence,
-    private val calendar: EventCalendar,
-    private val calendars: EventCalendars,
-    private val zone: TimeZone,
+    val occurrence: EventOccurrence,
+    val calendar: EventCalendar,
+    val calendars: EventCalendars,
+    val zone: TimeZone,
 ) {
     private val event = occurrence.event
     val participation = Participation(event, calendar.addresses)
@@ -78,13 +78,20 @@ internal fun CalendarEvent.reminderTimes(calendars: List<EventCalendar>): List<D
 internal fun recurrenceText(id: LocalDateTime): String = LocalDateTime.Formats.ISO.format(id)
 
 /** Its times on the clock. Whole days end at a midnight, and nothing ends before it starts. */
-private fun EventOccurrence.time(): EventTime {
-    if (event.allDay) {
-        val after = if (end.time == LocalTime(0, 0)) end.date else end.date.plus(1, DateTimeUnit.DAY)
-        return EventTime.wholeDays(start.date, maxOf(start.date, after.minus(1, DateTimeUnit.DAY)))
+private fun EventOccurrence.time(): EventTime =
+    when {
+        event.allDay -> wholeDays()
+        end > start -> EventTime(start, end)
+        else -> countedFromStart()
     }
-    if (end > start) return EventTime(start, end)
-    // Clocks that go back make an end read as at or before the start, so its length counts from there.
+
+private fun EventOccurrence.wholeDays(): EventTime {
+    val after = if (end.time == LocalTime(0, 0)) end.date else end.date.plus(1, DateTimeUnit.DAY)
+    return EventTime.wholeDays(start.date, maxOf(start.date, after.minus(1, DateTimeUnit.DAY)))
+}
+
+// Clocks that go back make an end read as at or before the start, so its length counts from there.
+private fun EventOccurrence.countedFromStart(): EventTime {
     val length = event.period(TimeZone.UTC)?.let { it.end.toInstant(TimeZone.UTC) - it.start.toInstant(TimeZone.UTC) }
     val after = start.toInstant(TimeZone.UTC) + (length ?: Duration.ZERO)
     return EventTime(start, after.toLocalDateTime(TimeZone.UTC))

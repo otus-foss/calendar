@@ -1,0 +1,69 @@
+package com.otusfoss.calendar.core.events.data
+
+import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import com.otusfoss.calendar.core.events.domain.SeriesScope
+import com.otusfoss.calendar.core.sync.data.EventChanges
+import com.otusfoss.calendar.core.sync.data.patched
+import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.recurrence.endedBefore
+import com.otusfoss.core.jmap.calendars.recurrence.excludedOccurrence
+import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
+import com.otusfoss.core.jmap.calendars.recurrence.occurrences
+import com.otusfoss.core.jmap.calendars.recurrence.recurrence
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * Deletes what [scope] names of [key]'s event, and tells its people. An event or occurrence that is
+ * gone already needs nothing.
+ */
+internal fun EventChanges.remove(
+    snapshot: EventSnapshot,
+    key: OccurrenceKey,
+    scope: SeriesScope,
+): Boolean {
+    val stored = snapshot.events[key.event] ?: return true
+    return allowedByRule { remove(stored, snapshot.zone, key, scope) }
+}
+
+private fun EventChanges.remove(
+    stored: CalendarEvent,
+    zone: TimeZone,
+    key: OccurrenceKey,
+    scope: SeriesScope,
+) {
+    val occurrence = stored.occurrence(key.recurrenceId, zone)
+    val notify = stored.hasGuests() || occurrence?.event?.hasGuests() == true
+    val id = occurrence?.recurrenceId
+    if (scope == SeriesScope.All || !stored.isRecurring) {
+        delete(key.event, notify)
+    } else if (id != null) {
+        val patch = stored.without(id, scope)
+        // Without a patch nothing of the series would be left.
+        if (patch == null) delete(key.event, notify) else patch(key.event, patch, notify)
+    }
+}
+
+/** The patch that takes the occurrence [id], or it and all after it, out of the series. */
+private fun CalendarEvent.without(
+    id: LocalDateTime,
+    scope: SeriesScope,
+): JsonObject? =
+    if (scope == SeriesScope.This) {
+        excludedOccurrence(id).takeUnless { CalendarEvent(json.patched(it)).isSpent() }
+    } else {
+        endedBefore(id)
+    }
+
+private fun CalendarEvent.hasGuests(): Boolean = Participation(this, emptyList()).hasPeople
+
+/** Whether a series with an end has no occurrence left. */
+private fun CalendarEvent.isSpent(): Boolean {
+    val span = span() ?: return false
+    val rule = recurrence
+    val endless = if (rule == null) "recurrenceRule" in json else rule.count == null && rule.until == null
+    return !endless && occurrences(span.first, span.first.plus(1, DateTimeUnit.CENTURY), TimeZone.UTC).isEmpty()
+}

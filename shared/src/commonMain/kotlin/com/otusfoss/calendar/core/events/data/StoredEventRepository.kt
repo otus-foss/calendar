@@ -75,7 +75,12 @@ class StoredEventRepository(
     override suspend fun delete(
         key: OccurrenceKey,
         scope: SeriesScope,
-    ): HeldChange = withContext(work) { devices.events.hold { remove(current(), key, scope) } }
+    ): HeldChange =
+        withContext(work) {
+            var accepted = true
+            val held = devices.events.hold { accepted = remove(current(), key, scope) }
+            if (accepted) held else RefusedDelete
+        }
 
     private fun current() =
         EventSnapshot(
@@ -107,6 +112,13 @@ class StoredEventRepository(
             .occurrences(days.start, days.endInclusive, zone)
             .mapNotNull { reading(key, stored, it, calendar) }
     }
+}
+
+/** A delete that was not allowed: there is nothing to take back, and sending it says so. */
+private object RefusedDelete : HeldChange {
+    override suspend fun undo() = Unit
+
+    override suspend fun send(): ChangeResult = ChangeResult.Refused
 }
 
 // Display order, and then the keys, so equal events keep their places from one reading to the next.

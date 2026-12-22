@@ -1,9 +1,13 @@
 package com.otusfoss.calendar.core.events.data
 
 import com.otusfoss.calendar.core.events.domain.EventDetails
+import com.otusfoss.calendar.core.events.domain.EventDraft
+import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
+import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.calendar.testing.FakeAccount
 import com.otusfoss.calendar.testing.TestDevice
@@ -12,11 +16,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateRange
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import kotlin.coroutines.EmptyCoroutineContext
@@ -123,3 +129,57 @@ internal fun alert(
 
 internal fun alerts(vararg list: JsonObject): Pair<String, JsonElement> =
     "alerts" to JsonObject(list.mapIndexed { index, alert -> "a$index" to alert }.toMap())
+
+/** The draft the form starts an edit of this occurrence with. */
+internal fun EventDetails.draft(): EventDraft =
+    EventDraft(
+        key = occurrence.key,
+        calendar = occurrence.calendar,
+        title = occurrence.title,
+        time = occurrence.time,
+        place = occurrence.place.orEmpty(),
+        repeat = repeat,
+        reminders = reminders,
+        people = people.filterNot { it.organizer || it.me }.map { it.person },
+    )
+
+/** Saves what [edit] makes of the draft of [occurrence]. */
+internal suspend fun StoredEventRepository.edit(
+    occurrence: Occurrence,
+    scope: SeriesScope = SeriesScope.All,
+    edit: (EventDraft) -> EventDraft,
+): ChangeResult = save(edit(details(occurrence.key).draft()), scope)
+
+/** Every `CalendarEvent/set` the server got, as its arguments. */
+internal fun EventsDevice.recordSets(): List<JsonObject> {
+    val sets = mutableListOf<JsonObject>()
+    device.alex.methodError = { method, arguments ->
+        if (method == "CalendarEvent/set") sets += arguments
+        null
+    }
+    return sets
+}
+
+internal fun JsonObject.telling(): Boolean = this["sendSchedulingMessages"] == flag(true)
+
+/** The patch of the one event a set updates. */
+internal fun JsonObject.patch(): JsonObject =
+    getValue("update")
+        .jsonObject.values
+        .single()
+        .jsonObject
+
+internal fun JsonObject.string(name: String): String? = (get(name) as? JsonPrimitive)?.content
+
+/** October's [day] at [hour]:[minute]. */
+internal fun at(
+    day: Int,
+    hour: Int,
+    minute: Int = 0,
+) = LocalDateTime(2026, 10, day, hour, minute)
+
+internal fun hour(
+    day: Int,
+    hour: Int,
+    minute: Int = 0,
+) = EventTime(at(day, hour, minute), at(day, hour + 1, minute))

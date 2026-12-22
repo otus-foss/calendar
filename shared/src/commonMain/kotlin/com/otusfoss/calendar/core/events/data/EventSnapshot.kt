@@ -33,11 +33,10 @@ internal class EventSnapshot(
         calendar: EventCalendar? = calendars.of(key, stored),
     ): EventReading? = calendar?.let { EventReading(key, stored, occurrence, it, calendars, zone) }
 
-    fun reading(key: OccurrenceKey): EventReading? {
-        val stored = events[key.event] ?: return null
-        val occurrence = stored.occurrence(key.recurrenceId, zone) ?: return null
-        return reading(key.event, stored, occurrence)
-    }
+    fun reading(key: OccurrenceKey): EventReading? =
+        events[key.event]?.let { stored ->
+            stored.occurrence(key.recurrenceId, zone)?.let { reading(key.event, stored, it) }
+        }
 
     fun details(key: OccurrenceKey): EventDetails? = reading(key)?.details()
 }

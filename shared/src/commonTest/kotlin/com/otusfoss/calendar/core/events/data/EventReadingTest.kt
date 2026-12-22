@@ -24,12 +24,6 @@ class EventReadingTest {
     private val events = EventsDevice()
     private val server = events.server
 
-    private fun at(
-        day: Int,
-        hour: Int,
-        minute: Int = 0,
-    ) = LocalDateTime(2026, 10, day, hour, minute)
-
     @Test
     fun aDeviceThatStartsAgainShowsItsEventsAtOnce() =
         runTest {
