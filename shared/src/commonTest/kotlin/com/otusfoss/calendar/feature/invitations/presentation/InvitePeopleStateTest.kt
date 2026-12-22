@@ -27,6 +27,16 @@ class InvitePeopleStateTest {
     }
 
     @Test
+    fun anAddressOfTheUsersOwnLeavesNoChipAndNoText() {
+        state.own = setOf("alex@cal.test")
+
+        state.type("Alex@CAL.test,")
+
+        assertEquals(listOf(nina), state.people)
+        assertEquals("", state.typed)
+    }
+
+    @Test
     fun aChipGoesBackIntoTheFieldToBeCorrected() {
         state.edit(0)
 

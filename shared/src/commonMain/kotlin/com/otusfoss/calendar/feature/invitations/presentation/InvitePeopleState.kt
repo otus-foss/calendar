@@ -36,6 +36,12 @@ internal class InvitePeopleState(
     var showingTimes by mutableStateOf(showingTimes)
         private set
 
+    /** The user's own addresses in the event's account, in lowercase. None of them is ever added. */
+    var own by mutableStateOf(emptySet<String>())
+
+    /** Who the typed text would add. */
+    val typedNewcomers: List<Person> get() = newcomers(typedPeople(typed).people)
+
     /** The free time the event would move to; null to leave it where it is. */
     var moved by mutableStateOf(moved)
 
@@ -58,7 +64,13 @@ internal class InvitePeopleState(
     }
 
     private fun add(more: List<Person>) {
-        people = (people + more).distinctBy { it.email.lowercase() }
+        people = people + newcomers(more)
+    }
+
+    /** Those of [more] the line takes: the ones not in it yet who are not the user. */
+    private fun newcomers(more: List<Person>): List<Person> {
+        val there = own + people.map { it.email.lowercase() }
+        return more.distinctBy { it.email.lowercase() }.filterNot { it.email.lowercase() in there }
     }
 
     fun removeLast() {

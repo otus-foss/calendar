@@ -62,6 +62,7 @@ class InvitePeopleScreenTest {
     private val work = TestScope(UnconfinedTestDispatcher())
     private val changes = ChangeToasts(ToastState(), work, MutableStateFlow(true))
     private var backs = 0
+    private val people = FakePeopleSearch(own = setOf("alex@studio.test"))
 
     /** The morning of the meeting, so its day still has free times ahead. */
     private var now = LocalDateTime(2026, 10, 14, 8, 0)
@@ -91,7 +92,7 @@ class InvitePeopleScreenTest {
     ): FakeEventRepository {
         val details = EventDetails(event, people = invited.map { Attendee(it) })
         val events = FakeEventRepository(listOf(event, SampleEvents.clientCall), mapOf(event.key to details))
-        val sources = InviteSources(events, FakePeopleSearch(), FakeAvailabilitySource(known), changes)
+        val sources = InviteSources(events, people, FakeAvailabilitySource(known), changes)
         compose.showInTheme(theme) { InvitePeopleScreen(event.key, sources, { backs++ }, clock) }
         return events
     }
@@ -223,6 +224,13 @@ class InvitePeopleScreenTest {
         tapDescribed("Send invites")
 
         assertEquals(listOf(Person("eli@studio.test")), events.invited())
+    }
+
+    @Test
+    fun theUsersOwnAddressNeverBecomesAChip() {
+        show()
+        type("alex@studio.test,")
+        compose.onNodeWithContentDescription("alex@studio.test").assertDoesNotExist()
     }
 
     @Test

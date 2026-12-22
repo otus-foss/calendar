@@ -25,9 +25,10 @@ class MeetingTest {
         return Occurrence(key, CalendarKey(account, "c"), "Planning", time, uid = uid)
     }
 
+    private val state = InvitePeopleState(emptyList())
+
     private fun meeting(vararg others: Occurrence): Meeting {
         val own = occurrence("alex@studio.test", "planning")
-        val state = InvitePeopleState(emptyList())
         return Meeting(EventDetails(own), state, listOf(own) + others, emptyMap(), DeviceClock())
     }
 
@@ -51,5 +52,14 @@ class MeetingTest {
                 .single()
                 .blocks.size,
         )
+    }
+
+    @Test
+    fun theUsersOwnAddressInTheFieldIsNothingToSend() {
+        state.own = setOf("alex@studio.test")
+
+        state.type("alex@studio.test")
+
+        assertFalse(meeting().canSend)
     }
 }

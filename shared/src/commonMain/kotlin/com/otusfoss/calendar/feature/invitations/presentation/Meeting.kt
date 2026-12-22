@@ -66,7 +66,7 @@ internal class Meeting(
 
     /** Whether sending would change the event. */
     private val changed: Boolean
-        get() = sending.toSet() != invited || state.moved != null || typedPeople(state.typed).people.isNotEmpty()
+        get() = sending.toSet() != invited || state.moved != null || state.typedNewcomers.isNotEmpty()
 
     /** Text in "To" that is no address holds Send back, since sending would drop it without a word. */
     val canSend: Boolean get() = answered && changed && typedPeople(state.typed).rest.isEmpty()

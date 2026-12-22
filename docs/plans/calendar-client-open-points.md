@@ -231,6 +231,8 @@ For reference. None of these holds anything up.
 - Someone already invited counts as free at the event's own time, unless their server says that something
   they agreed to is there too. For someone who accepted the event, the two cannot be told apart.
 - The status lines use first names.
+- "To" ignores the addresses and the login of the event's account. The user's other accounts can be
+  invited.
 - People invited elsewhere while the page is open stay invited, but "To" does not show them.
 - Blocks in Availability do not say where an event takes place. A tentative time counts as busy.
 - Reminders are private, so changing them tells nobody. "This and future events" always tells the

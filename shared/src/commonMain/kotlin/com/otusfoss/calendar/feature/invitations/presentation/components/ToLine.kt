@@ -42,7 +42,7 @@ internal fun ToLine(
         if (query.isEmpty()) return@produceState
         delay(SEARCH_PAUSE)
         val chosen = state.people.map { it.email.lowercase() }.toSet()
-        value = search.search(query).filterNot { it.email.lowercase() in chosen }.take(SUGGESTIONS)
+        value = search.search(query, state.own).filterNot { it.email.lowercase() in chosen }.take(SUGGESTIONS)
     }
     var dismissed by remember { mutableStateOf<String?>(null) }
     Box {

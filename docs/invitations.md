@@ -17,6 +17,8 @@
 
 - "To" starts with the people already invited. Removing one and sending takes the invitation back.
 - A typed address becomes a chip when it has a name, an `@`, and a domain with a dot.
+- The addresses and the login of the event's account are the user's own. They are never suggested,
+  and typing one leaves no chip. An address of the user's other account is like anyone's.
 - Availability is asked once per person, for two weeks from the event. A server that has not
   answered after five seconds counts as not telling, so the person is "unknown".
 - The server of a guest who was already invited counts the event itself, so the event's hour is taken

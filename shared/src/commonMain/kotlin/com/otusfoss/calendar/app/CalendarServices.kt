@@ -117,8 +117,7 @@ class CalendarServices(
         StoredInvitationRepository(deviceCalendars.events, calendars, { events.event(it) }, work = computing)
     }
     internal val people: PeopleSearch by lazy {
-        val usernames = suspend { serverPeople.logins().map { it.username } }
-        DevicePeopleSearch(deviceCalendars.events, calendars, serverPeople::all, usernames, work = computing)
+        DevicePeopleSearch(deviceCalendars.events, calendars, serverPeople::all, serverPeople::logins, work = computing)
     }
     internal val availability: AvailabilitySource by lazy { JmapAvailabilitySource(connections) }
 

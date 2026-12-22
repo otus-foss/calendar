@@ -34,14 +34,20 @@ object SamplePeople {
         )
 }
 
-/** Finds [people] by the start of any word in their name or address. */
+/** Finds [people] by the start of any word in their name or address. The user is [own]. */
 class FakePeopleSearch(
     private val people: List<Person> = listOf(SamplePeople.mara, SamplePeople.nina, SamplePeople.eli),
+    private val own: Set<String> = emptySet(),
 ) : PeopleSearch {
-    override suspend fun search(query: String): List<Person> =
-        people.filter { person ->
+    override suspend fun search(
+        query: String,
+        without: Set<String>,
+    ): List<Person> =
+        people.filterNot { it.email in without }.filter { person ->
             "${person.name} ${person.email}".split(' ', '@', '.').any { it.startsWith(query, ignoreCase = true) }
         }
+
+    override suspend fun own(account: AccountKey): Set<String> = own
 }
 
 /** Answers with [known], and [Availability.Unknown] for everyone else. */
