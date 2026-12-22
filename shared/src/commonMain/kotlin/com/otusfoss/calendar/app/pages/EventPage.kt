@@ -1,15 +1,76 @@
 package com.otusfoss.calendar.app.pages
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import com.otusfoss.calendar.app.CalendarPage
+import com.otusfoss.calendar.app.EventFormTarget
 import com.otusfoss.calendar.app.PageContext
-import com.otusfoss.core.designsystem.shared.pages.components.Subpage
+import com.otusfoss.calendar.app.eventActions
+import com.otusfoss.calendar.feature.event.presentation.EventScreenActions
+import com.otusfoss.calendar.feature.event.presentation.EventState
+import com.otusfoss.calendar.feature.event.presentation.screens.EventScreen
 
-/** One occurrence of an event, which package F2 builds. */
+/**
+ * The page of one occurrence, or its [invitation] where the user only answers. It closes when its
+ * event is deleted elsewhere while the page is open.
+ */
 @Composable
 internal fun EventPage(
     page: CalendarPage.Event,
     context: PageContext,
+    invitation: (@Composable () -> Unit)? = null,
 ) {
-    Subpage("Event", { context.navigation.back(page) }) {}
+    val services = context.states.services
+    val scope = rememberCoroutineScope()
+    val state = remember(page) { EventState(page.key, services.events, services.calendars, scope, services.changes) }
+    ReopenRefusedForm(context)
+    CloseWhenGone(page, state, context)
+    val answersOnly =
+        state.details
+            ?.occurrence
+            ?.access
+            ?.let { it.answer && !it.edit } == true
+    if (invitation != null && answersOnly) {
+        invitation()
+        return
+    }
+    EventScreen(state, eventScreenActions(page, context))
+}
+
+/** Saved, so an event deleted while the process was gone closes its page too. */
+@Composable
+private fun CloseWhenGone(
+    page: CalendarPage.Event,
+    state: EventState,
+    context: PageContext,
+) {
+    var wasThere by rememberSaveable(page) { mutableStateOf(false) }
+    LaunchedEffect(state.present) {
+        if (state.present == true) wasThere = true
+        if (state.present == false && wasThere) context.navigation.back(page)
+    }
+}
+
+@Composable
+private fun eventScreenActions(
+    page: CalendarPage.Event,
+    context: PageContext,
+): EventScreenActions {
+    val held = context.eventActions(page)
+    val navigation = context.navigation
+    val back = { navigation.back(page) }
+    return EventScreenActions(
+        back = back,
+        edit = { navigation.go(CalendarPage.EventForm(EventFormTarget.Change(page.key), parent = page)) },
+        invite = { navigation.go(CalendarPage.InvitePeople(page.key, parent = page)) },
+        delete = { context.states.deletion.delete(it, back) },
+        open = { navigation.go(CalendarPage.Event(it.key, parent = page)) },
+        held = held::of,
+    )
 }
