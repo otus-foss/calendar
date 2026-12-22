@@ -20,6 +20,9 @@ import com.otusfoss.calendar.app.App
 import com.otusfoss.calendar.app.FirstRun
 import com.otusfoss.calendar.app.LocalAllowNotifications
 import com.otusfoss.calendar.app.SharedSettings
+import com.otusfoss.core.avatar.AvatarColor
+import com.otusfoss.core.avatar.AvatarMark
+import com.otusfoss.core.avatar.AvatarStyle
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
@@ -73,6 +76,16 @@ class ShellScreenshotTest(
         compose.waitForNode(hasText("Connect an account"))
         compose.onNodeWithText("Connect an account").performClick()
         picture("first_run_connect_mail")
+    }
+
+    @Test
+    fun firstRunWithTheAccountsPictures() {
+        val icon = AvatarStyle(AvatarColor.Green.id, AvatarMark.Icon("home"))
+        val pictures = listOf(sharedPicture(photo = demoPhoto()), sharedPicture(style = icon))
+        start(firstRunAhead(), mailLogins = MailLogins("alex@studio.test", "alex@home.test", pictures = pictures))
+        compose.waitForNode(hasText("Connect an account"))
+        compose.onNodeWithText("Connect an account").performClick()
+        picture("first_run_connect_mail_pictures")
     }
 
     @Test

@@ -22,6 +22,7 @@ internal class MailLogins(
     private vararg val usernames: String,
     private val password: String? = PASSWORD,
     private val name: String? = null,
+    private val pictures: List<ByteArray> = emptyList(),
 ) : LoginOffers {
     override suspend fun logins() =
         usernames.map { user ->
@@ -30,6 +31,9 @@ internal class MailLogins(
         }
 
     override suspend fun password(id: String): String? = password
+
+    /** [pictures] in the order of the accounts. */
+    override suspend fun picture(id: String): ByteArray? = pictures.getOrNull(logins().indexOfFirst { it.id == id })
 }
 
 internal fun firstRunAhead() = FirstRun(inMemoryChoice())

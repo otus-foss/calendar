@@ -1,15 +1,22 @@
 package com.otusfoss.calendar.feature.onboarding.presentation.components
 
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_event
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
 import com.otusfoss.core.designsystem.shared.controls.elements.TextLink
+import com.otusfoss.core.designsystem.shared.onboarding.components.NotificationStack
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingStepBody
 
-/** Asks for the permission to show reminders through [onAllow], where the device needs asking. */
+/**
+ * Shows what a reminder looks like, and asks for the permission to show them through [onAllow],
+ * where the device needs asking.
+ */
 @Composable
 internal fun ColumnScope.NotificationsStep(
     onAllow: (() -> Unit)?,
@@ -25,7 +32,11 @@ internal fun ColumnScope.NotificationsStep(
                 TextLink("Not now", onNext, Modifier.align(Alignment.CenterHorizontally))
             }
         },
-    ) {}
+    ) {
+        Spacer(Modifier.weight(1f))
+        NotificationStack(Res.drawable.symbol_event, "Coffee with Ada", "14:30 – 15:00 · Corner Café")
+        Spacer(Modifier.weight(1f))
+    }
 }
 
 @Composable
