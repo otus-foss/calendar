@@ -43,11 +43,16 @@ so every object is kept by account too.
 | --- | --- | --- |
 | `changes` | The waiting changes, by login | at once (`commit`) |
 | `event_names` | The device id of each event made here, by login, account, and server id | at once (`commit`) |
+| `people` | Each login's contacts and directory entries, for the people search | soon after (`apply`) |
 
 An event made on this device gets a `device:` id. The server later gives it another, and the name
 store keeps the first one as its key, also after the cache is lost. A JMAP id holds no colon, so
 the two cannot clash. A calendar made here keeps no device id: once the server names it, its key
 is the server's, and changes that wait for it are moved to that id.
+
+The people search answers from `people` at once. A login is read again in the background when its
+copy is more than five minutes old, and removing the login removes its entries. Busy times for
+`AvailabilitySource` are not saved; they are kept in memory for a minute.
 
 `StoredSettingsRepository` keeps the view, the default calendar, and the reminder in the
 `StringMapStore` it is given. They are not secret.

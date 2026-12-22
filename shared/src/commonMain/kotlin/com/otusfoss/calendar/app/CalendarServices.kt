@@ -2,9 +2,13 @@ package com.otusfoss.calendar.app
 
 import com.otusfoss.calendar.core.calendars.data.StoredCalendarRepository
 import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
+import com.otusfoss.calendar.core.events.data.invitations.StoredInvitationRepository
 import com.otusfoss.calendar.core.events.domain.EventRepository
 import com.otusfoss.calendar.core.events.domain.EventSearch
 import com.otusfoss.calendar.core.events.domain.InvitationRepository
+import com.otusfoss.calendar.core.people.data.DevicePeopleSearch
+import com.otusfoss.calendar.core.people.data.JmapAvailabilitySource
+import com.otusfoss.calendar.core.people.data.ServerPeople
 import com.otusfoss.calendar.core.people.domain.AvailabilitySource
 import com.otusfoss.calendar.core.people.domain.PeopleSearch
 import com.otusfoss.calendar.core.settings.data.StoredSettingsRepository
@@ -80,7 +84,7 @@ class CalendarServices(
     }
 
     internal val accounts: AccountRepository by lazy {
-        val lifecycles = listOf(deviceCalendars, avatars, shownReminders)
+        val lifecycles = listOf(deviceCalendars, avatars, shownReminders, serverPeople)
         JmapAccountRepository(client, connections, logins, CalendarAccountService, lifecycles)
     }
 
@@ -94,9 +98,16 @@ class CalendarServices(
     /** The events; saving one with a reminder asks for the permission to show it. */
     internal val events: EventRepository by lazy { AskingEventRepository(NoEvents, notifications::ask) }
     internal val eventSearch: EventSearch get() = NoEvents
-    internal val invitations: InvitationRepository get() = NoEvents
-    internal val people: PeopleSearch get() = NoEvents
-    internal val availability: AvailabilitySource get() = NoEvents
+    internal val invitations: InvitationRepository by lazy {
+        StoredInvitationRepository(deviceCalendars.events, calendars, { events.event(it) })
+    }
+    internal val people: PeopleSearch by lazy {
+        val usernames = suspend { serverPeople.logins().map { it.username } }
+        DevicePeopleSearch(deviceCalendars.events, calendars, serverPeople::all, usernames)
+    }
+    internal val availability: AvailabilitySource by lazy { JmapAvailabilitySource(connections) }
+
+    private val serverPeople by lazy { ServerPeople(connections, stores.sealed("people", false), work) }
 
     private val shownReminders by lazy { ShownReminders(stores.sealed("reminders", false)) }
 
