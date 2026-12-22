@@ -1,0 +1,72 @@
+package com.otusfoss.calendar.core.sync.data
+
+import com.otusfoss.calendar.core.calendars.domain.AccountKey
+import com.otusfoss.calendar.core.calendars.domain.CalendarKey
+import com.otusfoss.calendar.core.events.domain.EventKey
+import com.otusfoss.calendar.core.sync.domain.ChangeResult
+import com.otusfoss.calendar.core.sync.domain.SyncProblem
+import com.otusfoss.calendar.core.sync.domain.SyncStatus
+import com.otusfoss.core.jmap.calendars.CalendarEvent
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+
+/** A saved login, by the [name] the user gave it; [synced] once a sync of it has finished. */
+internal data class StoredLogin(
+    val name: String,
+    val synced: Boolean = false,
+)
+
+/** One JMAP account that holds calendars. [own] is the login's own, the others are shared with it. */
+@Serializable
+internal data class StoredAccount(
+    val id: String,
+    val name: String = "",
+    val own: Boolean = true,
+    val readOnly: Boolean = false,
+    /** The addresses the user takes part in events as, the default first. */
+    val addresses: List<String> = emptyList(),
+)
+
+/**
+ * Everything the device knows: the server's objects as last read or confirmed, and the changes
+ * that wait to reach it. It is immutable, so one publish swaps a change for the server's object.
+ */
+internal data class CopyState(
+    /** Whether the device's copy has been read. */
+    val read: Boolean = false,
+    /** In the order the logins were saved. */
+    val logins: Map<String, StoredLogin> = emptyMap(),
+    val accounts: Map<AccountKey, StoredAccount> = emptyMap(),
+    val calendars: Map<CalendarKey, JsonObject> = emptyMap(),
+    /** By the key of this device, which for an event made here is not the server's id. */
+    val events: Map<EventKey, CalendarEvent> = emptyMap(),
+    /** The device id of each event made here, by account, then server id. */
+    val names: Map<AccountKey, Map<String, String>> = emptyMap(),
+    val waiting: List<WaitingChange> = emptyList(),
+    /** Changes of this process the server turned down, or that went with one it did. */
+    val refused: Set<String> = emptySet(),
+    val running: Boolean = false,
+    val problem: SyncProblem? = null,
+) {
+    val status: SyncStatus get() = SyncStatus(running, logins.values.any { it.synced }, problem)
+
+    /** The id [account]'s server knows the object [target] of this device by. */
+    fun serverId(
+        account: AccountKey,
+        target: String,
+    ): String = names[account]?.entries?.firstOrNull { it.value == target }?.key ?: target
+
+    /** The key of [account]'s event that its server knows as [serverId]. */
+    fun eventKey(
+        account: AccountKey,
+        serverId: String,
+    ): EventKey = EventKey(account, names[account]?.get(serverId) ?: serverId)
+
+    /** What became of the changes [ids]. */
+    fun resultOf(ids: Collection<String>): ChangeResult =
+        when {
+            ids.any { it in refused } -> ChangeResult.Refused
+            waiting.any { it.id in ids } -> ChangeResult.Waiting
+            else -> ChangeResult.Saved
+        }
+}

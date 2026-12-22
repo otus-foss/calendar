@@ -1,0 +1,254 @@
+package com.otusfoss.calendar.testing
+
+import kotlinx.io.IOException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/** A JMAP calendar server in memory, at [host], that can fail in the ways a real one does. */
+class FakeCalendarServer(
+    val host: String,
+) {
+    val accounts = LinkedHashMap<String, FakeAccount>()
+
+    var offline = false
+    var rejectsSignIn = false
+    var sessionState = 0
+
+    /** How many objects one get or set takes, and how many ids a query gives. */
+    var objectLimit = 500
+    var queryLimit = 5000
+
+    /** Whether a query starts at the `position` asked for, as a server must. */
+    var pages = true
+
+    /** Every request answered so far, as its method names. */
+    val requests = mutableListOf<List<String>>()
+
+    /** Runs before a request is answered, such as to change data while a sync runs. */
+    var beforeAnswer: suspend (List<String>) -> Unit = {}
+
+    /** Whether the answer to these methods is lost after the server handled them. */
+    var losesAnswer: (List<String>) -> Boolean = { false }
+
+    /** A method error for a call instead of handling it. */
+    var methodError: (String, JsonObject) -> String? = { _, _ -> null }
+
+    /** A `SetError` for one object of a set, by its method name and id or creation id. */
+    var setError: (String, String) -> String? = { _, _ -> null }
+
+    fun account(
+        id: String,
+        name: String,
+        own: Boolean = true,
+    ): FakeAccount = FakeAccount(id, name, own).also { accounts[id] = it }
+
+    /** How often [method] was called. */
+    fun calls(method: String): Int = requests.sumOf { names -> names.count { it == method } }
+
+    fun session(): String =
+        buildJsonObject {
+            put(
+                "capabilities",
+                JsonObject(
+                    mapOf(
+                        CORE to
+                            buildJsonObject {
+                                put("maxObjectsInGet", JsonPrimitive(objectLimit))
+                                put("maxObjectsInSet", JsonPrimitive(objectLimit))
+                                put("maxCallsInRequest", JsonPrimitive(MAX_CALLS))
+                            },
+                        CALENDARS to JsonObject(emptyMap()),
+                    ),
+                ),
+            )
+            put("accounts", JsonObject(accounts.mapValues { (_, account) -> session(account) }))
+            val own = accounts.values.firstOrNull { it.own }
+            put("primaryAccounts", JsonObject(own?.let { mapOf(CALENDARS to JsonPrimitive(it.id)) }.orEmpty()))
+            put("username", JsonPrimitive(own?.name.orEmpty()))
+            put("apiUrl", JsonPrimitive("/jmap/"))
+            put("state", JsonPrimitive("s$sessionState"))
+        }.toString()
+
+    private fun session(account: FakeAccount) =
+        buildJsonObject {
+            put("name", JsonPrimitive(account.name))
+            put("isPersonal", JsonPrimitive(account.own))
+            put("isReadOnly", JsonPrimitive(account.readOnly))
+            put("accountCapabilities", JsonObject(mapOf(CALENDARS to JsonObject(emptyMap()))))
+        }
+
+    /** Answers one API request. */
+    suspend fun answer(body: String): String {
+        val calls =
+            Json
+                .parseToJsonElement(body)
+                .jsonObject
+                .getValue("methodCalls")
+                .jsonArray
+                .map { it.jsonArray }
+        val names = calls.map { it[0].jsonPrimitive.content }
+        beforeAnswer(names)
+        requests += names
+        val results = mutableMapOf<String, JsonObject>()
+        val responses =
+            calls.map { (name, arguments, id) ->
+                val method = name.jsonPrimitive.content
+                val callId = id.jsonPrimitive.content
+                val (responseName, response) = call(method, resolved(arguments.jsonObject, results))
+                results[callId] = response
+                JsonArray(listOf(JsonPrimitive(responseName), response, JsonPrimitive(callId)))
+            }
+        if (losesAnswer(names)) throw IOException("The answer was lost")
+        return buildJsonObject {
+            put("methodResponses", JsonArray(responses))
+            put("sessionState", JsonPrimitive("s$sessionState"))
+        }.toString()
+    }
+
+    /** Replaces `#ids` with what it refers to (RFC 8620, section 3.7). */
+    private fun resolved(
+        arguments: JsonObject,
+        results: Map<String, JsonObject>,
+    ): JsonObject {
+        val reference = arguments["#ids"]?.jsonObject ?: return arguments
+        val source = results.getValue(reference.getValue("resultOf").jsonPrimitive.content)
+        val path =
+            reference
+                .getValue("path")
+                .jsonPrimitive.content
+                .removePrefix("/")
+        return JsonObject(arguments - "#ids" + ("ids" to (source[path] ?: JsonArray(emptyList()))))
+    }
+
+    private fun call(
+        method: String,
+        arguments: JsonObject,
+    ): Pair<String, JsonObject> {
+        val account = accounts[arguments["accountId"]?.jsonPrimitive?.content]
+        val error =
+            methodError(method, arguments)
+                ?: "accountNotFound".takeIf { account == null }
+                ?: "accountReadOnly".takeIf { account?.readOnly == true && method.endsWith("/set") }
+        if (error != null || account == null) return failure(error.orEmpty())
+        return when (method) {
+            "Calendar/get" -> method to get(account.calendars, "s0", arguments)
+            "CalendarEvent/get" -> getEvents(account, arguments)
+            "ParticipantIdentity/get" -> method to identities(account)
+            "CalendarEvent/changes" -> changes(account, arguments)
+            "CalendarEvent/query" -> method to query(account, arguments)
+            "CalendarEvent/set" -> method to set(method, account, arguments).events()
+            "Calendar/set" -> method to set(method, account, arguments).calendars()
+            else -> failure("unknownMethod")
+        }
+    }
+
+    private fun set(
+        method: String,
+        account: FakeAccount,
+        arguments: JsonObject,
+    ) = FakeSet(account, arguments) { setError(method, it) }
+
+    private fun failure(type: String) = "error" to JsonObject(mapOf("type" to JsonPrimitive(type)))
+
+    private fun getEvents(
+        account: FakeAccount,
+        arguments: JsonObject,
+    ): Pair<String, JsonObject> {
+        val asked = (arguments["ids"] as? JsonArray)?.size ?: account.events.size
+        if (asked > objectLimit) return failure("requestTooLarge")
+        return "CalendarEvent/get" to get(account.events, "s${account.state}", arguments)
+    }
+
+    private fun get(
+        objects: Map<String, JsonObject>,
+        state: String,
+        arguments: JsonObject,
+    ): JsonObject {
+        val ids = (arguments["ids"] as? JsonArray)?.map { it.jsonPrimitive.content } ?: objects.keys.toList()
+        return buildJsonObject {
+            put("state", JsonPrimitive(state))
+            put("list", JsonArray(ids.mapNotNull(objects::get)))
+            put("notFound", strings(ids.filterNot { it in objects }))
+        }
+    }
+
+    private fun identities(account: FakeAccount) =
+        buildJsonObject {
+            put("state", JsonPrimitive("s0"))
+            put(
+                "list",
+                JsonArray(
+                    account.addresses.mapIndexed { index, address ->
+                        buildJsonObject {
+                            put("id", JsonPrimitive("i$index"))
+                            put("calendarAddress", JsonPrimitive("mailto:$address"))
+                            put("isDefault", JsonPrimitive(index == 0))
+                        }
+                    },
+                ),
+            )
+            put("notFound", JsonArray(emptyList()))
+        }
+
+    private fun changes(
+        account: FakeAccount,
+        arguments: JsonObject,
+    ): Pair<String, JsonObject> {
+        val since =
+            arguments
+                .getValue("sinceState")
+                .jsonPrimitive.content
+                .removePrefix("s")
+                .toIntOrNull()
+        // Stalwart does not say `cannotCalculateChanges` for a state it does not know.
+        if (since == null || since < account.forgotten || since > account.state) return failure("invalidArguments")
+        val changes = account.changesSince(since, arguments["maxChanges"]?.jsonPrimitive?.intOrNull ?: objectLimit)
+        return "CalendarEvent/changes" to
+            buildJsonObject {
+                put("oldState", JsonPrimitive("s$since"))
+                put("newState", JsonPrimitive("s${changes.newState}"))
+                put("hasMoreChanges", JsonPrimitive(changes.hasMore))
+                put("created", strings(changes.created))
+                put("updated", strings(changes.updated))
+                put("destroyed", strings(changes.destroyed))
+            }
+    }
+
+    private fun query(
+        account: FakeAccount,
+        arguments: JsonObject,
+    ): JsonObject {
+        val uid: JsonElement = arguments["filter"]?.jsonObject?.get("uid") ?: JsonNull
+        val matching =
+            account.events
+                .filterValues { uid == JsonNull || it["uid"] == uid }
+                .keys
+                .toList()
+        val position = arguments["position"]?.jsonPrimitive?.intOrNull?.takeIf { pages } ?: 0
+        val asked = arguments["limit"]?.jsonPrimitive?.intOrNull
+        val limit = minOf(asked ?: queryLimit, queryLimit)
+        return buildJsonObject {
+            put("queryState", JsonPrimitive("s${account.state}"))
+            put("ids", strings(matching.drop(position).take(limit)))
+            put("position", JsonPrimitive(if (position < matching.size) position else 0))
+            if (asked == null || limit < asked) put("limit", JsonPrimitive(limit))
+        }
+    }
+
+    private fun strings(values: List<String>) = JsonArray(values.map(::JsonPrimitive))
+
+    private companion object {
+        const val CORE = "urn:ietf:params:jmap:core"
+        const val CALENDARS = "urn:ietf:params:jmap:calendars"
+        const val MAX_CALLS = 16
+    }
+}

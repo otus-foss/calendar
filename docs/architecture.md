@@ -81,6 +81,8 @@ and `sealedStore("<name>")`. Add it to the lifecycles of `accounts` when it stor
 so that removing the account removes the data, and hand its state to pages through
 `CalendarStates`.
 
+What the app keeps on the device and how it reaches the server is in [storage and sync](storage.md).
+
 ## Shared libraries
 
 The design system and the account, settings, avatar, date-format, storage, and JMAP libraries come
