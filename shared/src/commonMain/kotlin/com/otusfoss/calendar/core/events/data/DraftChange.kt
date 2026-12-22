@@ -33,11 +33,8 @@ internal class DraftChange(
     /** Into another calendar. */
     val calendar: Boolean = account || target.shownAs.key.id !in stored.calendarIds
 
-    /** Whether anyone besides the organizer takes part, before or after. */
-    val guests: Boolean = shown.people.isNotEmpty() || draft.people.isNotEmpty()
-
-    // A guest of another date of the series counts, since a change for all events is theirs too.
-    private val invited: Boolean = guests || stored.hasGuests()
+    // Before or after. A guest of another date of the series counts, since a change for all is theirs too.
+    private val invited: Boolean = draft.people.isNotEmpty() || stored.hasGuests()
 
     val reminders: Boolean = draft.reminders.toSet() != shown.reminders.toSet()
 
@@ -75,7 +72,7 @@ internal class DraftChange(
      */
     fun reissued(event: CalendarEvent): Map<String, JsonElement> {
         val organizer = target.organizer()
-        if (!account || !guests || organizer == null) return emptyMap()
+        if (!account || !invited || organizer == null) return emptyMap()
         val owner =
             event.participants.entries
                 .firstOrNull { event.isOrganizer(it.value) }
@@ -86,7 +83,7 @@ internal class DraftChange(
     }
 
     private fun mayInvite(): Boolean {
-        val invites = people || (account && guests)
+        val invites = people || (account && invited)
         return !invites || target.organizer() != null
     }
 

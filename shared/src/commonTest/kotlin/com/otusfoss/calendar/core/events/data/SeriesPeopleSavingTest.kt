@@ -1,9 +1,11 @@
 package com.otusfoss.calendar.core.events.data
 
+import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.people.domain.Person
+import com.otusfoss.calendar.testing.ALEX_HOME
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -13,6 +15,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 /**
  * A change for all events, or this and future ones, goes by person. Other apps and servers reuse a
@@ -39,8 +42,10 @@ class SeriesPeopleSavingTest {
                 own.associate { (week, guest) -> dates[week] to JsonObject(mapOf("participants/p1" to guest)) },
             )
 
-    private suspend fun TestScope.weekly(vararg extra: Pair<String, JsonElement>): StoredEventRepository {
-        val events = EventsDevice()
+    private suspend fun TestScope.weekly(
+        vararg extra: Pair<String, JsonElement>,
+        events: EventsDevice = EventsDevice(),
+    ): StoredEventRepository {
         events.server.putEvent(stored("Standup", extra = arrayOf(rule("weekly"), *extra)), "s")
         return with(events) { synced() }
     }
@@ -121,14 +126,54 @@ class SeriesPeopleSavingTest {
     @Test
     fun aNewTimeForAllEventsAsksADatesGuestAgainAndNotTheOrganizer() =
         runTest {
-            val repository = weekly(*alex, guestsOn(1 to participant(eli, "accepted")))
+            val events = EventsDevice()
+            val repository = weekly(*alex, guestsOn(1 to participant(eli, "accepted")), events = events)
+            val sets = events.recordSets()
 
             repository.endLater(week = 0, SeriesScope.All)
 
+            assertEquals(listOf(true), sets.map { it.telling() })
             assertEquals(null, repository.people(week = 1).single().answer)
             val organizer = repository.details(repository.week(1).key).people.single { it.organizer }
             assertEquals(Answer.Accepted, organizer.answer)
         }
+
+    // They answer after the app's last sync, so the change is made without knowing it.
+    @Test
+    fun anAnswerForADateOutlivesAChangeOfThatDate() =
+        runTest {
+            listOf(SeriesScope.This, SeriesScope.All).forEach { scope ->
+                val events = EventsDevice()
+                val repository = weekly(*alex, guestsOn(1 to participant(eli)), events = events)
+                val answered = events.series() + guestsOn(1 to participant(eli, "accepted"))
+                events.server.putEvent(JsonObject(answered), "s")
+
+                repository.edit(repository.week(1), scope) { it.copy(title = "Retro") }
+                events.calendars.sync.refresh()
+
+                assertEquals("Retro", repository.week(1).title, "$scope")
+                assertEquals(Answer.Accepted, repository.people(week = 1).single().answer, "$scope")
+            }
+        }
+
+    @Test
+    fun aSeriesInAnotherAccountInvitesADatesGuestFromThere() =
+        runTest {
+            val events = EventsDevice()
+            val team = events.device.alex.account("b", "team@cal.test", own = false)
+            team.addCalendar("Team", "team")
+            val repository = weekly(*alex, guestsOn(1 to participant(eli)), events = events)
+
+            repository.edit(repository.week(0)) {
+                it.copy(calendar = CalendarKey(ALEX_HOME.account.copy(accountId = "b"), "team"))
+            }
+
+            val moved = team.events.values.single()
+            assertNotEquals("uid-Standup", moved.string("uid"))
+            assertEquals("mailto:team@cal.test", moved.string("organizerCalendarAddress"))
+        }
+
+    private fun EventsDevice.series(): JsonObject = server.events.getValue("s")
 
     private companion object {
         val leads = "organizerCalendarAddress" to text("mailto:alex@cal.test")

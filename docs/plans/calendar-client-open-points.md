@@ -197,6 +197,10 @@ features. These are smaller:
 - If one date of a series in a hidden calendar is deleted elsewhere while its form is open, Save can
   make the series a second time.
 - A change to one date is refused when another device has just taken back that date's last change.
+- An answer to one date can be lost in the organizer's calendar when their app had not seen it yet.
+  That takes a first change to that date, a change to who is invited to it, or "This and future
+  events". Other changes keep the answer.
+- When two devices invite the first guest of an event at the same moment, only one of the two stays.
 - A reminder that is due while the copy cannot be read waits for the next sync or start.
 - When two reminders ring together, Android puts them into one bundle, in Mail too. A tap on the closed
   bundle opens Schedule and clears both. Opened up, each line opens its event.
