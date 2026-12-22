@@ -162,6 +162,21 @@ class ScheduleScreenTest {
     }
 
     @Test
+    fun aPullAnywhereOnAnEmptyDaySyncs() {
+        val scene = show(ScheduleScene())
+        compose.runOnUiThread { scene.state.select(october(17)) }
+        compose.waitForIdle()
+
+        // Beside the empty state's icon and text, not on them.
+        compose.onRoot().performTouchInput {
+            swipe(Offset(width * BESIDE, height * PULL_FROM), Offset(width * BESIDE, height * PULL_TO))
+        }
+        compose.waitForIdle()
+
+        assertEquals(listOf("refresh"), scene.asked)
+    }
+
+    @Test
     fun searchOpensFromTheHeaderAndBackClosesIt() {
         val scene = show(ScheduleScene())
 
@@ -196,5 +211,8 @@ class ScheduleScreenTest {
         const val FROM = 0.9f
         const val TO = 0.1f
         const val LOW = 1.4f
+        const val BESIDE = 0.1f
+        const val PULL_FROM = 0.6f
+        const val PULL_TO = 0.85f
     }
 }
