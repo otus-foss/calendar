@@ -59,7 +59,7 @@ class NavigationTest {
     fun theChevronOfSettingsLeadsToTheSchedule() {
         compose.openFromSidebar("Settings")
         compose.chevronBack()
-        compose.onNodeWithText("Schedule").assertIsDisplayed()
+        compose.onNodeWithContentDescription("New event").assertIsDisplayed()
     }
 
     @Test
@@ -68,7 +68,7 @@ class NavigationTest {
             compose.openFromSidebar(entry)
             compose.onNodeWithContentDescription("Open navigation").assertDoesNotExist()
             compose.pressBack()
-            compose.onNodeWithText("Schedule").assertIsDisplayed()
+            compose.onNodeWithContentDescription("New event").assertIsDisplayed()
         }
     }
 
@@ -91,7 +91,7 @@ class NavigationTest {
         openReminder()
         compose.onNodeWithText("Event").assertIsDisplayed()
         compose.chevronBack()
-        compose.onNodeWithText("Schedule").assertIsDisplayed()
+        compose.onNodeWithContentDescription("New event").assertIsDisplayed()
     }
 
     @Test
