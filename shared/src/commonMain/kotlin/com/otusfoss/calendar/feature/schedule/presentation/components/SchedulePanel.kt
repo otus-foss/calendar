@@ -127,7 +127,8 @@ private fun Dates(
             controls.select(picked.start)
             room.show(DateStop.Week)
         },
-        onShow = controls::show,
+        // The room fades out under the Month view, and its report of the day's month would undo a turn.
+        onShow = { if (controls.view != ScheduleView.Month) controls.show(it) },
     )
 }
 

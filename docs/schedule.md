@@ -10,6 +10,7 @@ The page the app opens on: `feature/schedule`, connected to the app by `app/page
   past midnight. A day picked ahead does the same once it is today.
 - The month shown by the date room, the month card and the pill follows the selected day until the
   user turns it. Paging the Month view turns the month and keeps the day.
+  An open date room is saved with the page, so it comes back open on the month that was browsed.
 - The Month view lists what is coming today and tomorrow. A tapped day, or any day other than
   today, lists that day instead.
 

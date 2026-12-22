@@ -33,6 +33,7 @@ import com.otusfoss.calendar.feature.schedule.presentation.ScheduleControls
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleUi
 import com.otusfoss.core.dateformat.formatLongDay
 import com.otusfoss.core.designsystem.calendar.month.components.MonthCard
+import com.otusfoss.core.designsystem.calendar.month.components.pageTurn
 import com.otusfoss.core.designsystem.calendar.month.elements.CalendarDates
 import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.pages.components.pageSideInset
@@ -44,7 +45,6 @@ import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import kotlinx.datetime.LocalDate
-import kotlin.math.abs
 
 /** The month in a card, and under it what is coming, or the tapped day's events. */
 @Composable
@@ -135,8 +135,9 @@ private fun Modifier.monthSwipe(onPage: (Int) -> Unit): Modifier {
         Orientation.Horizontal,
         onDragStarted = { dragged = 0f },
         onDragStopped = { velocity ->
-            val far = abs(dragged) > width * DateRoomTokens.PAGE_FRACTION
-            if (far || abs(velocity) > fling) page(if (dragged * forward > 0) 1 else -1)
+            // The card's own rule, so a swipe taken back turns nothing here either.
+            val turned = pageTurn(dragged * forward, velocity * forward, width.toFloat(), fling)
+            if (turned != 0) page(turned)
         },
     )
 }
