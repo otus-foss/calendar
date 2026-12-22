@@ -2,7 +2,9 @@ package com.otusfoss.calendar.feature.invitations
 
 import android.view.ViewGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
@@ -14,8 +16,11 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.TextRange
 import com.otusfoss.calendar.MainActivity
 import com.otusfoss.calendar.core.events.domain.EventDetails
@@ -45,8 +50,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Where the cursor is on the "To" line of the invite page. */
-@OptIn(ExperimentalCoroutinesApi::class)
+/** The "To" line of the invite page under the finger and under a hardware keyboard. */
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 class InvitePeopleTypingTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
@@ -73,6 +78,11 @@ class InvitePeopleTypingTest {
 
     private fun tapDescribed(description: String) {
         compose.onNodeWithContentDescription(description).performClick()
+        compose.waitForIdle()
+    }
+
+    private fun press(key: Key) {
+        field().performKeyInput { pressKey(key) }
         compose.waitForIdle()
     }
 
@@ -140,5 +150,27 @@ class InvitePeopleTypingTest {
 
         field().assertIsFocused().assertTextEquals("eli@studio.test")
         chip(SamplePeople.eli).assertDoesNotExist()
+    }
+
+    @Test
+    fun enterOnAHardwareKeyboardMakesAChipOfATypedAddress() {
+        show()
+        field().performTextInput("eli@studio.test")
+        chip(SamplePeople.eli).assertDoesNotExist()
+
+        press(Key.Enter)
+
+        chip(SamplePeople.eli).assertExists()
+    }
+
+    @Test
+    fun backspaceOnAHardwareKeyboardInTheEmptyFieldRemovesTheLastChip() {
+        show(both)
+        field().requestFocus()
+
+        press(Key.Backspace)
+
+        chip(SamplePeople.eli).assertDoesNotExist()
+        chip(SamplePeople.nina).assertExists()
     }
 }
