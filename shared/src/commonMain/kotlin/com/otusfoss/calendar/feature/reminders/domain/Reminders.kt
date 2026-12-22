@@ -63,7 +63,7 @@ class Reminders(
      * brought up to date without a sound, one the user cleared stays away, and one whose event no
      * longer holds it goes, as when the event moved to later.
      */
-    private fun post(
+    private suspend fun post(
         due: List<Reminder>,
         now: Instant,
     ) {

@@ -7,6 +7,9 @@ import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.core.storage.InMemoryStringMapStore
+import com.otusfoss.core.storage.StringMapStore
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
@@ -33,17 +36,34 @@ class ShownRemindersTest {
     }
 
     @Test
-    fun whatWasShownIsKnownForAWeekAfterItsEventEnds() {
-        val fair = reminder("studio", "Print fair")
-        shown.add(listOf(fair), now)
+    fun whatWasShownIsKnownForAWeekAfterItsEventEnds() =
+        runTest {
+            val fair = reminder("studio", "Print fair")
+            shown.add(listOf(fair), now)
 
-        shown.add(emptyList(), now + 7.days)
-        assertTrue(fair in shown, "its end may still move, and it must not sound again")
+            shown.add(emptyList(), now + 7.days)
+            assertTrue(fair in shown, "its end may still move, and it must not sound again")
 
-        shown.add(emptyList(), now + 8.days)
-        assertFalse(fair in shown)
-        assertEquals(emptyMap<String, String>(), store.read())
-    }
+            shown.add(emptyList(), now + 8.days)
+            assertFalse(fair in shown)
+            assertEquals(emptyMap<String, String>(), store.read())
+        }
+
+    @Test
+    fun aRemovalDuringACheckLeavesNothingOfTheLogin() =
+        runTest {
+            val racing = RacingStore(store)
+            val shown = ShownReminders(racing)
+            val fair = reminder("studio", "Print fair")
+            shown.add(listOf(fair), now)
+            // The removal starts after the check has read the store and before it writes it back.
+            racing.afterRead = { launch(start = CoroutineStart.UNDISPATCHED) { shown.removed("studio") } }
+
+            shown.add(listOf(reminder("home", "Dinner")), now)
+            testScheduler.runCurrent()
+
+            assertFalse(fair in shown)
+        }
 
     @Test
     fun removingALoginForgetsItsPartOnly() =
@@ -57,4 +77,19 @@ class ShownRemindersTest {
             assertFalse(fair in shown)
             assertTrue(dinner in shown)
         }
+
+    /** Runs [afterRead] once, after the next read. */
+    private class RacingStore(
+        private val store: StringMapStore,
+    ) : StringMapStore by store {
+        var afterRead: (() -> Unit)? = null
+
+        override fun read(): Map<String, String> {
+            val read = store.read()
+            val then = afterRead
+            afterRead = null
+            then?.invoke()
+            return read
+        }
+    }
 }

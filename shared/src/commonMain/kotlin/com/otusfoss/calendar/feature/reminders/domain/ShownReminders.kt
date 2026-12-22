@@ -2,6 +2,8 @@ package com.otusfoss.calendar.feature.reminders.domain
 
 import com.otusfoss.core.jmap.login.LoginLifecycle
 import com.otusfoss.core.storage.StringMapStore
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
@@ -16,16 +18,19 @@ private val KEPT_AFTER_END = 7.days
 class ShownReminders(
     private val store: StringMapStore,
 ) : LoginLifecycle {
+    /** Held while the store is read and written back, so a removal and a check cannot mix. */
+    private val lock = Mutex()
+
     operator fun contains(reminder: Reminder): Boolean {
         val shown = store.read()
         return reminder.marks().any { it in shown }
     }
 
     /** Notes [reminders] as shown, and forgets those whose events were over a week before [now]. */
-    fun add(
+    suspend fun add(
         reminders: List<Reminder>,
         now: Instant,
-    ) {
+    ) = lock.withLock {
         val stored = store.read()
         val added =
             reminders.flatMap { reminder ->
@@ -38,9 +43,10 @@ class ShownReminders(
         if (next != stored) store.write(next)
     }
 
-    override suspend fun removed(loginId: String) {
-        store.write(store.read().filterValues { it.substringAfter(' ') != loginId })
-    }
+    override suspend fun removed(loginId: String) =
+        lock.withLock {
+            store.write(store.read().filterValues { it.substringAfter(' ') != loginId })
+        }
 
     /**
      * What a reminder is known by. Its events' keys hold when the title changes, and what it says
