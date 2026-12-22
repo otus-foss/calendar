@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
-import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.calendars
 import com.otusfoss.calendar.core.events.domain.EventQuery
 import com.otusfoss.calendar.core.events.domain.EventSearch
@@ -21,7 +20,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDateRange
 import kotlin.time.Duration.Companion.milliseconds
 
 /** How long typing pauses before the search looks, as Mail's searches wait. */
@@ -108,7 +106,7 @@ class SearchState(
     }
 
     /** What to keep so the search is as it was after another page, or after the process stopped. */
-    fun saved(): SearchSaved = SearchSaved(open, showingResults, query)
+    val saved: SearchSaved get() = SearchSaved(open, showingResults, query)
 
     fun open() {
         open = true
@@ -130,11 +128,8 @@ class SearchState(
 
     fun type(text: String) = ask(query.copy(text = text))
 
-    fun pickPeople(people: Set<Person>) = ask(query.copy(people = people))
-
-    fun pickDays(days: LocalDateRange?) = ask(query.copy(days = days))
-
-    fun pickCalendars(calendars: Set<CalendarKey>) = ask(query.copy(calendars = calendars))
+    /** Takes what a filter sheet picked, as a change to the query. */
+    fun narrow(change: EventQuery.() -> EventQuery) = ask(query.change())
 
     /** Puts the results on the page. A search for nothing has none to put there. */
     fun showResults() {

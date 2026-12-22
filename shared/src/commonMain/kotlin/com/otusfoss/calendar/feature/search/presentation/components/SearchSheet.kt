@@ -59,7 +59,8 @@ private fun PeopleSheet(
         onDismiss,
         done =
             UiAction("Done", onClick = {
-                state.pickPeople(people.filter { it.email in picked }.toSet())
+                val chosen = people.filter { it.email in picked }.toSet()
+                state.narrow { copy(people = chosen) }
                 onDismiss()
             }),
         onClear = { picked = emptyList() },
@@ -89,12 +90,12 @@ private fun CalendarsSheet(
         onDismiss,
         done =
             UiAction("Done", onClick = {
-                state.pickCalendars(
+                val chosen =
                     state.offered.calendars
                         .map { it.key }
                         .filter { it.toString() in picked }
-                        .toSet(),
-                )
+                        .toSet()
+                state.narrow { copy(calendars = chosen) }
                 onDismiss()
             }),
         onClear = { picked = emptyList() },
@@ -132,7 +133,8 @@ private fun DaysSheet(
         onDismiss,
         done =
             UiAction("Done", onClick = {
-                state.pickDays(start?.let { LocalDate.parse(it)..LocalDate.parse(end ?: it) })
+                val days = start?.let { LocalDate.parse(it)..LocalDate.parse(end ?: it) }
+                state.narrow { copy(days = days) }
                 onDismiss()
             }),
         onClear = {

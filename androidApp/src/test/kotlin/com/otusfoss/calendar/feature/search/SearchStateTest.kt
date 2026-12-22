@@ -102,7 +102,7 @@ class SearchStateTest {
             assertEquals("", state.query.text)
             assertTrue(state.open)
             assertNull(state.results)
-            state.pickCalendars(setOf(SampleCalendars.gallery.key))
+            state.narrow { copy(calendars = setOf(SampleCalendars.gallery.key)) }
             runCurrent()
             assertTrue(state.clearable)
             state.clear()
@@ -115,18 +115,18 @@ class SearchStateTest {
         runTest {
             val state = state()
             state.open()
-            state.pickPeople(setOf(SamplePeople.nina))
+            state.narrow { copy(people = setOf(SamplePeople.nina)) }
             runCurrent()
             assertEquals(listOf("Lunch with Nina"), state.titles())
-            state.pickPeople(emptySet())
-            state.pickCalendars(setOf(SampleCalendars.personal.key))
+            state.narrow { copy(people = emptySet()) }
+            state.narrow { copy(calendars = setOf(SampleCalendars.personal.key)) }
             runCurrent()
             assertTrue(state.results.orEmpty().all { it.calendar == SampleCalendars.personal.key })
-            state.pickCalendars(emptySet())
-            state.pickDays(SampleEvents.day(30)..SampleEvents.day(30))
+            state.narrow { copy(calendars = emptySet()) }
+            state.narrow { copy(days = SampleEvents.day(30)..SampleEvents.day(30)) }
             runCurrent()
             assertEquals(listOf("Hang the prints", "Gallery handover"), state.titles())
-            state.pickCalendars(setOf(SampleCalendars.gallery.key))
+            state.narrow { copy(calendars = setOf(SampleCalendars.gallery.key)) }
             state.type("hand")
             pause()
             assertEquals(listOf("Gallery handover"), state.titles())
@@ -136,7 +136,7 @@ class SearchStateTest {
     fun aPickedFilterAnswersWithoutThePause() =
         runTest {
             val state = searching("gallery")
-            state.pickCalendars(setOf(SampleCalendars.personal.key))
+            state.narrow { copy(calendars = setOf(SampleCalendars.personal.key)) }
             runCurrent()
             assertEquals(listOf("Gallery opening"), state.titles())
         }
@@ -157,7 +157,7 @@ class SearchStateTest {
         runTest {
             val state = searching("gallery")
             chosen = SampleCalendars.home
-            val home = state(state.saved())
+            val home = state(state.saved)
             assertEquals(listOf("Gallery opening"), home.titles())
             chosen = null
             calendars.value =
@@ -215,12 +215,12 @@ class SearchStateTest {
     fun aSearchComesBackAsItWasAndLooksAtOnce() =
         runTest {
             val state = searching("gallery")
-            state.pickPeople(setOf(SamplePeople.nina, SamplePeople.eli.copy(name = null)))
-            state.pickDays(SampleEvents.day(12)..SampleEvents.day(18))
-            state.pickCalendars(setOf(SampleCalendars.work.key, SampleCalendars.personal.key))
+            state.narrow { copy(people = setOf(SamplePeople.nina, SamplePeople.eli.copy(name = null))) }
+            state.narrow { copy(days = SampleEvents.day(12)..SampleEvents.day(18)) }
+            state.narrow { copy(calendars = setOf(SampleCalendars.work.key, SampleCalendars.personal.key)) }
             state.showResults()
-            val saved = readSearch(written(state.saved()))
-            assertEquals(state.saved(), saved)
+            val saved = readSearch(written(state.saved))
+            assertEquals(state.saved, saved)
             runCurrent()
             search.looked.clear()
             val back = state(saved)

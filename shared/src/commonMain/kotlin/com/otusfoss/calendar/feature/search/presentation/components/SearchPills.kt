@@ -22,15 +22,6 @@ import com.otusfoss.core.designsystem.theme.tokens.controls.ControlTokens
 import com.otusfoss.core.designsystem.theme.tokens.core.Sizes
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 
-/** What a search can be narrowed by, in the order of its pills, named as its sheet is. */
-enum class SearchFilter(
-    val title: String,
-) {
-    People("People"),
-    Date("Date"),
-    Calendars("Calendars"),
-}
-
 /** The pill of [filter], which names what is picked once something is. */
 @Composable
 internal fun SearchPill(

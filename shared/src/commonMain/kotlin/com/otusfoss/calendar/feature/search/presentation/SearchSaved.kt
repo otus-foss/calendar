@@ -17,7 +17,7 @@ data class SearchSaved(
 
 /** [SearchSaved] as strings and flags, which [restore] turns back into a search. */
 internal fun searchSaver(restore: (SearchSaved) -> SearchState): Saver<SearchState, Any> =
-    listSaver(save = { written(it.saved()) }, restore = { restore(readSearch(it)) })
+    listSaver(save = { written(it.saved) }, restore = { restore(readSearch(it)) })
 
 fun written(saved: SearchSaved): List<Any> =
     listOf(
