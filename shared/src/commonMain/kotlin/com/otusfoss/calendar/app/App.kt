@@ -33,8 +33,8 @@ import com.otusfoss.core.designsystem.theme.motion.LocalMotionScale
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.core.settings.presentation.components.rememberDateFormatter
 import com.otusfoss.core.storage.inMemoryChoice
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 /** Calendar: the first run, or the pages with the sidebar over them. */
 @Composable
@@ -106,15 +106,21 @@ private fun AppTheme(
     }
 }
 
-/** Fetches what changed elsewhere each time the app comes on screen, and finishes when it leaves. */
+/**
+ * Fetches what changed elsewhere when the app comes on screen, and every [SYNC_INTERVAL] while it stays.
+ * A lost connection that is back shows by then too. A sync that runs as the app leaves still ends.
+ */
 @Composable
 private fun SyncOnScreen(services: CalendarServices) {
     LaunchedEffect(services) {
-        services.visibility.shown.filter { it }.collect {
-            services.work.launch { services.sync.refresh() }
+        checkWhileShown(services.visibility.shown, SYNC_INTERVAL) {
+            services.work.launch { services.sync.refresh() }.join()
         }
     }
 }
+
+/** As often as Mail on screen asks its server. */
+private val SYNC_INTERVAL = 30.seconds
 
 /** Opens with [openEvent] what the platform asked for, such as the event of a tapped reminder. */
 @Composable

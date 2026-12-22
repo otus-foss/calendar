@@ -32,6 +32,13 @@ class CalendarsContentTest {
     }
 
     @Test
+    fun aProblemStaysWhileTheNextSyncRuns() {
+        val syncing = offline.copy(running = true)
+
+        assertEquals(CalendarsContent.Unreadable(SyncProblem.Offline), calendarsContent(emptyList(), logins, syncing))
+    }
+
+    @Test
     fun aLoginWhoseCalendarsCouldNotBeReadIsNamed() {
         val studio = SampleCalendars.accounts.take(1)
 

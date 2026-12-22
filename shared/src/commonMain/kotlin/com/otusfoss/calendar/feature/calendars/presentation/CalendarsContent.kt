@@ -42,8 +42,8 @@ fun calendarsContent(
     sync: SyncStatus,
 ): CalendarsContent {
     if (accounts == null || logins == null) return CalendarsContent.Reading
-    // While a sync runs, the last problem may be about to go away.
-    val problem = sync.problem.takeUnless { sync.running }
+    // It stays while a sync runs, as one does every half a minute, so nothing flashes.
+    val problem = sync.problem
     return when {
         accounts.isNotEmpty() -> listed(accounts, logins, problem)
         logins.isEmpty() -> CalendarsContent.NoLogins

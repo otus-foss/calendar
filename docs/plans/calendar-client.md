@@ -61,8 +61,8 @@ all three. Pages slide, keep their state, and survive rotation and process death
   no part. The switch in the bar moves with it.
 - **Day and 3 days open** on a full hour: the one before now when today shows, else the one before
   the first event, else 08:00. Paging keeps the scroll position.
-- **Refresh:** pull down on Agenda and Month, as in Mail's inbox. The app also syncs at start and
-  when it comes back on screen.
+- **Refresh:** pull down on Agenda and Month, as in Mail's inbox. The app also syncs at start, when it
+  comes back on screen, and every 30 seconds while it stays there, as often as Mail asks.
 - **Loading, offline, errors:** until the device's copy is read, nothing flashes. While the first
   sync of an empty copy runs, the page shows Mail's loading look, never "No events". A sync that
   fails says so the way Mail's inbox does. Everything the device has stays usable.

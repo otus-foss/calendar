@@ -99,8 +99,10 @@ events that can touch it.
 A sync, a send, and each change to the state run on `Dispatchers.Default`, not on the caller's
 thread: they parse the server's answers and build maps of every event.
 
-The app syncs each time it comes on screen, and once a login has been saved. A background job syncs
-a few times a day; see [reminders](reminders.md).
+The app syncs each time it comes on screen, every 30 seconds while it stays there, and once a login
+has been saved. The problem of a sync stays in `CalendarSync.status` until the next one ends, so its
+notice goes soon after the connection is back. A background job syncs a few times a day; see
+[reminders](reminders.md).
 
 `CalendarSync.refresh` runs one sync at a time. Calls made while one runs share the next one.
 Logins run side by side. For each login:
