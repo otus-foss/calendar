@@ -121,15 +121,18 @@ Others follow from how the app works:
 
 ## What Mail gets
 
-Mail uses the same parts, so five of its settings pictures change:
+Mail uses the same parts, so some of its recorded pictures change:
 
 - A row that waits for another setting is dimmed as a whole. Before, only its symbol was.
-- Long values, search queries, and page titles fade out. Before, they ended in "…" or were cut.
+- Long values, search queries, page titles, and people's names fade out. Before, they ended in "…" or
+  were cut.
 - On the Theme page, a swipe on the phone scrolls once the phone cannot grow or shrink any further. In
   landscape the phone fills the screen, and nothing under it could be reached.
 - While the theme follows the device, the Theme row says "System". It named the theme chosen before.
-- Renaming starts with the cursor after the name. It started in front of it.
-- At large text the title of a sheet no longer runs into its button.
+- Fields that open with text in them, such as Rename and a recipient taken back into "To", start with
+  the cursor after it. It stood in front.
+- At large text the title of a sheet no longer runs into its button, recipients grow with their names,
+  and initials stay inside their circles.
 
 Several shared parts still end in "…", such as the toast and the notice in a bar. They were left alone.
 
@@ -177,6 +180,10 @@ features. These are smaller:
 - Everything a screen reader says is in English only.
 - Right-to-left text on one line that is too long is cut at its start.
 - At 200 % text, the outline of a filter pill that is cut at the edge of the screen ends square.
+- On a phone held sideways, the lower edge of a meeting of an hour stays behind the button of
+  Availability.
+- With a hardware keyboard, Enter on a person in "To" puts their address back into the field, but the
+  cursor goes to another person.
 - On the emulator the keyboard closes and opens again for a moment when a sheet opens over it, in Mail
   too. Check it on a phone.
 - iOS keeps its copy of the calendars in device backups.
@@ -227,11 +234,13 @@ For reference. None of these holds anything up.
 
 ### Invitations and people
 
+- "Invite people" opens with the keyboard only while nobody is invited.
 - "Send invites" is off until something changes, and for up to 5 seconds while the servers are asked.
 - Whole-day invitations always read "Send invites", also when someone is busy.
 - Going back from Availability drops the moved time.
 - Someone already invited counts as free at the event's own time, unless their server says that something
-  they agreed to is there too. For someone who accepted the event, the two cannot be told apart.
+  they agreed to is there too. For someone who accepted the event, the two cannot be told apart. Someone
+  who answered Maybe and has another event that they did not accept counts as free too.
 - The status lines use first names.
 - "To" ignores the addresses and the login of the event's account. The user's other accounts can be
   invited.

@@ -1,7 +1,10 @@
 package com.otusfoss.calendar.feature.invitations
 
 import android.view.ViewGroup
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -36,6 +39,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -133,6 +137,28 @@ class InvitePeopleTypingTest {
 
         field().assertIsFocused().assertTextEquals("eli@studio.test")
         chip(SamplePeople.eli).assertDoesNotExist()
+    }
+
+    @Test
+    fun aChipTappedWhileTheFieldHasTheCursorBringsTheKeyboardBack() {
+        var raised = 0
+        val keyboard =
+            object : SoftwareKeyboardController {
+                override fun show() {
+                    raised++
+                }
+
+                override fun hide() = Unit
+            }
+        val page = invitePage(changes)
+        compose.showInTheme { CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) { page() } }
+        field().performTextInput("eli@studio.test,")
+        compose.waitForIdle()
+
+        chip(SamplePeople.eli).performTouchInput { click() }
+        compose.waitForIdle()
+
+        assertEquals(1, raised)
     }
 
     @Test

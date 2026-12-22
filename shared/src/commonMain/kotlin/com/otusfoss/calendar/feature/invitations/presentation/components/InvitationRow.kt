@@ -12,10 +12,10 @@ import com.otusfoss.calendar.core.people.presentation.avatar
 import com.otusfoss.core.designsystem.calendar.events.components.InvitationEntry
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.HoldMenu
+import com.otusfoss.core.designsystem.shared.pages.components.pageSidePadding
 import com.otusfoss.core.designsystem.shared.rows.components.EntryNeighbors
 import com.otusfoss.core.designsystem.shared.swipe.components.SwipeAction
 import com.otusfoss.core.designsystem.shared.swipe.components.SwipeActions
-import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import kotlinx.datetime.LocalDate
 
@@ -37,8 +37,8 @@ internal fun InvitationRow(
     SwipeActions(
         startToEnd = SwipeAction(answers.getValue(Answer.Accepted), dismisses = true),
         endToStart = SwipeAction(answers.getValue(Answer.Declined), dismisses = true),
-        // The swipe insets the card itself, as the list is as wide as the page.
-        edgeInset = PageTokens.pageInset,
+        // The swipe insets the card itself, as the list is as wide as the screen.
+        edgeInset = pageSidePadding(),
     ) {
         HoldMenu(answers.values.toList()) { onHold ->
             InvitationEntry(

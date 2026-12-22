@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import com.otusfoss.calendar.core.focus.presentation.FocusOnce
 import com.otusfoss.calendar.core.people.domain.PeopleSearch
@@ -44,6 +45,7 @@ internal fun ToLine(
     search: PeopleSearch,
 ) {
     val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     val suggestions by produceState(emptyList<Person>(), state.typed, state.people) {
         value = emptyList()
         val query = state.typed.trim()
@@ -60,8 +62,9 @@ internal fun ToLine(
             input = AddressInput(state.typed, state::type, state::commit, state::removeLast),
             onChipClick = {
                 state.edit(it)
-                // The tap leaves the field without the cursor, and the keyboard down.
                 focus.requestFocus()
+                // A field that had the cursor already keeps the keyboard down otherwise.
+                keyboard?.show()
             },
             // The field is the line's first target for focus, as chips take none from a touch.
             modifier = Modifier.focusRequester(focus),

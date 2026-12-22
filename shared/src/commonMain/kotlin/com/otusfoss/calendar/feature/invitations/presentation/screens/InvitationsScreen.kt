@@ -87,7 +87,7 @@ private fun InvitationList(
             seen.putAll(pending.associateBy { it.id })
             seen.values.sortedBy { it.event.occurrence.time.start }
         }
-    // As wide as the page, so the band behind a swiped row shows no corner beside its card.
+    // As wide as the screen, so the band behind a swiped row shows no corner beside its card.
     Column(Modifier.acrossPageInset()) {
         drawn.forEach { invitation ->
             key(invitation.id) {
