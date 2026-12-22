@@ -72,7 +72,7 @@ class InvitePeopleScreenTest {
             },
         ) { TimeZone.UTC }
 
-    private val known =
+    private var known: Map<Person, Availability> =
         mapOf(
             SamplePeople.nina to Availability.Known(emptyList()),
             SamplePeople.eli to
@@ -112,6 +112,9 @@ class InvitePeopleScreenTest {
         compose.onNodeWithContentDescription(description).performClick()
         compose.waitForIdle()
     }
+
+    /** The people of the one event that was sent. */
+    private fun FakeEventRepository.invited(): List<Person> = saved.single().first.people
 
     @Test
     fun typedAddressesBecomeChipsAndTheLineSaysWhoIsFree() {
@@ -160,6 +163,21 @@ class InvitePeopleScreenTest {
     }
 
     @Test
+    fun withoutAFreeTimeThePageSaysSoAndTheMeetingCanStayWhereItIs() {
+        val always = EventTime(LocalDateTime(2026, 10, 14, 0, 0), LocalDateTime(2026, 10, 30, 0, 0))
+        known = known + (SamplePeople.eli to Availability.Known(listOf(always)))
+        show()
+        typeBoth()
+
+        tapDescribed("See times")
+
+        compose.onNodeWithText("No free time in the next two weeks").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Next free time").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Keep 11:00 and send").assertIsEnabled()
+        compose.screenshot("availability-none-free")
+    }
+
+    @Test
     fun aScreenReaderHearsTheStatusLineAsItChanges() {
         val polite = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
         show()
@@ -181,12 +199,7 @@ class InvitePeopleScreenTest {
         compose.waitForIdle()
         tapDescribed("Send invites")
 
-        assertEquals(
-            listOf(SamplePeople.nina),
-            events.saved
-                .single()
-                .first.people,
-        )
+        assertEquals(listOf(SamplePeople.nina), events.invited())
     }
 
     @Test
@@ -199,12 +212,7 @@ class InvitePeopleScreenTest {
         compose.waitForIdle()
         tapDescribed("Send invites")
 
-        assertEquals(
-            listOf(SamplePeople.mara, Person("eli@studio.test")),
-            events.saved
-                .single()
-                .first.people,
-        )
+        assertEquals(listOf(SamplePeople.mara, Person("eli@studio.test")), events.invited())
     }
 
     @Test
@@ -214,12 +222,7 @@ class InvitePeopleScreenTest {
         type("eli@studio.test")
         tapDescribed("Send invites")
 
-        assertEquals(
-            listOf(Person("eli@studio.test")),
-            events.saved
-                .single()
-                .first.people,
-        )
+        assertEquals(listOf(Person("eli@studio.test")), events.invited())
     }
 
     @Test

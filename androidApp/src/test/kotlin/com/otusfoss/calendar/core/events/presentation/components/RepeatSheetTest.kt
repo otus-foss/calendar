@@ -94,6 +94,7 @@ class RepeatSheetTest {
         show(Repeat.Custom(2, RepeatUnit.Week))
 
         row("Every 2 weeks").assertIsSelected()
+        compose.screenshot("sheet-repeat-other-app")
         done()
         assertEquals(emptyList<Repeat>(), picked)
 
