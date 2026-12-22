@@ -11,6 +11,7 @@ import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.core.calendars.domain.find
+import com.otusfoss.calendar.feature.calendars.presentation.CalendarActions
 import com.otusfoss.core.designsystem.shared.overlays.components.InputSheet
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
@@ -23,14 +24,6 @@ import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRow
 import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
-
-/** What one calendar's page does. */
-data class CalendarActions(
-    val onBack: () -> Unit,
-    val onRename: (String) -> Unit,
-    val onRecolor: (FolderColor) -> Unit,
-    val onShownChange: (Boolean) -> Unit,
-)
 
 /**
  * One calendar's name, color, and visibility. A calendar the server doesn't let the user change can

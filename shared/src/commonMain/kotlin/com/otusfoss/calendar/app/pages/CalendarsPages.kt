@@ -5,11 +5,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.otusfoss.calendar.app.CalendarPage
 import com.otusfoss.calendar.app.PageContext
+import com.otusfoss.calendar.feature.calendars.presentation.CalendarActions
+import com.otusfoss.calendar.feature.calendars.presentation.CalendarsActions
 import com.otusfoss.calendar.feature.calendars.presentation.CalendarsState
 import com.otusfoss.calendar.feature.calendars.presentation.calendarsContent
-import com.otusfoss.calendar.feature.calendars.presentation.screens.CalendarActions
 import com.otusfoss.calendar.feature.calendars.presentation.screens.CalendarScreen
-import com.otusfoss.calendar.feature.calendars.presentation.screens.CalendarsActions
 import com.otusfoss.calendar.feature.calendars.presentation.screens.CalendarsScreen
 import kotlinx.coroutines.launch
 

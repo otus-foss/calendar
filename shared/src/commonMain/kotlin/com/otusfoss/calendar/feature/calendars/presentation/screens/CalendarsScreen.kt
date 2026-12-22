@@ -14,35 +14,26 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.UserCalendar
-import com.otusfoss.calendar.core.sync.domain.SyncProblem
+import com.otusfoss.calendar.feature.calendars.presentation.CalendarsActions
 import com.otusfoss.calendar.feature.calendars.presentation.CalendarsContent
+import com.otusfoss.calendar.feature.calendars.presentation.components.LoadingCalendars
 import com.otusfoss.calendar.feature.calendars.presentation.components.NewCalendarSheet
+import com.otusfoss.calendar.feature.calendars.presentation.components.NoCalendars
+import com.otusfoss.calendar.feature.calendars.presentation.components.NoLogins
+import com.otusfoss.calendar.feature.calendars.presentation.components.UnreadAccounts
+import com.otusfoss.calendar.feature.calendars.presentation.components.UnreadableCalendars
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_add
-import com.otusfoss.core.designsystem.resources.symbol_calendar_month
-import com.otusfoss.core.designsystem.resources.symbol_cloud_off
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBar
 import com.otusfoss.core.designsystem.shared.actionbar.components.BarAction
 import com.otusfoss.core.designsystem.shared.controls.elements.ToggleSwitchButton
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
-import com.otusfoss.core.designsystem.shared.feedback.components.EmptyState
-import com.otusfoss.core.designsystem.shared.feedback.components.InfoStrip
 import com.otusfoss.core.designsystem.shared.folders.elements.FolderColorSwatch
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.shared.settings.components.SettingsSection
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.core.designsystem.theme.tokens.core.Sizes
-
-/** What the Calendars page does. */
-data class CalendarsActions(
-    val onBack: () -> Unit,
-    val onOpen: (CalendarKey) -> Unit,
-    val onShownChange: (CalendarKey, Boolean) -> Unit,
-    val onCreate: (AccountKey, String) -> Unit,
-    val onRetry: () -> Unit,
-    val onAccounts: () -> Unit,
-)
 
 /**
  * Every account's calendars, each with its switch, and New calendar while an account takes one.
@@ -77,42 +68,11 @@ private fun NewCalendarBar(onClick: () -> Unit) =
     ActionBar(BarAction(UiAction("New calendar", Res.drawable.symbol_add, onClick = onClick)))
 
 @Composable
-private fun LoadingCalendars() =
-    EmptyState("Loading calendars", "Fetching calendars from your accounts.", Res.drawable.symbol_calendar_month)
-
-@Composable
-private fun NoLogins(onAccounts: () -> Unit) =
-    EmptyState(
-        "No calendars yet",
-        "Connect a JMAP server to see its calendars.",
-        Res.drawable.symbol_calendar_month,
-        actionLabel = "Connect an account",
-        onAction = onAccounts,
-    )
-
-@Composable
-private fun NoCalendars() =
-    EmptyState("No calendars yet", "Calendars on your server show up here.", Res.drawable.symbol_calendar_month)
-
-@Composable
-private fun UnreadableCalendars(
-    problem: SyncProblem,
-    actions: CalendarsActions,
-) {
-    val way = wayOut(problem, actions)
-    EmptyState("Couldn't load calendars", reason(problem), Res.drawable.symbol_cloud_off, way.label, way.onClick)
-}
-
-@Composable
 private fun ListedCalendars(
     content: CalendarsContent.Listed,
     actions: CalendarsActions,
 ) {
-    content.problem?.let { problem ->
-        content.unread.forEach { address ->
-            InfoStrip(Res.drawable.symbol_cloud_off, "Couldn't load calendars", address, wayOut(problem, actions))
-        }
-    }
+    content.problem?.let { problem -> UnreadAccounts(content.unread, problem, actions) }
     content.accounts.forEach { account ->
         SettingsSection(account.name.takeIf { content.accounts.size > 1 }) {
             // A column of their own, so no hairline parts the first row from its title.
@@ -137,21 +97,3 @@ private fun CalendarDot(color: String?) {
         FolderColorSwatch(FolderColor.nearest(color), size = Sizes.calendarDot)
     }
 }
-
-private fun reason(problem: SyncProblem): String =
-    when (problem) {
-        SyncProblem.Offline -> "Check your connection."
-        SyncProblem.SignIn -> "A server no longer accepts your sign-in."
-        SyncProblem.Server -> "A server answered with an error."
-    }
-
-/** Trying again doesn't help a refused sign-in, which the Accounts page does. */
-private fun wayOut(
-    problem: SyncProblem,
-    actions: CalendarsActions,
-): UiAction =
-    if (problem == SyncProblem.SignIn) {
-        UiAction("Open accounts", onClick = actions.onAccounts)
-    } else {
-        UiAction("Try again", onClick = actions.onRetry)
-    }

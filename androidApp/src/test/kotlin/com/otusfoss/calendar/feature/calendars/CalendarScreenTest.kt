@@ -11,7 +11,7 @@ import com.otusfoss.calendar.core.calendars.domain.CalendarAccess
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.core.showInTheme
-import com.otusfoss.calendar.feature.calendars.presentation.screens.CalendarActions
+import com.otusfoss.calendar.feature.calendars.presentation.CalendarActions
 import com.otusfoss.calendar.feature.calendars.presentation.screens.CalendarScreen
 import com.otusfoss.calendar.sample.SampleCalendars
 import com.otusfoss.calendar.screenshot
