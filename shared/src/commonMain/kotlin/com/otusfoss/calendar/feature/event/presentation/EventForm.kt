@@ -3,7 +3,9 @@ package com.otusfoss.calendar.feature.event.presentation
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.EventTime
+import com.otusfoss.calendar.core.events.domain.MIDNIGHT
 import com.otusfoss.calendar.core.events.domain.Repeat
+import com.otusfoss.calendar.core.events.domain.after
 import com.otusfoss.calendar.core.events.presentation.spansDays
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
@@ -15,7 +17,6 @@ import kotlinx.datetime.atTime
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
-import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
@@ -103,12 +104,6 @@ data class EventForm(
     }
 
     companion object {
-        /** [length] after [start] on the clock the form shows. */
-        fun later(
-            start: LocalDateTime,
-            length: Duration,
-        ): LocalDateTime = start.after(length)
-
         /** A new event from [start], half an hour long. */
         fun new(
             start: LocalDateTime,
@@ -156,11 +151,7 @@ private fun Repeat.moved(
 
 private fun LocalDateTime.instant() = toInstant(TimeZone.UTC)
 
-/** Clock arithmetic as the form shows it, without a zone's skipped or doubled hours. */
-private fun LocalDateTime.after(length: Duration): LocalDateTime = (instant() + length).toLocalDateTime(TimeZone.UTC)
-
 private val NEW_LENGTH = 30.minutes
-private val MIDNIGHT = LocalTime(0, 0)
 
 /** The times an all-day event gets when its all day is turned off. */
 private val ALL_DAY_FROM = LocalTime(ALL_DAY_HOUR, 0)

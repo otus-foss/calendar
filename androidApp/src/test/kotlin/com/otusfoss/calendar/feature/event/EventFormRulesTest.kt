@@ -40,6 +40,7 @@ class EventFormRulesTest {
         assertEquals(at(15, 0, 30), late.endingAt(LocalTime(0, 30)).time.end)
         assertEquals(at(15, 23, 0), late.endingAt(LocalTime(23, 0)).time.end)
         assertFalse("One night needs no second date", late.endingAt(LocalTime(0, 30)).showsEndDate)
+        assertTrue("From noon it is no night", form(at(14, 12)).endingAt(LocalTime(9, 30)).showsEndDate)
     }
 
     @Test

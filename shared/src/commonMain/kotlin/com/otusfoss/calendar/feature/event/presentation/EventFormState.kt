@@ -16,6 +16,7 @@ import com.otusfoss.calendar.core.events.domain.EventDraft
 import com.otusfoss.calendar.core.events.domain.EventRepository
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.SeriesScope
+import com.otusfoss.calendar.core.events.domain.after
 import com.otusfoss.calendar.core.events.domain.hasGuests
 import com.otusfoss.calendar.core.settings.domain.SettingsRepository
 import com.otusfoss.calendar.core.time.DeviceClock
@@ -68,7 +69,7 @@ class EventFormSources(
 
     private fun nextHour(): LocalDateTime {
         val now = clock.now()
-        return EventForm.later(now.date.atTime(LocalTime(now.hour, 0)), 1.hours)
+        return now.date.atTime(LocalTime(now.hour, 0)).after(1.hours)
     }
 }
 

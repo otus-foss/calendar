@@ -20,11 +20,11 @@ internal fun ScheduleRow(
 ) {
     OccurrenceRow(
         event,
+        day,
         calendar = ui.calendarNames[event.calendar].orEmpty(),
         actions = actions.eventActions(event),
         onOpen = { actions.open(event) },
         neighbors = neighbors,
         modifier = modifier,
-        day = day,
     )
 }

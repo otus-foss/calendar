@@ -91,7 +91,8 @@ all three. Pages slide, keep their state, and survive rotation and process death
 ### Event form
 
 - Rows as in `new-event`. The title has the focus in a new event. Save works without a title.
-- Moving the start keeps the length. An end at or before the start means the next day.
+- Moving the start keeps the length. An end at or before the start means the next day. An event that
+  goes past midnight and lasts longer than 12 hours shows both dates.
 - **All day** on: the Time row closes, and Date shows two buttons with "to" between them, like Time
   does. The same two buttons show for a timed event that ends later than the next morning. A default
   reminder turns to None, unless the user picked one.

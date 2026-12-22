@@ -83,12 +83,13 @@ private fun EventBody(
         onRepeat = if (details.occurrence.access.edit) ({ sheet = EventSheet.Repeat }) else null,
         onReminder = if (ownReminder) ({ sheet = EventSheet.Reminder }) else null,
     )
-    AlsoAtThisTime(state.clashes, state::calendarOf, actions.open, actions.held)
+    val from = details.occurrence.time.start.date
+    AlsoAtThisTime(state.clashes, from, state::calendarOf, actions.open, actions.held)
     // The user's own entry as organizer says nothing; without it an event without guests lists nobody.
     PeopleList(details.people.filterNot { it.me && it.organizer })
     val close = { sheet = null }
     when (sheet) {
-        EventSheet.Repeat -> RepeatSheet(details.repeat, details.occurrence.time.start.date, state::setRepeat, close)
+        EventSheet.Repeat -> RepeatSheet(details.repeat, from, state::setRepeat, close)
         EventSheet.Reminder -> ReminderSheet(details.reminders, state::setReminders, close)
         null -> Unit
     }

@@ -32,6 +32,7 @@ import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
+import kotlinx.datetime.LocalDate
 
 /** What matches, in the panel's room, under small day captions. */
 @Composable
@@ -91,7 +92,7 @@ private fun LazyListScope.resultDay(
         heading(LocalDateFormatter.current.formatResultDay(day.date, panel.state.clock.today()))
     }
     itemsIndexed(day.events, key = { _, event -> event.key.toString() }) { index, event ->
-        ResultRow(panel, event, entryNeighbors(index, day.events.size))
+        ResultRow(panel, event, day.date, entryNeighbors(index, day.events.size))
     }
 }
 
@@ -99,11 +100,13 @@ private fun LazyListScope.resultDay(
 private fun ResultRow(
     panel: SearchPanel,
     event: Occurrence,
+    day: LocalDate,
     neighbors: EntryNeighbors,
 ) {
     val focus = LocalFocusManager.current
     OccurrenceRow(
         event,
+        day,
         calendar =
             panel.state.accounts
                 .find(event.calendar)

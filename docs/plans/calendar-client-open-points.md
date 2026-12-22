@@ -68,6 +68,8 @@ Others follow from how the app works:
 
 - All day turns the default reminder off. Turning it off again gives 09:00 to 09:30.
 - A new event after 23:00 starts at 23:30.
+- An event past midnight that lasts longer than 12 hours shows both dates. A row in a list shows the
+  hours of its own day, so the day after "12:00 to 09:30" reads 00:00 to 09:30.
 - Save is off when no calendar can be written to, without saying why.
 - An event moves only to another calendar of its account. Moving a meeting between accounts would need a
   new invitation to everyone.
@@ -168,6 +170,9 @@ features. These are smaller:
 
 - Everything a screen reader says is in English only.
 - Right-to-left text on one line that is too long is cut at its start.
+- At 200 % text, the outline of a filter pill that is cut at the edge of the screen ends square.
+- On the emulator the keyboard closes and opens again for a moment when a sheet opens over it, in Mail
+  too. Check it on a phone.
 - iOS keeps its copy of the calendars in device backups.
 - A series that repeats within a day shows only its first event.
 - A notification that was showing when its event was deleted does not come back with Undo.

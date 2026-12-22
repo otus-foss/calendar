@@ -5,9 +5,13 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration
 
 /** From [start] to [end] on the device's clock. An [allDay] event ends at the midnight after its last day. */
 data class EventTime(
@@ -38,4 +42,8 @@ data class EventTime(
     }
 }
 
-private val MIDNIGHT = LocalTime(0, 0)
+/** [length] after this by the clock alone, without the hours a zone skips or repeats. */
+fun LocalDateTime.after(length: Duration): LocalDateTime =
+    (toInstant(TimeZone.UTC) + length).toLocalDateTime(TimeZone.UTC)
+
+val MIDNIGHT = LocalTime(0, 0)

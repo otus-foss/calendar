@@ -118,7 +118,10 @@ private fun OpenInvitation(
         onPickCalendar = choices?.let { { picking = true } },
         onAnswer = { answer -> calendar?.let { state.answer(answer, it) } },
         onBack = onBack,
-    ) { AlsoAtThisTime(clashes, { accounts.orEmpty().find(it.calendar) }, onOpenClash, clashActions) }
+    ) {
+        val from = occurrence?.time?.start?.date ?: return@InvitationContent
+        AlsoAtThisTime(clashes, from, { accounts.orEmpty().find(it.calendar) }, onOpenClash, clashActions)
+    }
     if (picking && calendar != null && choices != null) {
         CalendarPickSheet("Calendar", listOf(choices), calendar, onPick = { picked = it }) { picking = false }
     }

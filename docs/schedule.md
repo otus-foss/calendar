@@ -33,6 +33,9 @@ swipe, or a touch that stops a slide, moves the selection there. A day at most a
 in, and a farther one shows at once. `DayPages` numbers the pages anew only at rest, so a page on
 screen never changes its days.
 
+A row in a list shows the hours its event takes of that day (`rowTimes`): what began the day before
+starts at 00:00, and a day filled from midnight to midnight reads "All day".
+
 Day and 3 days are one grid and keep one scroll position. Changing the view keeps the day.
 Spreading two fingers steps from Month to 3 days to Day, and closing them steps back. Agenda takes
 no part.

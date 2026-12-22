@@ -4,8 +4,10 @@ import com.otusfoss.calendar.core.events.domain.EventAccess
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.EventTime
+import com.otusfoss.calendar.core.events.domain.MIDNIGHT
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import com.otusfoss.calendar.core.events.domain.after
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.effectiveAlerts
 import com.otusfoss.core.jmap.calendars.period
@@ -13,12 +15,10 @@ import com.otusfoss.core.jmap.calendars.recurrence.EventOccurrence
 import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
-import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
 
 /**
@@ -85,13 +85,12 @@ private fun EventOccurrence.time(): EventTime =
     }
 
 private fun EventOccurrence.wholeDays(): EventTime {
-    val after = if (end.time == LocalTime(0, 0)) end.date else end.date.plus(1, DateTimeUnit.DAY)
+    val after = if (end.time == MIDNIGHT) end.date else end.date.plus(1, DateTimeUnit.DAY)
     return EventTime.wholeDays(start.date, maxOf(start.date, after.minus(1, DateTimeUnit.DAY)))
 }
 
 // Clocks that go back make an end read as at or before the start, so its length counts from there.
 private fun EventOccurrence.countedFromStart(): EventTime {
     val length = event.period(TimeZone.UTC)?.let { it.end.toInstant(TimeZone.UTC) - it.start.toInstant(TimeZone.UTC) }
-    val after = start.toInstant(TimeZone.UTC) + (length ?: Duration.ZERO)
-    return EventTime(start, after.toLocalDateTime(TimeZone.UTC))
+    return EventTime(start, start.after(length ?: Duration.ZERO))
 }

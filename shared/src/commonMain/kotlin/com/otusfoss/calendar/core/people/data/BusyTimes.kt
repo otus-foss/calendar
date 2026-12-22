@@ -1,9 +1,9 @@
 package com.otusfoss.calendar.core.people.data
 
 import com.otusfoss.calendar.core.events.domain.EventTime
+import com.otusfoss.calendar.core.events.domain.after
 import com.otusfoss.core.jmap.calendars.BusyPeriod
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
@@ -33,5 +33,5 @@ private fun BusyPeriod.onClock(zone: TimeZone): EventTime {
     val first = start.toLocalDateTime(zone)
     val last = end.toLocalDateTime(zone)
     if (last > first) return EventTime(first, last)
-    return EventTime(first, (first.toInstant(TimeZone.UTC) + (end - start)).toLocalDateTime(TimeZone.UTC))
+    return EventTime(first, first.after(end - start))
 }
