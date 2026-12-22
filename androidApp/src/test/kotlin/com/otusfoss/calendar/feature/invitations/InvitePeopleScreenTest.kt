@@ -73,14 +73,7 @@ class InvitePeopleScreenTest {
             },
         ) { TimeZone.UTC }
 
-    private var known: Map<Person, Availability> =
-        mapOf(
-            SamplePeople.nina to Availability.Known(emptyList()),
-            SamplePeople.eli to
-                Availability.Known(
-                    listOf(EventTime(LocalDateTime(2026, 10, 14, 11, 30), LocalDateTime(2026, 10, 14, 12, 0))),
-                ),
-        )
+    private var known = eliIsBusy
 
     @After
     fun stop() = work.cancel()

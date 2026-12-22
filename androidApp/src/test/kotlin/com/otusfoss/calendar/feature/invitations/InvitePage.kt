@@ -2,7 +2,9 @@ package com.otusfoss.calendar.feature.invitations
 
 import androidx.compose.runtime.Composable
 import com.otusfoss.calendar.core.events.domain.EventDetails
+import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.people.domain.Attendee
+import com.otusfoss.calendar.core.people.domain.Availability
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
 import com.otusfoss.calendar.core.time.DeviceClock
@@ -12,6 +14,7 @@ import com.otusfoss.calendar.sample.FakeAvailabilitySource
 import com.otusfoss.calendar.sample.FakeEventRepository
 import com.otusfoss.calendar.sample.FakePeopleSearch
 import com.otusfoss.calendar.sample.SampleEvents
+import com.otusfoss.calendar.sample.SamplePeople
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -23,6 +26,16 @@ private val morning =
     object : Clock {
         override fun now(): Instant = LocalDateTime(2026, 10, 14, 8, 0).toInstant(TimeZone.UTC)
     }
+
+/** Nina has the day to herself, and Eli something in the second half of the walkthrough. */
+internal val eliIsBusy: Map<Person, Availability> =
+    mapOf(
+        SamplePeople.nina to Availability.Known(emptyList()),
+        SamplePeople.eli to
+            Availability.Known(
+                listOf(EventTime(LocalDateTime(2026, 10, 14, 11, 30), LocalDateTime(2026, 10, 14, 12, 0))),
+            ),
+    )
 
 /** The invite page of the sample walkthrough over fake sources, with [invited] already on it. */
 internal fun invitePage(

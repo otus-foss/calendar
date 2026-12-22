@@ -2,7 +2,6 @@ package com.otusfoss.calendar.feature.invitations.presentation.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -36,14 +35,13 @@ private const val SUGGESTIONS = 5
 private val ToStyle = FormRowStyle.Regular.copy(labelWidth = 0.dp)
 
 /**
- * The "To" line with its chips, and people who match what is being typed. It takes the cursor as the
- * page opens unless [cursorPlaced] says it has had it, and again when a chip goes back into its field.
+ * The "To" line with its chips, and people who match what is being typed. It takes the cursor while
+ * nobody is in it, and when a chip goes back into its field.
  */
 @Composable
 internal fun ToLine(
     state: InvitePeopleState,
     search: PeopleSearch,
-    cursorPlaced: MutableState<Boolean>,
 ) {
     val focus = remember { FocusRequester() }
     val suggestions by produceState(emptyList<Person>(), state.typed, state.people) {
@@ -69,7 +67,7 @@ internal fun ToLine(
             modifier = Modifier.focusRequester(focus),
             style = ToStyle,
         )
-        FocusOnce(focus, cursorPlaced)
+        if (state.people.isEmpty()) FocusOnce(focus)
         if (suggestions.isNotEmpty() && dismissed != state.typed) {
             Dropdown(onDismiss = { dismissed = state.typed }, focusable = false) {
                 suggestions.forEach { person -> Suggestion(person) { state.pick(person) } }
