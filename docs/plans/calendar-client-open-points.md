@@ -156,7 +156,7 @@ Several shared parts still end in "…", such as the toast and the notice in a b
 - After a page change, taps are ignored for 240 ms, so the second tap of a double tap does nothing. Mail
   could turn this on with one line.
 - The release build is not shrunk yet, and CI has no size check. Mail compares with its nightly build,
-  and Calendar has none.
+  and Calendar could now do the same.
 - The data layer can move an event into another account, but no form offers it. Offer it, or delete
   `EventChanges.across` and `DraftChange.reissued`.
 - Mail's `coverage` workflow refuses a run by hand for a pull request from a fork. Calendar's copy does

@@ -22,8 +22,9 @@ dependencies {
 
 android {
     defaultConfig {
-        versionCode = 1
-        versionName = "1.0"
+        // The nightly workflow increments the release number for changes in Calendar or Core.
+        versionCode = providers.gradleProperty("otus.versionCode").map(String::toInt).getOrElse(1)
+        versionName = providers.gradleProperty("otus.versionName").getOrElse("1.0")
     }
     buildTypes {
         getByName("release") {
@@ -40,6 +41,12 @@ android {
             isDebuggable = false
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "debug"
+        }
+        // Its own app id, so it installs beside a debug build signed with a different key. Gradle leaves
+        // it unsigned; the nightly workflow signs it with apksigner, so the key never reaches Gradle.
+        create("nightly") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".nightly"
         }
     }
     // The dev build is the debug app for daily use, so it shows debug's name, "Otus Calendar Dev".
