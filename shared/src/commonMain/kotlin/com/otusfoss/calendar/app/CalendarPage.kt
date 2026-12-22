@@ -95,6 +95,16 @@ internal sealed interface CalendarPage {
     }
 }
 
+/** The occurrence a page is about, by the key it opened with. */
+internal val CalendarPage.occurrence: OccurrenceKey?
+    get() =
+        when (this) {
+            is CalendarPage.Event -> key
+            is CalendarPage.InvitePeople -> key
+            is CalendarPage.EventForm -> (target as? EventFormTarget.Change)?.key
+            else -> null
+        }
+
 /**
  * The page of the event [key], opened from outside the app while this page shows. It lies over this
  * page, so back returns to it and a form keeps what was typed. Another event's page gives way to it.

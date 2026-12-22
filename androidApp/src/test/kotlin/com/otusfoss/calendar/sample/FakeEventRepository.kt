@@ -43,6 +43,8 @@ class FakeEventRepository(
             all.firstOrNull { it.key == key }?.let { own[key] ?: EventDetails(it, reminders = listOf(15.minutes)) }
         }
 
+    override fun picked(key: OccurrenceKey) = Unit
+
     /** A change that arrives from elsewhere while a screen is open. */
     fun change(
         key: OccurrenceKey,

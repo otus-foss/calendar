@@ -53,6 +53,11 @@ class StoredEventRepository(
             .distinctUntilChanged()
             .flowOn(work)
 
+    override fun picked(key: OccurrenceKey) {
+        // The reminder of a date that has moved since names nothing now, and still leads to it.
+        if (current().details(key) != null) moves.forget(key)
+    }
+
     override fun clashes(
         time: EventTime,
         except: EventKey?,

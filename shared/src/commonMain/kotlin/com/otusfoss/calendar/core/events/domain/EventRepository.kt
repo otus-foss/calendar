@@ -17,8 +17,14 @@ interface EventRepository {
      */
     fun occurrences(days: LocalDateRange): Flow<List<Occurrence>>
 
-    /** One occurrence; null when it is gone. */
+    /** One occurrence; null when it is gone. An open page keeps its key, which follows what edits make of it. */
     fun event(key: OccurrenceKey): Flow<EventDetails?>
+
+    /**
+     * Says that [key] was picked from what is listed now. A series that moves by a week gives each
+     * date the key of the next, and [event] would follow the date that had it before.
+     */
+    fun picked(key: OccurrenceKey)
 
     /**
      * What else [clashes][EventTime.clashesWith] with [time], besides the event [except] and its copies

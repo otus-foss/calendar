@@ -3,6 +3,7 @@ package com.otusfoss.calendar.app
 import com.otusfoss.calendar.app.pages.pageFromSchedule
 import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
+import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,7 +12,8 @@ import kotlin.test.assertNull
 class CalendarNavigationTest {
     private var shown: CalendarPage? = null
     private val forgotten = mutableListOf<CalendarPage>()
-    private val navigation = CalendarNavigation({ shown = it }, { forgotten += it }, openSidebar = {})
+    private val picked = mutableListOf<OccurrenceKey>()
+    private val navigation = CalendarNavigation({ shown = it }, { forgotten += it }, { picked += it }, openSidebar = {})
 
     @Test
     fun backFromEveryPageLeadsToTheOneItOpenedFrom() {
@@ -36,6 +38,21 @@ class CalendarNavigationTest {
         navigation.back(CalendarPage.Accounts)
         navigation.back(CalendarPage.Event(occurrenceKey))
         assertEquals(listOf(CalendarPage.Accounts, CalendarPage.Event(occurrenceKey)), forgotten)
+    }
+
+    @Test
+    fun anEventFromAListIsPickedAndThePagesOverItKeepIt() {
+        val event = CalendarPage.Event(recurringKey)
+
+        navigation.go(event)
+        navigation.go(CalendarPage.EventForm(EventFormTarget.Change(recurringKey), parent = event))
+        navigation.go(CalendarPage.InvitePeople(recurringKey, parent = event))
+        assertEquals(listOf(recurringKey), picked)
+
+        navigation.go(CalendarPage.Event(occurrenceKey, parent = event))
+        navigation.go(CalendarPage.EventForm(EventFormTarget.Change(recurringKey)))
+        navigation.go(CalendarPage.EventForm(EventFormTarget.New()))
+        assertEquals(listOf(recurringKey, occurrenceKey, recurringKey), picked)
     }
 
     @Test

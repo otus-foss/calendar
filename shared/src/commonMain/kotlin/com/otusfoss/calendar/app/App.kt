@@ -49,10 +49,11 @@ fun App(
     // Each page keeps its own saved state, such as a scroll position, while another page is shown.
     val pages = rememberSaveableStateHolder()
     val navigation =
-        remember(pages, sidebar) {
+        remember(pages, sidebar, services) {
             CalendarNavigation(
                 show = { page = it },
                 forget = { pages.removeState(it.toString()) },
+                picked = services.events::picked,
                 openSidebar = { scope.launch { sidebar.open() } },
             )
         }
@@ -69,7 +70,7 @@ fun App(
                 // Another account is added where accounts live, not by running the setup again.
                 OnboardingPage(states, settings, firstRun) { page = CalendarPage.Accounts }
             } else if (onboarding == false) {
-                ReopenRefusedForm(page, navigation::go)
+                ReopenRefusedForm(page) { page = it }
                 SidebarSwipeArea(sidebar, enabled = page is CalendarPage.Destination) {
                     SlidingPages(page, depth = CalendarPage::depth, Modifier.ignoreSecondTap(page)) { shown ->
                         pages.SaveableStateProvider(shown.toString()) {

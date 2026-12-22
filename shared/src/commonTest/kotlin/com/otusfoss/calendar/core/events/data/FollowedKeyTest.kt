@@ -84,6 +84,33 @@ class FollowedKeyTest {
             assertEquals(hour(21, 12), shownAt(page.key))
         }
 
+    // Moved by a week, each date takes the key of the next one.
+    @Test
+    fun aKeyPickedAgainNamesTheDateThatHasItNow() =
+        runTest {
+            val page = opened()
+            page.moveTo(hour(28, 9, 30))
+            assertEquals(hour(28, 9, 30), shownAt(page.key))
+
+            repository.picked(checkNotNull(page.key))
+            val picked = repository.details(page.key).draft()
+            repository.save(picked.copy(title = "Retro"), SeriesScope.This)
+
+            assertEquals(hour(21, 9, 30), picked.time)
+            assertEquals(listOf("Retro", "Standup"), repository.listed().map { it.title })
+        }
+
+    @Test
+    fun aKeyThatNamesNothingNowStillLeadsToItsEvent() =
+        runTest {
+            val page = opened()
+            page.moveTo(hour(21, 11))
+
+            repository.picked(checkNotNull(page.key))
+
+            assertEquals(hour(21, 11), shownAt(page.key))
+        }
+
     @Test
     fun aSeriesMovedBackShowsUnderBothKeys() =
         runTest {

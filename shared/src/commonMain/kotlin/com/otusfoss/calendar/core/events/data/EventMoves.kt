@@ -34,6 +34,9 @@ internal class EventMoves {
         from: OccurrenceKey,
         to: MovedOccurrence,
     ) = made.update { it + Move(from, to) }
+
+    /** Lets [key] name what has it now, and no longer what an edit took away from it. */
+    fun forget(key: OccurrenceKey) = made.update { moves -> moves.filterNot { it.from == key } }
 }
 
 /**
