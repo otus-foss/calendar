@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -29,6 +29,12 @@ import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 
+private val PickedAccount =
+    listSaver<AccountKey, String>(
+        save = { listOf(it.loginId, it.accountId) },
+        restore = { (login, account) -> AccountKey(login, account) },
+    )
+
 /**
  * Names a new calendar for one of [accounts]. With several, a row picks which, starting with
  * [initial] when it is among them.
@@ -41,9 +47,10 @@ internal fun NewCalendarSheet(
     onDismiss: () -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
-    var picked by rememberSaveable { mutableIntStateOf(accounts.indexOfFirst { it.key == initial }.coerceAtLeast(0)) }
+    // The account itself, since a sync can reorder the list under the sheet.
+    var picked by rememberSaveable(stateSaver = PickedAccount) { mutableStateOf(initial ?: accounts.first().key) }
     var picking by rememberSaveable { mutableStateOf(false) }
-    val account = accounts.getOrElse(picked) { accounts.first() }
+    val account = accounts.firstOrNull { it.key == picked } ?: accounts.first()
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { focus.requestFocus() }
     val create =
@@ -56,7 +63,7 @@ internal fun NewCalendarSheet(
             InputField("Name", name, { name = it }, Modifier.sheetInset().focusRequester(focus))
             if (accounts.size > 1) AccountRow(account.name, onClick = { picking = true })
         }
-        if (picking) AccountSheet(accounts, picked, { picked = it }, onDismiss = { picking = false })
+        if (picking) AccountSheet(accounts, account.key, { picked = it }, onDismiss = { picking = false })
     }
 }
 
@@ -70,13 +77,13 @@ private fun AccountRow(
 @Composable
 private fun AccountSheet(
     accounts: List<CalendarAccount>,
-    picked: Int,
-    onPick: (Int) -> Unit,
+    picked: AccountKey,
+    onPick: (AccountKey) -> Unit,
     onDismiss: () -> Unit,
 ) = ChoiceSheet(
     "Account",
-    ChoiceOptions(accounts.indices.toList(), picked),
-    row = { ChoiceRow(accounts[it].name) },
+    ChoiceOptions(accounts.map { it.key }, picked),
+    row = { key -> ChoiceRow(accounts.first { it.key == key }.name) },
     onSelect = onPick,
     onDismiss = onDismiss,
     saveOnDone = SaveOnDone(),
