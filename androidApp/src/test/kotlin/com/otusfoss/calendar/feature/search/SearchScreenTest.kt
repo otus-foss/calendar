@@ -99,7 +99,7 @@ class SearchScreenTest {
         compose.press("People")
         compose.screenshot("search-people-sheet")
         compose.press("Nina Rossi")
-        compose.tap("Done")
+        compose.press("Done")
         compose.onNodeWithContentDescription("People: Nina Rossi").assertExists()
         compose.onNodeWithContentDescription("Show 2 events").assertExists()
     }
@@ -110,7 +110,7 @@ class SearchScreenTest {
         compose.searchFor("gallery")
         compose.press("Date")
         compose.press("This month")
-        compose.tap("Done")
+        compose.press("Done")
         compose.onNodeWithText("This month").assertExists()
     }
 
@@ -133,7 +133,7 @@ class SearchScreenTest {
         compose.press("Calendars")
         compose.screenshot("search-calendars-sheet")
         compose.press("Gallery")
-        compose.tap("Done")
+        compose.press("Done")
         compose.onNodeWithContentDescription("Show 3 events").assertExists()
         compose.runOnUiThread {
             state.narrow { copy(people = setOf(SamplePeople.nina, SamplePeople.mara)) }

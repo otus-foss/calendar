@@ -45,7 +45,7 @@ internal fun NewCalendarSheet(
             onCreate(account.key, name)
             onDismiss()
         }
-    SheetFrame("New calendar", onDismiss, done = create, doneIcon = null) {
+    SheetFrame("New calendar", onDismiss, done = create) {
         Column(Modifier.padding(bottom = SheetTokens.inset)) {
             InputField("Name", name, { name = it }, Modifier.sheetInset(), startsFocused = true)
             if (accounts.size > 1) AccountPickRow(account.name, onClick = { picking = true })

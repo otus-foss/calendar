@@ -5,7 +5,6 @@ import com.otusfoss.calendar.core.events.presentation.formatReminders
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
-import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
 import com.otusfoss.core.designsystem.shared.selection.components.SaveOnDone
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -30,7 +29,6 @@ fun ReminderSheet(
         onSelect = { picked -> if (picked != reminders) onPick(picked) },
         onDismiss = onDismiss,
         saveOnDone = SaveOnDone(),
-        style = PickStyle.Check,
     )
 }
 

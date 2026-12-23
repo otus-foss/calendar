@@ -7,7 +7,6 @@ import com.otusfoss.calendar.core.calendars.domain.calendars
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
-import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
 import com.otusfoss.core.designsystem.shared.selection.components.SaveOnDone
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 
@@ -35,6 +34,5 @@ fun CalendarPickSheet(
         onSelect = { picked -> if (picked != selected) onPick(picked) },
         onDismiss = onDismiss,
         saveOnDone = SaveOnDone(),
-        style = PickStyle.Check,
     )
 }
