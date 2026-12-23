@@ -116,7 +116,8 @@ internal class ChangeSender(
         change: WaitingChange,
         answer: Delivery.Answered,
     ) = session.commit {
-        cache.save(change.loginId, answer.cache)
+        val before = copy.read()
+        cache.save(change.loginId) { answer.cache(this, before) }
         val done = setOf(change.id)
         copy.update { state ->
             val now = answer.copy(state)
