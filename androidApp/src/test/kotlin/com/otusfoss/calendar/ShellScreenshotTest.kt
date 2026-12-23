@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -32,6 +33,7 @@ import com.otusfoss.core.jmap.login.LoginOffers
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
 import com.otusfoss.core.storage.inMemoryChoice
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,6 +79,22 @@ class ShellScreenshotTest(
         compose.waitForNode(hasText("Connect an account"))
         compose.onNodeWithText("Connect an account").performClick()
         picture("first_run_connect_mail")
+    }
+
+    @Test
+    fun firstRunConnectingWithMail() {
+        val mail = MailLogins("alex@studio.test", name = "Alex Moreau")
+        val waiting =
+            object : LoginOffers by mail {
+                override suspend fun password(id: String): String = awaitCancellation()
+            }
+        start(firstRunAhead(), mailLogins = waiting)
+        compose.waitForNode(hasText("Connect an account"))
+        compose.onNodeWithText("Connect an account").performClick()
+        compose.waitForNode(hasText("Continue as Alex Moreau"))
+        compose.onNodeWithText("Continue as Alex Moreau").performClick()
+        compose.waitForNode(hasText("Continue as Alex Moreau") and isNotEnabled())
+        picture("first_run_connect_mail_connecting")
     }
 
     @Test
