@@ -21,3 +21,11 @@ fun List<CalendarAccount>.defaultCalendar(choice: CalendarKey?): UserCalendar? {
         ?: writable.firstOrNull { it.accountDefault }
         ?: writable.firstOrNull()
 }
+
+/** The calendars of the account that take new events now. */
+val CalendarAccount.writable: List<UserCalendar>
+    get() = calendars.filter { it.access.editEvents && !it.pending }
+
+/** Whether events from a file can go into the account. */
+val CalendarAccount.takesImports: Boolean
+    get() = mayCreateCalendar || writable.isNotEmpty()

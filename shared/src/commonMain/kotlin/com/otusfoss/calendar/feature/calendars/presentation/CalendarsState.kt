@@ -4,6 +4,8 @@ import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
 import com.otusfoss.calendar.core.calendars.domain.calendars
+import com.otusfoss.calendar.core.calendars.presentation.colorsByUse
+import com.otusfoss.calendar.core.calendars.presentation.css
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
 import com.otusfoss.calendar.core.sync.presentation.Refusal
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
@@ -34,19 +36,11 @@ class CalendarsState(
     fun create(
         account: AccountKey,
         name: String,
-    ) = changes.submit(Refusal.CreateCalendar) { calendars.create(account, name.trim(), leastUsedColor().css) }
-
-    /** The first in the order the color sheet lists them, when several are used as little. */
-    private fun leastUsedColor(): FolderColor {
+    ) = changes.submit(Refusal.CreateCalendar) {
         val used =
             calendars.accounts.value
                 .orEmpty()
                 .calendars
-                .groupingBy { FolderColor.nearest(it.color) }
-                .eachCount()
-        return (FolderColor.entries - FolderColor.Default).minBy { used[it] ?: 0 }
+        calendars.create(account, name.trim(), used.colorsByUse().first().css)
     }
 }
-
-/** The CSS name that reads back as this color. */
-private val FolderColor.css: String get() = label.lowercase()

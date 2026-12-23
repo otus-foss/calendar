@@ -50,6 +50,26 @@
       android:taskAffinity=""
       android:theme="@android:style/Theme.NoDisplay"
     />
+    <!--
+      Offers to import a calendar file that is opened in another app. It only hands the file on, and its own
+      task keeps it out of the other app's task and the recent apps list.
+    -->
+    <activity
+      android:name=".CalendarFileActivity"
+      android:excludeFromRecents="true"
+      android:exported="true"
+      android:noHistory="true"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.NoDisplay"
+    >
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:scheme="content" />
+        <data android:mimeType="text/calendar" />
+        <data android:mimeType="application/ics" />
+      </intent-filter>
+    </activity>
     <!-- Hears the reminders' alarms, and the system's broadcasts after which they are planned again. -->
     <receiver android:name=".ReminderReceiver" android:exported="false">
       <intent-filter>

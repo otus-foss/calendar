@@ -82,6 +82,7 @@ fun App(
                     }
                 }
                 EventDeletionSheets(states.deletion)
+                CalendarImports(states)
                 ToastHost(states.toasts, Modifier.align(Alignment.BottomCenter))
                 AppSidebar(sidebar, page.destination, context)
             }

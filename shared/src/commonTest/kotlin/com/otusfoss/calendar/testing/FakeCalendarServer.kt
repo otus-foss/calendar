@@ -30,6 +30,10 @@ class FakeCalendarServer(
     /** Whether a query starts at the `position` asked for, as a server must. */
     var pages = true
 
+    /** Whether it reads calendar files, and the files it got. */
+    var readsFiles = true
+    val files = FakeCalendarFiles()
+
     /** Every request answered so far, as its method names. */
     val requests = mutableListOf<List<String>>()
 
@@ -67,7 +71,7 @@ class FakeCalendarServer(
                                 put("maxCallsInRequest", JsonPrimitive(MAX_CALLS))
                             },
                         CALENDARS to JsonObject(emptyMap()),
-                    ),
+                    ) + fileReading(),
                 ),
             )
             put("accounts", JsonObject(accounts.mapValues { (_, account) -> session(account) }))
@@ -75,6 +79,7 @@ class FakeCalendarServer(
             put("primaryAccounts", JsonObject(own?.let { mapOf(CALENDARS to JsonPrimitive(it.id)) }.orEmpty()))
             put("username", JsonPrimitive(own?.name.orEmpty()))
             put("apiUrl", JsonPrimitive("/jmap/"))
+            put("uploadUrl", JsonPrimitive("/jmap/upload/{accountId}/"))
             put("state", JsonPrimitive("s$sessionState"))
         }.toString()
 
@@ -84,18 +89,17 @@ class FakeCalendarServer(
             put("isPersonal", JsonPrimitive(account.own))
             put("isReadOnly", JsonPrimitive(account.readOnly))
             val allowed = JsonObject(mapOf("mayCreateCalendar" to JsonPrimitive(account.mayCreateCalendar)))
-            put("accountCapabilities", JsonObject(mapOf(CALENDARS to allowed)))
+            put("accountCapabilities", JsonObject(mapOf(CALENDARS to allowed) + fileReading()))
         }
+
+    private fun fileReading() = if (readsFiles) mapOf("$CALENDARS:parse" to JsonObject(emptyMap())) else emptyMap()
 
     /** Answers one API request. */
     suspend fun answer(body: String): String {
-        val calls =
-            Json
-                .parseToJsonElement(body)
-                .jsonObject
-                .getValue("methodCalls")
-                .jsonArray
-                .map { it.jsonArray }
+        val request = Json.parseToJsonElement(body).jsonObject
+        val calls = request.getValue("methodCalls").jsonArray.map { it.jsonArray }
+        // As real servers do, whatever else a request uses.
+        check(JsonPrimitive(CALENDARS) in request.getValue("using").jsonArray) { "using lacks $CALENDARS" }
         val names = calls.map { it[0].jsonPrimitive.content }
         beforeAnswer(names)
         requests += names
@@ -146,6 +150,7 @@ class FakeCalendarServer(
             "ParticipantIdentity/get" -> method to identities(account)
             "CalendarEvent/changes" -> changes(account, arguments)
             "CalendarEvent/query" -> method to query(account, arguments)
+            "CalendarEvent/parse" -> method to files.parse(arguments)
             "CalendarEvent/set" -> method to set(method, account, arguments).events()
             "Calendar/set" -> method to set(method, account, arguments).calendars()
             else -> failure("unknownMethod")

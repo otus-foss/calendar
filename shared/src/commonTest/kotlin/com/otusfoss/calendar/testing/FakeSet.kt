@@ -2,6 +2,7 @@ package com.otusfoss.calendar.testing
 
 import com.otusfoss.calendar.core.sync.data.patched
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -32,7 +33,7 @@ internal class FakeSet(
         creations.forEach { (creation, value) ->
             val event = value.jsonObject.asStored()
             val error = refuse(creation) ?: createError(event)
-            if (error != null) notCreated[creation] = setError(error)
+            if (error != null) notCreated[creation] = JsonObject(setError(error) + taken(event))
             if (error == null && event != null) {
                 val id = account.putEvent(JsonObject(event + ("isOrigin" to JsonPrimitive(true))))
                 created[creation] = JsonObject(mapOf("id" to JsonPrimitive(id), "isOrigin" to JsonPrimitive(true)))
@@ -114,6 +115,12 @@ internal class FakeSet(
             account.events.values.any { it["uid"] == uid } -> "invalidProperties"
             else -> null
         }
+    }
+
+    /** Names the `uid` when that is what another event has. */
+    private fun taken(event: JsonObject?): Map<String, JsonElement> {
+        val twice = event != null && account.events.values.any { it["uid"] == event["uid"] }
+        return if (twice) mapOf("properties" to JsonArray(listOf(JsonPrimitive("uid")))) else emptyMap()
     }
 
     /** What Stalwart refuses: an event it does not have, a patch, and a date that then does not fit. */

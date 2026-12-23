@@ -9,6 +9,9 @@ struct OtusApp: App {
         WindowGroup {
             ContentView()
                 .preferredColorScheme(.dark)
+                .onOpenURL { url in
+                    MainViewControllerKt.openCalendarFile(url: url)
+                }
                 .onChange(of: scenePhase) { phase in
                     let visibility = MainViewControllerKt.calendarVisibility()
                     if phase == .background {

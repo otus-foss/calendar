@@ -20,6 +20,10 @@ import com.otusfoss.calendar.core.settings.domain.SettingsRepository
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
+import com.otusfoss.calendar.feature.imports.data.JmapCalendarImporter
+import com.otusfoss.calendar.feature.imports.data.readFiles
+import com.otusfoss.calendar.feature.imports.domain.CalendarFilePicker
+import com.otusfoss.calendar.feature.imports.presentation.ImportState
 import com.otusfoss.calendar.feature.reminders.domain.AskingEventRepository
 import com.otusfoss.calendar.feature.reminders.domain.ReminderDevice
 import com.otusfoss.calendar.feature.reminders.domain.ReminderSources
@@ -80,6 +84,8 @@ class CalendarServices(
     private val reminderDevice: ReminderDevice? = null,
     /** What reminders and background work follow in place of the device's calendars, for tests. */
     private val sources: ReminderSources? = null,
+    /** The device's file picker; null keeps the button for imports away. */
+    private val filePicker: CalendarFilePicker? = null,
     /** Has the platform send later what a send left waiting. */
     private val wakeSend: () -> Unit = {},
     createClient: () -> JmapClient = { JmapClient() },
@@ -165,6 +171,12 @@ class CalendarServices(
         // Followed from the start, so a default the server turns down later is taken back too.
         work.launch { defaultCalendar.follow() }
         ChangeToasts(toasts, work, visibility.shown, deviceCalendars.refusals)
+    }
+
+    /** Imports from calendar files, which the platform also opens here when another app hands one over. */
+    val imports by lazy {
+        val importer = JmapCalendarImporter(deviceCalendars, computing)
+        ImportState(importer, calendars, sync, toasts, work, filePicker) { withContext(computing) { readFiles(it) } }
     }
 
     /** What the platform asks the app to open. */

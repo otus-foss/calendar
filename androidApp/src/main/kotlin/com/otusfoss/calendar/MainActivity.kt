@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        (application as OtusCalendarApplication).calendarFiles.attach(this)
         val services = (application as OtusCalendarApplication).services
         askWhenReminderSaved(services)
         // A change of wallpaper or of light and dark mode recreates the activity, which reads them again.

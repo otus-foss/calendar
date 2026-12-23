@@ -274,6 +274,13 @@ For reference. None of these holds anything up.
 - Contacts are read again after 5 minutes, a search finds up to 20 people, and answers about free time
   are kept for a minute.
 
+### Importing
+
+- The messages the approved list did not name: "No events in …" for an empty calendar, "Everything is already
+  here", "This server can't read calendar files", and "Connect an account to import calendars".
+- A calendar with nothing new in it starts as "Don't import".
+- New calendars get the colors that are used least. The color in a file is not read.
+
 ### Search, settings, and reminders
 
 - A search starts 300 ms after the last letter. A filter over the results leads back to the filters.

@@ -18,13 +18,11 @@ class ReminderOpenActivity : Activity() {
             ?.schemeSpecificPart
             ?.let(::occurrenceKeyOf)
             ?.let(requests::openEvent)
-        // Reuses the running activity, so its pages stay, and starts one when there is none.
         startActivity(Intent(this, MainActivity::class.java).addFlags(IN_PLACE))
         finish()
     }
-
-    private companion object {
-        const val IN_PLACE =
-            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-    }
 }
+
+/** Reuses the running [MainActivity], so its pages stay, and starts one when there is none. */
+internal const val IN_PLACE =
+    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP

@@ -37,6 +37,9 @@ open class OtusCalendarApplication :
         AndroidReminderNotifications(this) { DateFormatter(DateFormatSettingsState(dateFormatChoice()).preference) }
     }
 
+    /** Picks and reads the files to import. */
+    internal val calendarFiles by lazy { AndroidCalendarFiles(this) }
+
     internal val logins by lazy { AndroidLoginStore(this) }
 
     val services: CalendarServices by lazy { createServices() }
@@ -53,6 +56,7 @@ open class OtusCalendarApplication :
                     cache = deviceCalendarCache(calendarCacheDriver(this, "otus_calendar_cache.db"), storageCipher),
                 ),
             reminderDevice = ReminderDevice(reminderNotifications, AndroidReminderAlarms(this)),
+            filePicker = calendarFiles,
             wakeSend = { SendChangesWorker.wake(this) },
         )
 

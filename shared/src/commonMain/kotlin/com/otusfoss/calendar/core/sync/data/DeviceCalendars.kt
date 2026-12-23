@@ -2,6 +2,7 @@ package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.cache.CacheStorageException
 import com.otusfoss.calendar.core.cache.CalendarCache
+import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
 import com.otusfoss.calendar.core.sync.domain.RefusedChange
 import com.otusfoss.core.jmap.JmapConnections
@@ -68,6 +69,15 @@ class DeviceCalendars(
     val hasWaiting: Boolean get() =
         copy.state.value.waiting
             .isNotEmpty()
+
+    /**
+     * Runs [block] with the calls for [account], for work that needs its server and so cannot wait
+     * in the queue. Removing the login ends it. Null then, and when the login does not reach the account.
+     */
+    internal suspend fun <T> withAccount(
+        account: AccountKey,
+        block: suspend (CalendarAccountCalls) -> T,
+    ): T? = guard.sessionWhileSaved(account.loginId) { connections.callsFor(account)?.let { block(it) } }
 
     override suspend fun connected(loginId: String) {
         guard.renew(loginId)

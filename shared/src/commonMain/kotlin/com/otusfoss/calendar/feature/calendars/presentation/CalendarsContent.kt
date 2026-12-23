@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.feature.calendars.presentation
 
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
+import com.otusfoss.calendar.core.calendars.domain.takesImports
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
 import com.otusfoss.calendar.core.sync.domain.SyncStatus
 import com.otusfoss.core.accounts.domain.ConnectedAccount
@@ -31,6 +32,9 @@ sealed interface CalendarsContent {
     ) : CalendarsContent {
         /** Where a new calendar can go. */
         val creatable: List<CalendarAccount> get() = accounts.filter { it.mayCreateCalendar }
+
+        /** Whether some account takes events from a file. */
+        val importable: Boolean get() = accounts.any { it.takesImports }
     }
 }
 

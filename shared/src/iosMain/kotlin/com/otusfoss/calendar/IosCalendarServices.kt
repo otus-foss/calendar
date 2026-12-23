@@ -20,6 +20,7 @@ internal fun iosCalendarServices(): CalendarServices {
     val caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).first() as String
     return CalendarServices(
         IosLoginStore(),
+        filePicker = IosCalendarFiles(),
         avatarStore = FileAvatarStore("$caches/avatars-v1"),
         stores =
             CalendarDeviceStores(

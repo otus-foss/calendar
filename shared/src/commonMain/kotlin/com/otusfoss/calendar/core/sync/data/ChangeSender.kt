@@ -99,7 +99,7 @@ internal class ChangeSender(
 
     private suspend fun attempt(change: WaitingChange): Delivery =
         try {
-            val account = accountCalls(change)
+            val account = connections.callsFor(change.account)
             when {
                 account == null -> refused()
                 change.kind == ObjectKind.Event -> account.deliverEvent(change, copy)
@@ -110,13 +110,6 @@ internal class ChangeSender(
         } catch (expected: LoginStoreException) {
             Delivery.Blocked
         }
-
-    /** The change's account; null when the login is gone or no longer reaches it. */
-    private suspend fun accountCalls(change: WaitingChange): CalendarAccountCalls? {
-        val login = connections.savedLogins().firstOrNull { it.id == change.loginId } ?: return null
-        val calendars = connections.calendarsOf(login)
-        return calendars.takeIf { there -> there.accounts.any { it.id == change.accountId } }?.account(change.accountId)
-    }
 
     private suspend fun record(
         session: LoginGuard.LoginSession,
@@ -149,7 +142,7 @@ internal class ChangeSender(
 
     private suspend fun takesRequests(change: WaitingChange): Boolean =
         try {
-            accountCalls(change)?.setEvents() != null
+            connections.callsFor(change.account)?.setEvents() != null
         } catch (expected: JmapException) {
             false
         } catch (expected: LoginStoreException) {

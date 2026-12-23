@@ -9,12 +9,19 @@ import com.otusfoss.core.settings.presentation.AnimationSettingsState
 import com.otusfoss.core.settings.presentation.DateFormatSettingsState
 import com.otusfoss.core.settings.presentation.FontSettingsState
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
+import platform.Foundation.NSURL
 
 /** One per process, so a screen made again does not sign in with a second client. */
 private val services by lazy { iosCalendarServices() }
 
 /** Whether Calendar is on screen, which `iOSApp` reports. */
 fun calendarVisibility(): CalendarVisibility = services.visibility
+
+/** Offers to import the calendar file at [url], which another app hands to Calendar. */
+fun openCalendarFile(url: NSURL) = services.imports.open { withContext(Dispatchers.IO) { listOf(readFile(url)) } }
 
 fun mainViewController() =
     SharedSettings(

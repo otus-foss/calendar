@@ -25,6 +25,7 @@ import com.otusfoss.calendar.feature.calendars.presentation.components.UnreadAcc
 import com.otusfoss.calendar.feature.calendars.presentation.components.UnreadableCalendars
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_add
+import com.otusfoss.core.designsystem.resources.symbol_download
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBar
 import com.otusfoss.core.designsystem.shared.actionbar.components.BarAction
 import com.otusfoss.core.designsystem.shared.controls.elements.ToggleSwitchButton
@@ -38,7 +39,8 @@ import com.otusfoss.core.designsystem.theme.tokens.core.Sizes
 
 /**
  * Every account's calendars, each with its switch, and New calendar while an account takes one.
- * [chosen] is the account the sidebar shows, which a new calendar goes into unless the user picks.
+ * The header's button imports calendars from a file. [chosen] is the account the sidebar shows, which a
+ * new calendar goes into unless the user picks.
  */
 @Composable
 fun CalendarsScreen(
@@ -49,7 +51,11 @@ fun CalendarsScreen(
     var creating by rememberSaveable { mutableStateOf(false) }
     val creatable = (content as? CalendarsContent.Listed)?.creatable.orEmpty()
     val footer: (@Composable ColumnScope.() -> Unit) = { NewCalendarBar { creating = true } }
-    Subpage("Calendars", actions.onBack, footer = footer.takeIf { creatable.isNotEmpty() }) {
+    val import =
+        actions.onImport
+            ?.takeIf { (content as? CalendarsContent.Listed)?.importable == true }
+            ?.let { UiAction("Import from a file", Res.drawable.symbol_download, onClick = it) }
+    Subpage("Calendars", actions.onBack, footer = footer.takeIf { creatable.isNotEmpty() }, action = import) {
         when (content) {
             CalendarsContent.Reading -> Unit
             CalendarsContent.Loading -> LoadingCalendars()

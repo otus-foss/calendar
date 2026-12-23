@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.core.sync.data
 
+import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.core.jmap.ChangesMethod
 import com.otusfoss.core.jmap.ChangesResult
 import com.otusfoss.core.jmap.GetMethod
@@ -63,6 +64,13 @@ internal suspend fun JmapConnections.calendarsOf(login: JmapLogin): LoginCalenda
     return LoginCalendars(connection, connection.session())
 }
 
+/** The calls for [account]; null when its login is gone or no longer reaches it. */
+internal suspend fun JmapConnections.callsFor(account: AccountKey): CalendarAccountCalls? {
+    val login = savedLogins().firstOrNull { it.id == account.loginId } ?: return null
+    val calendars = calendarsOf(login)
+    return calendars.takeIf { there -> there.accounts.any { it.id == account.accountId } }?.account(account.accountId)
+}
+
 /** What an account says about itself. A part that failed throws when it is read. */
 internal class AccountAnswer(
     private val calendarList: () -> List<JsonObject>,
@@ -96,11 +104,12 @@ internal class EventIdPage(
 
 /** The calls for one account. */
 internal class CalendarAccountCalls(
-    private val connection: JmapConnection,
+    val connection: JmapConnection,
     private val session: JmapSession,
     val accountId: String,
 ) {
     val getBatch: Int get() = session.getBatch
+    val setBatch: Int get() = session.setBatch
 
     /** Calendars, addresses and, from [eventState], the changes to events, in one request. */
     suspend fun read(eventState: String?): AccountAnswer {

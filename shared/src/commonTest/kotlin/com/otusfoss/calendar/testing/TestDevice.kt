@@ -16,6 +16,7 @@ import com.otusfoss.core.storage.InMemoryStringMapStore
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
@@ -100,9 +101,21 @@ class TestDevice(
                     if (server.offline) throw IOException("No network")
                     val json = headersOf(HttpHeaders.ContentType, "application/json")
                     when {
-                        server.rejectsSignIn -> respond("", HttpStatusCode.Unauthorized)
-                        request.url.encodedPath == "/jmap/session" -> respond(server.session(), headers = json)
-                        else -> respond(server.answer((request.body as TextContent).text), headers = json)
+                        server.rejectsSignIn -> {
+                            respond("", HttpStatusCode.Unauthorized)
+                        }
+
+                        request.url.encodedPath == "/jmap/session" -> {
+                            respond(server.session(), headers = json)
+                        }
+
+                        request.url.encodedPath.startsWith("/jmap/upload/") -> {
+                            respond(server.files.upload(request.body.toByteArray().decodeToString()), headers = json)
+                        }
+
+                        else -> {
+                            respond(server.answer((request.body as TextContent).text), headers = json)
+                        }
                     }
                 }
             },

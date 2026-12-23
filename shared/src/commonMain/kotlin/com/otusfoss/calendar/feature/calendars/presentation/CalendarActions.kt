@@ -12,6 +12,8 @@ data class CalendarsActions(
     val onCreate: (AccountKey, String) -> Unit,
     val onRetry: () -> Unit,
     val onAccounts: () -> Unit,
+    /** Imports calendars from a file; null where there is nothing to pick one with. */
+    val onImport: (() -> Unit)? = null,
 )
 
 /** What one calendar's page does. */

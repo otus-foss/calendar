@@ -33,6 +33,7 @@ internal fun CalendarsPage(context: PageContext) {
             onCreate = state::create,
             onRetry = { states.services.work.launch { states.services.sync.refresh() } },
             onAccounts = { navigation.go(CalendarPage.Accounts) },
+            onImport = states.services.imports.pick,
         ),
         chosen = states.chosenAccount,
     )

@@ -13,18 +13,12 @@ import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.readAccount
 import com.otusfoss.calendar.core.calendars.domain.saved
+import com.otusfoss.calendar.core.calendars.presentation.components.AccountPickRow
+import com.otusfoss.calendar.core.calendars.presentation.components.AccountPickSheet
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
-import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
-import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
-import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
-import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
-import com.otusfoss.core.designsystem.shared.selection.components.SaveOnDone
-import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
-import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 
 private val PickedAccount =
@@ -54,31 +48,8 @@ internal fun NewCalendarSheet(
     SheetFrame("New calendar", onDismiss, done = create, doneIcon = null) {
         Column(Modifier.padding(bottom = SheetTokens.inset)) {
             InputField("Name", name, { name = it }, Modifier.sheetInset(), startsFocused = true)
-            if (accounts.size > 1) AccountRow(account.name, onClick = { picking = true })
+            if (accounts.size > 1) AccountPickRow(account.name, onClick = { picking = true })
         }
-        if (picking) AccountSheet(accounts, account.key, { picked = it }, onDismiss = { picking = false })
+        if (picking) AccountPickSheet(accounts, account.key, { picked = it }, onDismiss = { picking = false })
     }
 }
-
-/** Alone in its column, so no hairline parts it from the name field's own border. */
-@Composable
-private fun AccountRow(
-    name: String,
-    onClick: () -> Unit,
-) = Column(Modifier.sheetRowInset()) { SettingRow("Account", onClick) { ValueButton(name) } }
-
-@Composable
-private fun AccountSheet(
-    accounts: List<CalendarAccount>,
-    picked: AccountKey,
-    onPick: (AccountKey) -> Unit,
-    onDismiss: () -> Unit,
-) = ChoiceSheet(
-    "Account",
-    ChoiceOptions(accounts.map { it.key }, picked),
-    row = { key -> ChoiceRow(accounts.first { it.key == key }.name) },
-    onSelect = onPick,
-    onDismiss = onDismiss,
-    saveOnDone = SaveOnDone(),
-    style = PickStyle.Check,
-)
