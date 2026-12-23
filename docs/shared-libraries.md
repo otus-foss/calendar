@@ -39,8 +39,8 @@ Libraries that Core's catalog does not have, such as SQLDelight and WorkManager,
 1. Change the library in core on a branch, and make the matching Calendar change on a branch
    with the same name.
 2. Build Calendar against that Core branch locally. CI does the same: it checks out the Core branch
-   with this branch's name when there is one, else Core's `main`, and the `pull request`
-   workflow labels the pull request `needs core`.
+   with this branch's name, else the one named after the pull request's base, else Core's `main`.
+   The `pull request` workflow adds the label `needs core` when Core has a branch of the same name.
 3. Merge the Core pull request first, then Calendar's, so Calendar's `main` always builds against
    Core's `main`.
 
