@@ -23,7 +23,8 @@ copy of them on the device, so everything but other people's free times works of
 - `androidApp`: Android application entry point.
 - `iosApp`: Xcode project hosting the shared Compose UI.
 
-Application and bundle ID: `com.otusfoss.calendar` (verify ownership before publishing).
+Application and bundle ID: `com.otusfoss.calendar` (verify ownership before publishing). On Android,
+debug builds add `.dev`, so they install beside the stable app.
 
 ## Android
 

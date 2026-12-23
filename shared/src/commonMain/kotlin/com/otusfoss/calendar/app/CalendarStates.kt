@@ -27,7 +27,7 @@ internal class CalendarStates(
 ) {
     val toasts: ToastState get() = services.toasts
 
-    val accounts = AccountsState(services.accounts, scope, services.mailLogins?.let(::LoginOfferedAccounts))
+    val accounts = AccountsState(services.accounts, scope, offered = services.mailLogins?.let(::LoginOfferedAccounts))
 
     /**
      * The account whose calendars the pages show, or null for every account. Once the accounts have

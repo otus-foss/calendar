@@ -28,6 +28,9 @@ import com.otusfoss.core.designsystem.resources.symbol_add
 import com.otusfoss.core.designsystem.resources.symbol_download
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBar
 import com.otusfoss.core.designsystem.shared.actionbar.components.BarAction
+import com.otusfoss.core.designsystem.shared.controls.elements.IconButton
+import com.otusfoss.core.designsystem.shared.controls.elements.IconButtonLook
+import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.controls.elements.ToggleSwitchButton
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.folders.elements.FolderColorSwatch
@@ -54,8 +57,12 @@ fun CalendarsScreen(
     val import =
         actions.onImport
             ?.takeIf { (content as? CalendarsContent.Listed)?.importable == true }
-            ?.let { UiAction("Import from a file", Res.drawable.symbol_download, onClick = it) }
-    Subpage("Calendars", actions.onBack, footer = footer.takeIf { creatable.isNotEmpty() }, action = import) {
+    Subpage(
+        "Calendars",
+        actions.onBack,
+        footer = footer.takeIf { creatable.isNotEmpty() },
+        action = import?.let { { ImportButton(it) } },
+    ) {
         when (content) {
             CalendarsContent.Reading -> Unit
             CalendarsContent.Loading -> LoadingCalendars()
@@ -69,6 +76,10 @@ fun CalendarsScreen(
         NewCalendarSheet(creatable, chosen, actions.onCreate, onDismiss = { creating = false })
     }
 }
+
+@Composable
+private fun ImportButton(onClick: () -> Unit) =
+    IconButton("Import from a file", onClick, look = IconButtonLook.Bare) { Symbol(Res.drawable.symbol_download) }
 
 @Composable
 private fun NewCalendarBar(onClick: () -> Unit) =
