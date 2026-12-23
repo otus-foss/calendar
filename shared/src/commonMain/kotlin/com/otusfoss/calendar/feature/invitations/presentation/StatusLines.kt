@@ -104,22 +104,8 @@ internal fun proposedTime(
     day: (LocalDate) -> String,
 ): String = dayIfMoved(original, proposed, day) + formatTimes(proposed)
 
-/** What sending does: moves the event, keeps a time someone is busy at, or only sends. */
-internal fun sendLabel(
-    original: EventTime,
-    proposed: EventTime,
-    busy: Boolean,
-    day: (LocalDate) -> String,
-): String {
-    val clock = paddedClockTime(proposed.start.time)
-    return when {
-        proposed != original -> "Move to ${dayIfMoved(original, proposed, day)}$clock and send"
-        busy && !original.allDay -> "Keep $clock and send"
-        else -> "Send invites"
-    }
-}
-
-private fun dayIfMoved(
+/** The [proposed] day before a time, or nothing when it is the event's own. */
+internal fun dayIfMoved(
     original: EventTime,
     proposed: EventTime,
     day: (LocalDate) -> String,

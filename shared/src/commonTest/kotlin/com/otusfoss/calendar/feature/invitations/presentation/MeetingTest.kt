@@ -12,6 +12,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 
 class MeetingTest {
     private val time = EventTime(LocalDateTime(2026, 10, 14, 11, 0), LocalDateTime(2026, 10, 14, 12, 0))
@@ -52,6 +53,27 @@ class MeetingTest {
                 .single()
                 .blocks.size,
         )
+    }
+
+    @Test
+    fun theSendButtonNamesOnePersonAndCountsSeveral() {
+        assertNull(meeting().sendContext(SendInvites))
+
+        state.type("nina@studio.test,")
+        assertEquals("nina", meeting().sendContext(SendInvites)?.subtitle)
+        assertEquals("to nina@studio.test", meeting().sendContext(SendInvites)?.description)
+
+        state.type("eli@studio.test")
+        assertEquals("2 people", meeting().sendContext(SendInvites)?.subtitle)
+    }
+
+    @Test
+    fun aChangeOfTimeIsWhatTheSendButtonSaysWhereItsLabelIsTooLong() {
+        state.type("nina@studio.test,")
+
+        val tight = meeting().sendContext(SendWords("Keep 11:00 and send", "Keep 11:00"))?.whenTight
+
+        assertEquals("Send invites" to "Keep 11:00", tight?.title to tight?.subtitle)
     }
 
     @Test

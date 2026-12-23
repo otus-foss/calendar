@@ -30,12 +30,15 @@ import com.otusfoss.calendar.feature.invitations.presentation.DayOfPeople
 import com.otusfoss.calendar.feature.invitations.presentation.InvitePeopleState
 import com.otusfoss.calendar.feature.invitations.presentation.InviteSources
 import com.otusfoss.calendar.feature.invitations.presentation.Meeting
+import com.otusfoss.calendar.feature.invitations.presentation.SendInvites
+import com.otusfoss.calendar.feature.invitations.presentation.SendWords
 import com.otusfoss.calendar.feature.invitations.presentation.StatusLine
 import com.otusfoss.calendar.feature.invitations.presentation.availabilityDetail
 import com.otusfoss.calendar.feature.invitations.presentation.inviteLine
 import com.otusfoss.calendar.feature.invitations.presentation.invited
 import com.otusfoss.calendar.feature.invitations.presentation.proposedTime
-import com.otusfoss.calendar.feature.invitations.presentation.sendLabel
+import com.otusfoss.calendar.feature.invitations.presentation.sendContext
+import com.otusfoss.calendar.feature.invitations.presentation.sendWords
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_check
 import com.otusfoss.core.designsystem.resources.symbol_schedule
@@ -83,8 +86,8 @@ internal fun Inviting(
 ) {
     val meeting = rememberMeeting(details, state, sources, clock)
     val send = rememberSend(meeting, sources, onBack)
-    val bar: @Composable (String) -> Unit = { label -> SendBar(label, meeting, send) }
-    if (state.showingTimes) TimesPage(meeting, bar) else ToPage(meeting, sources, onBack) { bar("Send invites") }
+    val bar: @Composable (SendWords) -> Unit = { words -> SendBar(words, meeting, send) }
+    if (state.showingTimes) TimesPage(meeting, bar) else ToPage(meeting, sources, onBack) { bar(SendInvites) }
     LaunchedEffect(state.people.isEmpty()) { if (state.people.isEmpty()) state.moved = null }
 }
 
@@ -130,16 +133,19 @@ private fun rememberSend(
     }
 }
 
-/** Sends, as [label] says. Taking people off the meeting saves, like the form. */
+/** Sends, as [words] say, and names who to. Taking people off the meeting saves, like the form. */
 @Composable
 private fun SendBar(
-    label: String,
+    words: SendWords,
     meeting: Meeting,
     onSend: () -> Unit,
 ) {
-    val said = if (meeting.onlyRemoves) "Save" else label
+    val said = if (meeting.onlyRemoves) "Save" else words.label
     val icon = if (meeting.onlyRemoves) Res.drawable.symbol_check else Res.drawable.symbol_send
-    ActionBar(BarAction(UiAction(said, icon, enabled = meeting.canSend, onClick = onSend)))
+    ActionBar(
+        BarAction(UiAction(said, icon, enabled = meeting.canSend, onClick = onSend)),
+        context = if (meeting.onlyRemoves) null else meeting.sendContext(words),
+    )
 }
 
 @Composable
@@ -165,7 +171,7 @@ private fun ToPage(
 @Composable
 private fun TimesPage(
     meeting: Meeting,
-    bar: @Composable (String) -> Unit,
+    bar: @Composable (SendWords) -> Unit,
 ) {
     val formatter = LocalDateFormatter.current
     val day = { date: LocalDate -> formatter.formatShortDay(date) }
@@ -189,7 +195,7 @@ private fun TimesPage(
             ),
         onNextFree = moveToFree.takeIf { meeting.nextFree != null },
         onBack = meeting.state::closeTimes,
-    ) { bar(sendLabel(original, time, meeting.attendance.someoneBusy, day)) }
+    ) { bar(sendWords(original, time, meeting.attendance.someoneBusy, day)) }
 }
 
 /** Who can make it. Until the servers answer it keeps its room and says nothing. */

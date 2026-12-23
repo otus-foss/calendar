@@ -78,7 +78,7 @@ class StatusLinesTest {
     fun aWholeDayIsSentWithoutAClockTime() {
         val days = EventTime(LocalDateTime(2026, 10, 14, 0, 0), LocalDateTime(2026, 10, 15, 0, 0), allDay = true)
 
-        assertEquals("Send invites", sendLabel(days, days, busy = true) { "" })
+        assertEquals(SendInvites, sendWords(days, days, busy = true) { "" })
     }
 
     @Test
@@ -86,9 +86,15 @@ class StatusLinesTest {
         val later = EventTime(LocalDateTime(2026, 10, 15, 9, 0), LocalDateTime(2026, 10, 15, 10, 0))
         val day = { _: Any -> "Thu 15 Oct" }
 
-        assertEquals("Send invites", sendLabel(meeting, meeting, busy = false, day))
-        assertEquals("Keep 11:00 and send", sendLabel(meeting, meeting, busy = true, day))
-        assertEquals("Move to Thu 15 Oct, 09:00 and send", sendLabel(meeting, later, busy = false, day))
+        assertEquals(SendInvites, sendWords(meeting, meeting, busy = false, day))
+        assertEquals(
+            SendWords("Keep 11:00 and send", "Keep 11:00"),
+            sendWords(meeting, meeting, busy = true, day),
+        )
+        assertEquals(
+            SendWords("Move to Thu 15 Oct, 09:00 and send", "Move to Thu 15 Oct, 09:00"),
+            sendWords(meeting, later, busy = false, day),
+        )
         assertEquals("Thu 15 Oct, 09:00 to 10:00", proposedTime(meeting, later, day))
     }
 

@@ -136,7 +136,7 @@ class InvitePeopleScreenTest {
         compose.onNodeWithText("Everyone is free").assertIsDisplayed()
         compose.onNodeWithContentDescription("Next free time").assertDoesNotExist()
         compose.screenshot("availability-free")
-        tapDescribed("Move to 10:15 and send")
+        tapDescribed("Move to 10:15 and send, to 2 people")
         val draft = events.saved.single().first
         assertEquals(LocalDateTime(2026, 10, 14, 10, 15), draft.time.start)
         assertEquals(listOf(SamplePeople.nina, SamplePeople.eli), draft.people)
@@ -166,7 +166,7 @@ class InvitePeopleScreenTest {
 
         compose.onNodeWithText("No free time in the next two weeks").assertIsDisplayed()
         compose.onNodeWithContentDescription("Next free time").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Keep 11:00 and send").assertIsEnabled()
+        compose.onNodeWithContentDescription("Keep 11:00 and send, to 2 people").assertIsEnabled()
         compose.screenshot("availability-none-free")
     }
 
@@ -193,7 +193,7 @@ class InvitePeopleScreenTest {
         val events = show(event = meeting.copy(repeats = true))
         typeBoth()
 
-        tapDescribed("Send invites")
+        tapDescribed("Send invites, to 2 people")
         assertEquals(0, events.saved.size)
         tap("All events")
 
