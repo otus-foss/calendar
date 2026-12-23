@@ -3,9 +3,19 @@
 Development, pull requests, and issues use
 [calendar on GitHub](https://github.com/otus-foss/calendar). See [hosting and CI](hosting.md).
 
-Kotlin Multiplatform + Compose app for Android and iOS, intended as the calendar client in the Otus
-JMAP suite. This initial scaffold includes a welcome screen; JMAP discovery, authentication,
-synchronization and product features are not implemented yet.
+Kotlin Multiplatform + Compose app for Android and iOS, the calendar client in the Otus JMAP
+suite. The app walks through a first run, signs in to JMAP servers that offer calendars, and keeps a
+copy of them on the device, so everything but other people's free times works offline. The
+[client plan](plans/calendar-client.md) describes each page and what was left out, and the
+[open points](plans/calendar-client-open-points.md) list what still needs a decision.
+
+| To read about | See |
+| --- | --- |
+| The Schedule page, its views, and its gestures | [Schedule](schedule.md) |
+| Answering invitations and inviting people | [Invitations](invitations.md) |
+| Alarms, notifications, and background work | [Reminders](reminders.md) |
+| Importing calendars from files | [Imports](imports.md) |
+| The device's copy, sync, waiting changes, and Undo | [Storage](storage.md) |
 
 ## Structure
 
@@ -24,7 +34,7 @@ Use JDK 21 and Android Studio with the Kotlin Multiplatform plugin. Install Andr
 `ANDROID_HOME` or add `sdk.dir=/your/android/sdk` to untracked `local.properties`. Open this
 directory in Android Studio and run `androidApp`.
 
-The build compiles the shared Otus libraries from an core checkout next to this one,
+The build compiles the shared Otus libraries from a core checkout next to this one,
 `../core`, or from the checkout the `otus.core.path` Gradle property names. See
 [Shared libraries](shared-libraries.md).
 
@@ -48,8 +58,7 @@ Sample museum code and unrelated platform targets were removed.
 
 ## Engineering policy
 
-See [shared libraries](shared-libraries.md) for the core libraries Calendar uses, so
-far only the design system.
+See [shared libraries](shared-libraries.md) for the core libraries Calendar uses.
 
 Read [AGENTS.md](../AGENTS.md), [architecture](architecture.md), and
 [quality checks](quality.md). UI follows elements → components → screens. Install the tools in the quality guide and

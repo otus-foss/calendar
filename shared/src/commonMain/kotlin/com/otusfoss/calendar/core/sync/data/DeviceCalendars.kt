@@ -1,0 +1,100 @@
+package com.otusfoss.calendar.core.sync.data
+
+import com.otusfoss.calendar.core.cache.CacheStorageException
+import com.otusfoss.calendar.core.cache.CalendarCache
+import com.otusfoss.calendar.core.calendars.domain.AccountKey
+import com.otusfoss.calendar.core.sync.domain.CalendarSync
+import com.otusfoss.calendar.core.sync.domain.RefusedChange
+import com.otusfoss.core.jmap.JmapConnections
+import com.otusfoss.core.jmap.login.LoginLifecycle
+import com.otusfoss.core.jmap.login.LoginLifecycleException
+import com.otusfoss.core.storage.StringMapStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import kotlin.coroutines.CoroutineContext
+
+/**
+ * The calendars on this device: the [events] the screens read, the [sync] that keeps them current,
+ * and the queue behind both. `app` makes one per process and registers it as a [LoginLifecycle].
+ *
+ * [stores] gives the sealed store of a name; with `commit`, a write is on disk when it returns. The
+ * device's copy is read in [scope] at once, so it shows before the first sync. A login that was just
+ * saved syncs there too, so its events show without waiting for the next sync. [wake] is called
+ * once a send leaves changes waiting, so the platform can try again in the background.
+ */
+class DeviceCalendars(
+    private val connections: JmapConnections,
+    private val cache: CalendarCache,
+    stores: (name: String, commit: Boolean) -> StringMapStore,
+    private val scope: CoroutineScope,
+    io: CoroutineContext = Dispatchers.IO,
+    work: CoroutineContext = Dispatchers.Default,
+    wake: () -> Unit = {},
+) : LoginLifecycle {
+    internal val copy = DeviceCopy(cache, stores, connections::savedLogins, io, work)
+    private val guard = LoginGuard()
+    private val orders = LoginLocks()
+    private val sender = ChangeSender(connections, cache, copy, guard, orders, wake, work)
+    internal val queue = ChangeQueue(copy, sender)
+
+    val events = StoredEvents(copy, queue)
+    val sync: CalendarSync = JmapCalendarSync(connections, cache, copy, guard, orders, sender, work)
+
+    /**
+     * What a server refused with no caller waiting for the result, such as during a sync. Each is
+     * given once, also after the app closed in between.
+     */
+    val refusals: Flow<List<RefusedChange>> get() = copy.unheard
+
+    init {
+        scope.launch { copy.read() }
+    }
+
+    /**
+     * Sends the changes that wait, such as from a background job once the network is back. True
+     * when some still wait for the network or the server.
+     */
+    suspend fun sendWaiting(): Boolean = queue.sendWaiting()
+
+    /**
+     * Whether all the device keeps of its logins was read. While not, an event that is missing may
+     * only be unread.
+     */
+    suspend fun isAllRead(): Boolean = copy.read().allRead
+
+    /** Whether a change waits to reach its server, also one still held for Undo. */
+    val hasWaiting: Boolean get() =
+        copy.state.value.waiting
+            .isNotEmpty()
+
+    /**
+     * Runs [block] with the calls for [account], for work that needs its server and so cannot wait
+     * in the queue. Removing the login ends it. Null then, and when the login does not reach the account.
+     */
+    internal suspend fun <T> withAccount(
+        account: AccountKey,
+        block: suspend (CalendarAccountCalls) -> T,
+    ): T? = guard.sessionWhileSaved(account.loginId) { connections.callsFor(account)?.let { block(it) } }
+
+    override suspend fun connected(loginId: String) {
+        guard.renew(loginId)
+        scope.launch { sync.refresh() }
+    }
+
+    /** Removes everything of the login; a change still waiting for it is lost. */
+    override suspend fun removing(loginId: String) {
+        try {
+            guard.close(loginId) {
+                cache.forget(loginId)
+                copy.update { it.withoutLogin(loginId) }
+            }
+        } catch (error: CacheStorageException) {
+            throw LoginLifecycleException(error)
+        }
+    }
+
+    override suspend fun removeFailed(loginId: String) = guard.reopen(loginId)
+}

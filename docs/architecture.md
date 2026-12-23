@@ -26,8 +26,8 @@ shared/src/
 ```
 
 A feature has only the layers it needs. Only create directories when they contain real
-functionality. The welcome screen demonstrates the screen boundary; it does not need an artificial
-component or element wrapper.
+functionality. `feature/onboarding` has a presentation layer only: the first run takes its state and
+callbacks from `app`.
 
 Features never import each other. When two features need something, it moves to `core`; when a
 feature shows another's screen, it takes a slot that `app` fills. The checker applies the layer
@@ -58,10 +58,71 @@ The Android host currently uses the system placeholder icon. Production launcher
 separate design task. Application backup is disabled until account-data backup requirements are
 defined.
 
+## App shell
+
+`App` takes three things from the platform: `SharedSettings` (theme, font, date format, animation
+speed), `CalendarServices` (login store, device stores, accounts, avatars, the calendars and their
+sync, the process's work scope), and `FirstRun`. Android builds the services once in `OtusCalendarApplication`, iOS once per
+process in `MainViewController`.
+
+- `CalendarPage` is the page on screen. A page knows its parent, which system back and the chevron
+  lead to. Schedule, Invitations, and Settings are the sidebar's destinations; a swipe opens the
+  sidebar on them. A page that shows one thing holds its domain key.
+- `CalendarPageSaver` saves the page, keys included, so it survives the activity being recreated
+  and the process being stopped. Every new page needs a saved form there.
+- `CalendarNavigation` moves between pages: `go` opens one, `back` returns to its parent and drops
+  what the left page had saved.
+- `app/pages` has one file per page. Each takes a `PageContext`, which holds the states, the
+  settings, and the navigation, and pages with a key also take their page. A page file connects a
+  feature's screen to them and holds no behavior of its own.
+
+To add a repository, make it a `by lazy` property of `CalendarServices`. One over calendars or
+events is built from `deviceCalendars`. One that keeps something else per login opens its store with
+`stores.sealed` and joins the lifecycles of `accounts`, so that removing the account removes the
+data. Hand its state to pages through `CalendarStates`.
+
+What the app keeps on the device and how it reaches the server is in [storage and sync](storage.md).
+
+What a held event offers is the same on every page: `eventActions(page)` gives a page the menu, and
+`App` shows what deleting asks.
+
+The first page's state, views and search slot are in [the Schedule](schedule.md).
+
+The event page closes when its event is deleted elsewhere while the page is open. While an event waits for the
+user's answer it shows the invitation page. After the answer it shows the event, and on someone else's event the
+answer bar takes the place of the edit bar. The event form stays open over a deleted event, and Save makes it again
+as a new one, without its guests; one time of a series that goes on comes back alone.
+
+The form closes before its save is answered. A refused save shows a toast that stays. The screen that saved may be
+gone by then, so its action only says which form it wants, and `App` shows it, with what was typed, over whichever
+page is open. Back returns to that page as it was (`RefusedForm` in `app/pages/EventFormPage.kt`).
+
+Code that runs without a screen, such as an alarm or a worker, reaches the app through
+`CalendarServices` as well. See [reminders](reminders.md).
+
+## Sidebar, calendars, and settings
+
+The sidebar switches between every account and one, links to Invitations and Settings, and shows or
+hides calendars by a tap. With one account it has no switcher and no account caption. A calendar
+change shows at once; if the server refuses it, it goes back and a toast says so. The footer names
+the channel and version the platform reports: on Android the channel follows the package suffix
+(`.dev`, `.nightly`, none for a release).
+
+Settings > Calendars lists every account's calendars with their switches, and a row opens one
+calendar's name, color, and visibility. A calendar whose events the user can't change can only be
+shown or hidden. One the server has yet to make takes no events, but it can be renamed, recolored,
+shown, and hidden, and its open page follows it to the key the server gives it. A color is stored as
+its CSS name; any other color a server sends shows as the nearest of the eight and is kept until the
+user picks one. New calendar is offered while some account's calendars capability says
+`mayCreateCalendar`.
+
+A default calendar picked in Settings is saved on the device and as its account's default on the
+server, and goes back on both if the server refuses it, also when the refusal comes later (see
+[storage](storage.md#the-default-calendar)). The reminder stays on the device.
+
 ## Shared libraries
 
-The design system (`com.otusfoss.core.designsystem`) comes from core; see
-[shared libraries](shared-libraries.md). Other Core libraries, such as `dateformat`, `settings`,
-and `avatar`, are added when a Calendar screen needs them. All visual elements, components, tokens, and symbols
-live in Core. A new element or reusable component belongs in Core even when Calendar is its only
-current consumer. The checker rejects local production design-system code.
+The design system and the account, settings, avatar, date-format, storage, and JMAP libraries come
+from core; see [shared libraries](shared-libraries.md). All visual elements, components, tokens,
+and symbols live in Core. A new element or reusable component belongs in Core even when Calendar is
+its only current consumer. The checker rejects local production design-system code.

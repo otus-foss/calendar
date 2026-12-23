@@ -15,7 +15,7 @@ tasks.register("checkAndroidBuild") {
 
 tasks.register("checkTests") {
     group = "verification"
-    dependsOn(":androidApp:testDebugUnitTest")
+    dependsOn(":androidApp:testDebugUnitTest", ":shared:testAndroidHostTest")
 }
 
 tasks.register("checkAll") {

@@ -114,7 +114,8 @@ jobs:
         with:
           directory: calendar
           python: "false"
-      # The coverage variant runs the app's debug unit tests, screenshot tests included, once.
+      # The coverage variant runs Shared's host tests and the app's debug unit tests, screenshot
+      # tests included, once each.
       - run: ./gradlew koverXmlReportCoverage koverHtmlReportCoverage --console=plain
         working-directory: calendar
       - name: Write the summary

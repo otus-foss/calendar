@@ -1,0 +1,141 @@
+package com.otusfoss.calendar.core.sync.data
+
+import com.otusfoss.calendar.core.cache.CalendarCache
+import com.otusfoss.calendar.core.calendars.domain.AccountKey
+import com.otusfoss.calendar.core.calendars.domain.CalendarKey
+import com.otusfoss.calendar.core.events.domain.EventKey
+import com.otusfoss.calendar.core.storage.DeviceStore
+import com.otusfoss.calendar.core.sync.domain.RefusedChange
+import com.otusfoss.calendar.core.sync.domain.SyncStatus
+import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.jmap.login.LoginStoreException
+import com.otusfoss.core.storage.StringMapStore
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import kotlin.coroutines.CoroutineContext
+
+/**
+ * The one [CopyState] of the process. Every change to it goes through [update], which reads the
+ * device's copy first, saves what waits for the server, and only then shows the new state.
+ */
+internal class DeviceCopy(
+    private val cache: CalendarCache,
+    stores: (name: String, commit: Boolean) -> StringMapStore,
+    private val savedLogins: suspend () -> List<JmapLogin>,
+    private val io: CoroutineContext,
+    private val work: CoroutineContext,
+) {
+    private val waitingStore =
+        DeviceStore(stores(WaitingChangeStore.name, WaitingChangeStore.commit), WaitingChangeStore)
+    private val nameStore = DeviceStore(stores(EventNameStore.name, EventNameStore.commit), EventNameStore)
+    private val unheardStore = DeviceStore(stores(UnheardStore.name, UnheardStore.commit), UnheardStore)
+    private val lock = Mutex()
+    private val mutableState = MutableStateFlow(CopyState())
+    private val mutableEvents = MutableStateFlow<Map<EventKey, CalendarEvent>?>(null)
+    private val mutableCalendars = MutableStateFlow<Map<CalendarKey, JsonObject>?>(null)
+    private val mutableStatus = MutableStateFlow(SyncStatus())
+
+    val state: StateFlow<CopyState> = mutableState.asStateFlow()
+    val events: StateFlow<Map<EventKey, CalendarEvent>?> = mutableEvents.asStateFlow()
+    val calendars: StateFlow<Map<CalendarKey, JsonObject>?> = mutableCalendars.asStateFlow()
+    val status: StateFlow<SyncStatus> = mutableStatus.asStateFlow()
+
+    /** Refusals nobody was told, taken off the list once the collector has had them. */
+    val unheard: Flow<List<RefusedChange>> =
+        flow {
+            state.map { it.unheard }.distinctUntilChanged().filter { it.isNotEmpty() }.collect { news ->
+                emit(news.values.toList())
+                update { it.copy(unheard = it.unheard - news.keys) }
+            }
+        }
+
+    /** The state, once the device's copy has been read. */
+    suspend fun read(): CopyState = update { it }
+
+    /** Applies [change] and returns the new state. */
+    suspend fun update(change: (CopyState) -> CopyState): CopyState =
+        lock.withLock {
+            if (!mutableState.value.read) publish(withContext(work) { load() })
+            publish(withContext(work) { change(mutableState.value) })
+        }
+
+    /** Reads [login]'s kept copy unless the state has it whole, and takes its name from it. */
+    suspend fun adopt(login: JmapLogin) {
+        val before = read().logins[login.id]
+        val kept = if (before == null || before.unread) cache.kept(login.id, work) else null
+        update { state ->
+            val known = state.logins[login.id]
+            when {
+                kept != null -> state.withKept(login, kept)
+                known != null -> state.copy(logins = state.logins + (login.id to known.copy(name = login.name)))
+                else -> state.copy(logins = state.logins + (login.id to StoredLogin(login.name)))
+            }
+        }
+    }
+
+    private suspend fun load(): CopyState {
+        val saved =
+            try {
+                savedLogins()
+            } catch (expected: LoginStoreException) {
+                null
+            }
+        val waiting = withContext(io) { waitingStore.read() }.values.flatten()
+        val names =
+            withContext(io) { nameStore.read() }
+                .flatMap { (loginId, accounts) -> accounts.map { (id, mine) -> AccountKey(loginId, id) to mine } }
+                .toMap()
+        val unheard = withContext(io) { unheardStore.read() }
+        // This is the app's next start, so what was held goes out with the next sync.
+        val released = waiting.map { it.copy(held = false) }
+        val empty = CopyState(read = true, loginsUnread = saved == null)
+        var state = empty.copy(names = names, waiting = released, unheard = unheard)
+        saved.orEmpty().forEach { state = state.withKept(it, cache.kept(it.id, work)) }
+        return state
+    }
+
+    /** Saving and showing happen together, even when the caller leaves in between. */
+    private suspend fun publish(next: CopyState): CopyState =
+        withContext(NonCancellable) {
+            val before = mutableState.value
+            persist(before, next)
+            val first = !before.read
+            if (first || before.events !== next.events || before.waiting != next.waiting) {
+                mutableEvents.value = withContext(work) { next.shownEvents() }
+            }
+            if (first || before.calendars !== next.calendars || before.waiting != next.waiting) {
+                mutableCalendars.value = next.shownCalendars()
+            }
+            mutableStatus.value = next.status
+            mutableState.value = next
+            next
+        }
+
+    private suspend fun persist(
+        before: CopyState,
+        next: CopyState,
+    ) = withContext(io) {
+        // Names first: a create still in the queue beside its name is simply named again.
+        if (before.names != next.names) nameStore.write(next.names.byLogin())
+        // Before the queue, so a refused change is never gone without a word about it.
+        if (before.unheard != next.unheard) unheardStore.write(next.unheard)
+        if (before.waiting != next.waiting) waitingStore.write(next.waiting.groupBy { it.loginId })
+    }
+}
+
+private fun Map<AccountKey, Map<String, String>>.byLogin(): Map<String, Map<String, Map<String, String>>> =
+    entries
+        .groupBy { it.key.loginId }
+        .mapValues { (_, accounts) -> accounts.associate { it.key.accountId to it.value } }

@@ -1,0 +1,31 @@
+package com.otusfoss.calendar.feature.imports
+
+import com.otusfoss.calendar.core.calendars.domain.AccountKey
+import com.otusfoss.calendar.feature.imports.domain.CalendarFile
+import com.otusfoss.calendar.feature.imports.domain.CalendarImporter
+import com.otusfoss.calendar.feature.imports.domain.FileEvent
+import com.otusfoss.calendar.feature.imports.domain.FileImport
+import com.otusfoss.calendar.feature.imports.domain.ImportResult
+
+/** A calendar file called [name] with [count] events, `<name>-1` and on. */
+internal fun calendarFile(
+    name: String,
+    count: Int,
+) = CalendarFile(name, (1..count).map { FileEvent("$name-$it", "") })
+
+/** Keeps what it was asked to import and answers with [result]. */
+internal class FakeCalendarImporter(
+    var result: ImportResult = ImportResult(),
+) : CalendarImporter {
+    val imported = mutableListOf<Pair<AccountKey, List<FileImport>>>()
+
+    override fun knownUids(account: AccountKey) = emptySet<String>()
+
+    override suspend fun import(
+        account: AccountKey,
+        files: List<FileImport>,
+    ): ImportResult {
+        imported += account to files
+        return result
+    }
+}

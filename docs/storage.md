@@ -1,0 +1,249 @@
+# Calendar storage and sync
+
+Calendar keeps a copy of each login's calendars and events on the device, so views show before the
+server answers and work offline. A change shows at once, is saved in a queue, and goes to the
+server when it can. The model is Mail's [storage](https://github.com/otus-foss/mail/blob/main/docs/storage.md);
+[ADR 0022](https://github.com/otus-foss/core/blob/main/docs/decisions/0022-calendar-client.md)
+records why Calendar owns its own.
+
+## Where it lives
+
+| Package | Holds |
+| --- | --- |
+| `core/cache` | `CalendarCache`: server objects and named values, in SQLite |
+| `core/storage` | `DeviceStore` and `StoreSpec`: typed values in a sealed `StringMapStore` |
+| `core/sync/data` | `DeviceCalendars`: sync, the change queue, and `StoredEvents` |
+| `core/calendars/data` | `StoredCalendarRepository` |
+| `core/settings/data` | `StoredSettingsRepository` |
+
+`app` makes one `DeviceCalendars` per process and registers it as a `LoginLifecycle`. A second
+one would send held changes early and write over the first one's queue.
+
+## The cache
+
+`SqlCalendarCache` uses the SQLDelight database `CalendarDatabase`, and each `write {}` is one
+transaction.
+
+| Table | Key | Holds |
+| --- | --- | --- |
+| `cached_object` | login, kind, account, id | One `Calendar` or `CalendarEvent` as the server's JSON |
+| `cached_value` | login, name | One named text value |
+
+The named values of a login are `accounts` (its accounts with their names, access, and addresses),
+`synced` (set once a sync of the login has finished), and `eventState:<accountId>` (the
+`CalendarEvent` state the events were read at). Calendars have no saved state: every sync reads
+them all, since there are few.
+
+A login reaches its own account and those other users share with it. Ids repeat between accounts,
+so every object is kept by account too.
+
+## Device stores
+
+| Store | Holds | Written |
+| --- | --- | --- |
+| `changes` | The waiting changes, by login | at once (`commit`) |
+| `event_names` | The device id of each event made here, by login, account, and server id | at once (`commit`) |
+| `people` | Each login's contacts and directory entries, for the people search | soon after (`apply`) |
+| `refusals` | What kind of change was refused, while the user has not been told | at once (`commit`) |
+
+An event made on this device gets a `device:` id. The server later gives it another, and the name
+store keeps the first one as its key, also after the cache is lost. A JMAP id holds no colon, so
+the two cannot clash. A calendar made here keeps no device id: once the server names it, its key
+is the server's, and changes that wait for it are moved to that id.
+
+The people search answers from `people` at once. A login is read again in the background when its
+copy is more than five minutes old, and removing the login removes its entries. Busy times for
+`AvailabilitySource` are not saved; they are kept in memory for a minute.
+
+`StoredSettingsRepository` keeps the view, the default calendar, and the reminder in the
+`StringMapStore` it is given. They are not secret.
+
+## What is sealed
+
+`SealedCalendarCache` seals every object's JSON and every named value with Core's `TextCipher`,
+tied to its login, account, kind, and id, so a row copied over another does not open. Login ids,
+account ids, kinds, and object ids stay readable, because the database finds rows by them. The
+two device stores must be `SealedMapStore`s: a waiting change carries event text.
+
+A text that does not open reads as missing. A missing event state means the next sync reads that
+account in full. So that no event stays missing, an account loses its state when one of its event
+rows no longer opens or reads, or when its events are kept but the account list does not name it.
+When the cache cannot be read at all, as while the database is locked, the login counts as unread.
+The next sync reads its kept copy again before it asks the server, so its events come back offline
+too. If the copy still cannot be read, that sync reads the login in full, whatever states are saved.
+Saved logins that cannot be listed are listed again by the next sync in the same way. Until
+everything was read, `DeviceCalendars.isAllRead` is false.
+
+## Memory
+
+The device's copy is read once, when `DeviceCalendars` is made; a sync reads again only what could
+not be read then. Everything is in one immutable state, and `StoredEvents.events` is a map of every event by key with the waiting changes
+laid over it. With no change waiting it is the server's map itself, so it is not rebuilt. A change
+of the state is saved first and shown after, and the two cannot be split by a canceled caller.
+
+## Events on screen
+
+`StoredEventRepository` and `StoredEventSearch` in `core/events/data` turn that map into what screens
+show. `EventReading` is the one place that reads a stored object. Each event's day span and search
+words are kept in memory and made again only when the event changes, so a month expands just the
+events that can touch it.
+
+- A change of an event's reminders alone is emitted, although an `Occurrence` does not carry them.
+- The device's zone is checked every five seconds.
+- An edit can give an occurrence a new key, as when a series moves or splits. `event` follows every
+  key an edit replaced while the app runs, through later edits too. When one of them is refused, it
+  shows where the one before took the occurrence. These edits are saved with the open pages, so the next
+  process follows them too.
+
+## Sync
+
+A sync, a send, and each change to the state run on `Dispatchers.Default`, not on the caller's
+thread: they parse the server's answers and build maps of every event.
+
+The app syncs each time it comes on screen, every 30 seconds while it stays there, and once a login
+has been saved. The problem of a sync stays in `CalendarSync.status` until the next one ends, so its
+notice goes soon after the connection is back. A background job syncs a few times a day; see
+[reminders](reminders.md).
+
+`CalendarSync.refresh` runs one sync at a time. Calls made while one runs share the next one.
+Logins run side by side. For each login:
+
+1. Send the changes that wait (see below).
+2. Take the accounts with calendars from the session. What belonged to an account that is gone is
+   removed.
+3. For each account, in one request: `Calendar/get`, `ParticipantIdentity/get`, and
+   `CalendarEvent/changes` from the saved state with the changed events.
+4. Apply each page of changes together with its new state in one cache write.
+5. Mark the login synced when its own account was read.
+
+An account is read in full when:
+
+- there is no saved state;
+- `CalendarEvent/changes` fails with a lasting error (Stalwart answers a state it does not know
+  with `invalidArguments`), or `serverPartialFail`;
+- the server says there are more changes but does not move the state;
+- it is another user's account and the calendars the user may read in it changed, because sharing
+  a calendar changes no event;
+- a kept event row no longer opens or reads;
+- the device's copy of the login could not be read.
+
+A full read asks for all ids in pages of `CalendarEvent/query` until a page is empty, then fetches
+them in groups of at most 256 and replaces the account's events in one write. If events change
+between two pages, or the server ignores `position`, it starts over, three times at most. After
+that it keeps what it saw, removes nothing, and saves no state.
+
+An account shared or unshared since the last run shows in the same run: the server's answer says
+that the session changed, and the login is read once more.
+
+## The change queue
+
+A waiting change has an id, its account, the object it changes, what it does, and whether it is
+held. It stores a JMAP patch (RFC 8620, section 5.3), not a whole event. Only a create carries an
+object. Event changes are made with `StoredEvents.save` or `hold`:
+
+```kotlin
+calendars.events.save {
+    val series = create(calendar, newSeries)
+    patch(oldSeries, endBefore)
+}
+```
+
+The changes of one block show together and are sent in order: each needs the one before it. So put
+what destroys last. A move into another account is a create there under the same `uid` and then a
+destroy here, which may be on another login. `notify = true` sends `sendSchedulingMessages`.
+"This and future events" tells the guests whatever changed, a reminder included: their series ends
+and one with a new `uid` starts. Only an organizer's split does.
+
+Changes of one object go out in the order they were made, one sender per login at a time. No
+`ifInState` is sent. After a change is accepted, the object is read back and replaces the change in
+one step, so nothing flickers.
+
+A new calendar shows at once but takes no events until the server has it.
+
+`save` and `HeldChange.send` return what became of the change, and their caller tells the user.
+A change refused with nobody waiting for it, such as during a sync, is in
+`DeviceCalendars.refusals`. `ChangeToasts` collects it while the app is on screen. The kind is read
+from what the change does, so a refusal is counted once with what depended on it.
+
+### The default calendar
+
+`DefaultCalendarPick` saves a pick on the device at once and sends it as its account's default.
+Until the server answers, the settings keep the choices before it (`earlierDefaults`), the last
+confirmed one first. A refusal, also one that comes after a restart, goes back to one of them. It
+follows `UserCalendar.defaultWaits` for the late answers, since a `RefusedChange` names no calendar.
+
+### Holds
+
+`hold` returns a `HeldChange`. The change shows but does not leave the device. `send` lets it go,
+and `undo` takes it back, then sends what waited behind it. A sync never sends a held change. A held
+change still waiting when the app starts again is let go then. Later changes of the same event
+wait behind it.
+
+With a change that is undone or refused go those that cannot stand alone, such as a change of an
+event whose create is taken back. The others stay, and are made to fit the event they now apply to.
+A patch path into a map that only the change taken back had made, such as `recurrenceOverrides`,
+sets the whole map instead. A path further down, into an entry that is not there, is dropped, as is
+the removal of one.
+
+## What happens when something fails
+
+| Failure | A waiting change | Sync |
+| --- | --- | --- |
+| No network, timeout, captive portal | Stays; retried | `Offline` |
+| Wrong or unreadable password | Stays until a later run | `SignIn` |
+| HTTP 403 | Stays until a later run | `Server` |
+| `serverUnavailable`, HTTP 408, 429, 502 to 504, `rateLimit` | Stays; retried | `Server` |
+| `serverFail`, `serverPartialFail`, HTTP 500, too large an answer | Passed over; dropped after three tries counted while the server takes other requests. Two in a row end the login's run | `Server` |
+| Any other method error, `SetError`, HTTP 4xx, or `accountReadOnly` | Dropped; `Refused` | `Server` for a read |
+| `notFound` for a destroy | Counts as saved | |
+| `notFound` for an update | Dropped; the event is removed | |
+| The login or its account is gone | Dropped; `Refused` | |
+
+A change that needs a refused one is refused with it, as is every change to an event whose create
+was refused. The changes that stay are fitted as above. Mail keeps a change to a read-only account;
+Calendar drops it, because one login has several accounts and a read-only share must not stop the
+changes of the others.
+
+Some saves make an event to replace part of another: "this and future events" adds a series and then
+ends the old one, and a move to another account adds a copy and then deletes the original. When the
+last change of such a save is refused, what the others made is deleted again, and its people are
+told if making it told them. Removing a login deletes nothing this way.
+
+An event made and deleted before the server has it is not sent at all: once the delete may go,
+it is dropped with the create and what is between them, so its people hear nothing. A create that
+went out without an answer is first looked up by its `uid`; if the server has it, the delete is sent.
+
+When the answer to a request is lost, or the app closes between send and answer:
+
+- a patch is sent again, which changes nothing more;
+- a destroy is sent again, and `notFound` counts as done;
+- an event create is first looked up by its `uid`, so it is not made twice;
+- a calendar create is first looked up by its name among calendars the account did not have.
+
+Other failures:
+
+- **A problem of one login** leaves the others running. The status shows the problem the user can
+  do most about: `SignIn`, then `Server`, then `Offline`.
+- **A login removed while it syncs**: its requests are canceled and nothing it fetched is saved.
+  Its rows, waiting changes, and names are deleted. A change still waiting for it is lost, and so
+  is one of another login that needs it, such as the delete of a move into the removed login, so the
+  event stays where it was.
+- **A cache that cannot be erased** stops the removal (`LoginLifecycleException`).
+- **A broken database**: after a lasting failure the cache continues in memory until the next
+  start, and sync reads everything again. A locked database fails only that operation.
+- **A disk that cannot save**: what came from the server still shows.
+
+A send that leaves something waiting for the network or the server, from a change or from a sync,
+calls the platform back, which queues a background job. `DeviceCalendars.sendWaiting` sends what
+may go and returns true while something still waits, for that job to try again.
+
+## Stalwart notes
+
+Seen on Stalwart 1.2.2, and relevant to what builds on this:
+
+- A creation id is not resolved in a later call's `update` keys, so dependent changes go one at a
+  time.
+- A second event with the same `uid` in one account is refused.
+- An `update` with a `start` that is not a date-time is accepted and drops `start` and
+  `timeZone`. Check values before queuing them.
+- `isOrigin` cannot be set on create.
