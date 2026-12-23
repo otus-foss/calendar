@@ -7,8 +7,7 @@ import com.otusfoss.calendar.core.events.presentation.rowTimes
 import com.otusfoss.calendar.core.events.presentation.shownTitle
 import com.otusfoss.core.designsystem.calendar.events.components.EventRow
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
-import com.otusfoss.core.designsystem.shared.overlays.components.HoldMenu
-import com.otusfoss.core.designsystem.shared.rows.components.EntryNeighbors
+import com.otusfoss.core.designsystem.shared.overlays.components.HeldRow
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import kotlinx.datetime.LocalDate
 
@@ -24,11 +23,10 @@ internal fun OccurrenceRow(
     calendar: String,
     actions: List<UiAction>,
     onOpen: () -> Unit,
-    neighbors: EntryNeighbors,
     modifier: Modifier = Modifier,
 ) {
     val times = event.time.rowTimes(day)
-    HoldMenu(actions, modifier) { onHold ->
+    HeldRow(event.shownTitle, actions, onOpen, modifier) { onHold ->
         EventRow(
             title = event.shownTitle,
             start = times.start,
@@ -38,7 +36,6 @@ internal fun OccurrenceRow(
             onClick = onOpen,
             place = event.place?.takeIf { it.isNotBlank() },
             proposed = event.awaitsAnswer,
-            neighbors = neighbors,
             onLongClick = onHold,
         )
     }

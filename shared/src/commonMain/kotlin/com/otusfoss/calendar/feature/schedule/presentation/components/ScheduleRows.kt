@@ -5,7 +5,6 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.presentation.components.OccurrenceRow
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleUi
-import com.otusfoss.core.designsystem.shared.rows.components.EntryNeighbors
 import kotlinx.datetime.LocalDate
 
 /** One event of [day] as a row that opens it, and offers its actions when held. */
@@ -15,7 +14,6 @@ internal fun ScheduleRow(
     day: LocalDate,
     ui: ScheduleUi,
     actions: ScheduleActions,
-    neighbors: EntryNeighbors,
     modifier: Modifier = Modifier,
 ) {
     OccurrenceRow(
@@ -24,7 +22,6 @@ internal fun ScheduleRow(
         calendar = ui.calendarNames[event.calendar].orEmpty(),
         actions = actions.eventActions(event),
         onOpen = { actions.open(event) },
-        neighbors = neighbors,
         modifier = modifier,
     )
 }
