@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -85,6 +86,9 @@ class ShellScreenshotTest(
         start(firstRunAhead(), mailLogins = MailLogins("alex@studio.test", "alex@home.test", pictures = pictures))
         compose.waitForNode(hasText("Connect an account"))
         compose.onNodeWithText("Connect an account").performClick()
+        compose.waitForNode(hasText("alex@studio.test"))
+        // The initial stands in for the photo until it is decoded.
+        compose.waitFor { compose.onAllNodesWithText("A", useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
         picture("first_run_connect_mail_pictures")
     }
 
