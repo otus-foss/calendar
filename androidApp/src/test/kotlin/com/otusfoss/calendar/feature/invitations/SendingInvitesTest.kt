@@ -94,7 +94,7 @@ class SendingInvitesTest {
         tapDescribed("nina@studio.test")
         compose.onNode(hasSetTextAction()).performTextReplacement("eli@studio.test,")
         compose.waitForIdle()
-        tapDescribed("Send invites")
+        tapDescribed("Send invites, to eli@studio.test")
 
         assertEquals(listOf(Person("eli@studio.test")), events.invited())
         assertEquals(listOf("Invites sent"), changes.toasts.messages.map { it.text })
@@ -108,7 +108,7 @@ class SendingInvitesTest {
         val there = EventDetails(walkthrough, people = listOf(Attendee(SamplePeople.mara)))
         compose.runOnIdle { events.change(walkthrough.key, there) }
         compose.waitForIdle()
-        tapDescribed("Send invites")
+        tapDescribed("Send invites, to 2 people")
 
         assertEquals(listOf(SamplePeople.mara, Person("eli@studio.test")), events.invited())
     }
@@ -118,7 +118,7 @@ class SendingInvitesTest {
         val events = show()
 
         type("eli@studio.test")
-        tapDescribed("Send invites")
+        tapDescribed("Send invites, to eli@studio.test")
 
         assertEquals(listOf(Person("eli@studio.test")), events.invited())
     }
@@ -126,7 +126,7 @@ class SendingInvitesTest {
     @Test
     fun textThatIsNoAddressHoldsSendBackRatherThanBeingDropped() {
         show()
-        val send = { compose.onNodeWithContentDescription("Send invites") }
+        val send = { compose.onNodeWithContentDescription("Send invites", substring = true) }
 
         type("eli@studio.test, nina")
         send().assertIsNotEnabled()

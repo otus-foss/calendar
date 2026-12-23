@@ -28,4 +28,7 @@
 - "Next free time" tries quarter hours from 08:00 to 18:00, the closest to the event's time first,
   on its day and then the 14 days after. `freeTimes` holds these rules. The button shows only while
   someone is busy at the time shown.
+- The Send button names the person, or counts the people with the first two of their pictures. On the
+  times page its label says what sending does, such as "Move to 10:15 and send". Where that does not fit
+  it reads "Send invites" over "Move to 10:15". "Save", for taking people off, names nobody.
 - Sending saves the event through `EventRepository.save`. A series asks which events change.
