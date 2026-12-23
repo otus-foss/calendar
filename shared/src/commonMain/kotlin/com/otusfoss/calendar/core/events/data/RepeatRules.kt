@@ -18,8 +18,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 
-/** How this stored event repeats, as the form names it, with weekdays as a clock in [zone] has them. */
-internal fun CalendarEvent.repeat(zone: TimeZone): Repeat {
+/** How this stored event repeats, as the form names it, with its weekdays [shift] days later. */
+internal fun CalendarEvent.repeat(shift: Int): Repeat {
     val written = json["recurrenceRule"] as? JsonObject ?: return Repeat.Never
     val rule = recurrence
     val start = localStart()
@@ -29,7 +29,6 @@ internal fun CalendarEvent.repeat(zone: TimeZone): Repeat {
         }
 
         else -> {
-            val shift = dayShift(zone)
             val endless = rule.copy(count = null, until = null)
             // What the form would make of it, its end aside; a weekly rule with an end keeps those days.
             val made = endless.takeIf { it.isPlain(start) }?.plain(start.dayOfWeek.shifted(shift), shift)

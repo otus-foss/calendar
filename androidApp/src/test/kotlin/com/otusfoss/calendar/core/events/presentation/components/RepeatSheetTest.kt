@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.core.events.presentation.components
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
@@ -30,6 +31,9 @@ import org.robolectric.RobolectricTestRunner
 class RepeatSheetTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val picked = mutableListOf<Repeat>()
+
+    // The sheet opens on a Wednesday, as for one date that was moved off the series' day.
+    private val mondays = Repeat.Weekly(setOf(DayOfWeek.MONDAY))
 
     private fun show(
         repeat: Repeat = Repeat.Never,
@@ -87,6 +91,47 @@ class RepeatSheetTest {
 
         day("Wednesday").assertIsOn()
         compose.onNodeWithText("Every Wednesday and Friday from 14 October").assertIsDisplayed()
+    }
+
+    @Test
+    fun doneKeepsARuleThatRunsOnAnotherDayThanTheEvent() {
+        show(mondays)
+
+        day("Wednesday").assertIsOff()
+        done()
+
+        assertEquals(emptyList<Repeat>(), picked)
+    }
+
+    @Test
+    fun aRuleThatRunsOnAnotherDayTakesOnlyTheTickedDays() {
+        show(mondays)
+        day("Friday").performClick()
+        done()
+
+        assertEquals(listOf<Repeat>(Repeat.Weekly(setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY))), picked)
+    }
+
+    @Test
+    fun theLastDayOfARuleStaysChosen() {
+        show(mondays)
+        day("Monday").performClick()
+        day("Monday").assertIsOn()
+
+        day("Friday").performClick()
+        day("Monday").performClick()
+
+        day("Monday").assertIsOff()
+        day("Friday").assertIsOn()
+    }
+
+    @Test
+    fun everyWeekInPlaceOfARuleWithAnEndKeepsItsDays() {
+        show(Repeat.Custom(1, RepeatUnit.Week, times = 6, days = mondays.days))
+        choose("Every week")
+        done()
+
+        assertEquals(listOf<Repeat>(mondays), picked)
     }
 
     @Test

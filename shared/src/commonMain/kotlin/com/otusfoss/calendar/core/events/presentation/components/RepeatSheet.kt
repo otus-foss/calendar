@@ -32,10 +32,10 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
 /**
- * Picks how often an event that starts on [start] repeats. A weekly rule shows the weekdays, which
- * always keep the day of [start], and reads the rule back under them. A rule the
- * app cannot make stands first under its own name and stays unless another row is picked. Done runs
- * [onPick] when the rule changed.
+ * Picks how often an event on [start] repeats. A weekly rule shows the weekdays and reads the rule
+ * back under them. A new one keeps the day of [start]. One that is there keeps its own days, since
+ * [start] can be a date that was moved off them. A rule the app cannot make stands first under its
+ * own name and stays unless another row is picked. Done runs [onPick] when the rule changed.
  */
 @Composable
 fun RepeatSheet(
@@ -47,9 +47,10 @@ fun RepeatSheet(
     val dates = LocalDateFormatter.current
     val startDay = start.dayOfWeek
     val weekStart = remember { firstDayOfWeek() }
-    var days by rememberSaveable(stateSaver = DaysSaver) {
-        mutableStateOf((repeat as? Repeat.Weekly)?.days.orEmpty() + startDay)
-    }
+    val kept = repeat.weekdays
+    var days by rememberSaveable(stateSaver = DaysSaver) { mutableStateOf(kept.ifEmpty { setOf(startDay) }) }
+    // The start's day stays ticked unless the rule runs without it, and the last day never unticks.
+    val locked = if (kept.isEmpty() || startDay in kept) startDay else days.singleOrNull()
     // The sheet picks a row, not a rule, so choosing weekdays does not replace the weekly row.
     val own = repeat.row
     ChoiceSheet(
@@ -72,7 +73,7 @@ fun RepeatSheet(
                                     days,
                                     onToggle = { days = if (it in days) days - it else days + it },
                                     weekStart = weekStart,
-                                    locked = startDay,
+                                    locked = locked,
                                 )
                             }
                         }
@@ -117,6 +118,15 @@ private val Repeat.row: RepeatRow
             Repeat.Monthly -> RepeatRow.Monthly
             Repeat.Yearly -> RepeatRow.Yearly
             is Repeat.Custom -> RepeatRow.Custom
+        }
+
+/** The weekdays a weekly rule names, also one with an end; empty for any other rule. */
+private val Repeat.weekdays: Set<DayOfWeek>
+    get() =
+        when (this) {
+            is Repeat.Weekly -> days
+            is Repeat.Custom -> days
+            else -> emptySet()
         }
 
 /** The rule this row stands for, weekly on [days]; the custom row stands for [current]. */
