@@ -10,9 +10,11 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 
 private const val WAIT_MILLIS = 5_000L
+private const val MENU_SETTLES = 1_000L
 
 /** Draws [content] in place of what the activity drew. */
 internal fun AndroidComposeTestRule<*, out ComponentActivity>.show(content: @Composable () -> Unit) =
@@ -33,6 +35,12 @@ internal fun ComposeTestRule.waitForNode(matcher: SemanticsMatcher) =
     waitUntil(WAIT_MILLIS) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
 
 internal fun ComposeTestRule.waitForText(text: String) = waitForNode(hasText(text, substring = true))
+
+/** Picks [action] in the menu of a held row, which takes no tap until it has stood still for a moment. */
+internal fun ComposeTestRule.pickFromHeld(action: String) {
+    mainClock.advanceTimeBy(MENU_SETTLES)
+    onNodeWithText(action).performClick()
+}
 
 /** The back chevron at the top of a page or a first-run step. */
 internal fun ComposeTestRule.chevronBack() = onNodeWithContentDescription("Back").performClick()

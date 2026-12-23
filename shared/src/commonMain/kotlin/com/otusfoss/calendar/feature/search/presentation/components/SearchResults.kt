@@ -1,6 +1,5 @@
 package com.otusfoss.calendar.feature.search.presentation.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -11,9 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -24,13 +22,9 @@ import com.otusfoss.calendar.feature.search.presentation.SearchDay
 import com.otusfoss.calendar.feature.search.presentation.formatResultDay
 import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.pages.elements.PageHeading
-import com.otusfoss.core.designsystem.shared.rows.components.EntryNeighbors
-import com.otusfoss.core.designsystem.shared.rows.components.LocalEntriesOnRaised
-import com.otusfoss.core.designsystem.shared.rows.components.entryNeighbors
 import com.otusfoss.core.designsystem.shared.rows.elements.Caption
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
-import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import kotlinx.datetime.LocalDate
 
@@ -40,11 +34,8 @@ internal fun SearchMatches(
     panel: SearchPanel,
     modifier: Modifier,
 ) {
-    // On the raised panel the cards take the page's color, so they stand out.
-    CompositionLocalProvider(LocalEntriesOnRaised provides true) {
-        ResultList(panel, panel.lists.room, PaddingValues(), modifier.fillMaxWidth()) { text ->
-            Caption(text, Modifier.padding(horizontal = PageTokens.textInset).padding(top = Spacing.gutter))
-        }
+    ResultList(panel, panel.lists.room, PaddingValues(), modifier.fillMaxWidth()) { text ->
+        Caption(text, Modifier.padding(horizontal = PageTokens.textInset).padding(top = Spacing.gutter))
     }
 }
 
@@ -75,7 +66,7 @@ private fun ResultList(
             top = around.calculateTopPadding(),
             bottom = around.calculateBottomPadding() + PageTokens.pageInset,
         )
-    LazyColumn(modifier, list, padding, verticalArrangement = Arrangement.spacedBy(EntryTokens.gap)) {
+    LazyColumn(modifier, list, padding) {
         if (days.isEmpty()) {
             item(key = "none") { Box(Modifier.padding(top = Spacing.l)) { PageNote("No matching events") } }
         }
@@ -91,9 +82,7 @@ private fun LazyListScope.resultDay(
     item(key = day.date.toString()) {
         heading(LocalDateFormatter.current.formatResultDay(day.date, panel.state.clock.today()))
     }
-    itemsIndexed(day.events, key = { _, event -> event.key.toString() }) { index, event ->
-        ResultRow(panel, event, day.date, entryNeighbors(index, day.events.size))
-    }
+    items(day.events, key = { it.key.toString() }) { event -> ResultRow(panel, event, day.date) }
 }
 
 @Composable
@@ -101,7 +90,6 @@ private fun ResultRow(
     panel: SearchPanel,
     event: Occurrence,
     day: LocalDate,
-    neighbors: EntryNeighbors,
 ) {
     val focus = LocalFocusManager.current
     OccurrenceRow(
@@ -118,6 +106,5 @@ private fun ResultRow(
             focus.clearFocus()
             panel.events.open(event)
         },
-        neighbors = neighbors,
     )
 }

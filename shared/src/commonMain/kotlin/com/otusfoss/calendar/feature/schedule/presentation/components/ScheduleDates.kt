@@ -16,22 +16,21 @@ import com.otusfoss.core.designsystem.calendar.month.components.rememberDateRoom
 import com.otusfoss.core.designsystem.calendar.month.elements.CalendarDates
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
-import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.YearMonth
 
 /** A string that names the occurrence, for a list's key or a grid's block. */
 internal val Occurrence.blockId: String
     get() = with(key.event) { "${account.loginId}/${account.accountId}/$id/${key.recurrenceId}" }
 
-/** The date room, which stands where it was left when the page comes back. */
+/**
+ * The date room, which stands where it was left when the page comes back. The Month view rests on its
+ * month, except in a short window, where its month is on the page.
+ */
 @Composable
-internal fun rememberKeptDateRoom(
-    month: YearMonth,
-    weekStart: DayOfWeek,
-): DateRoomState {
+internal fun rememberKeptDateRoom(ui: ScheduleUi): DateRoomState {
+    val restsAt = if (ui.view == ScheduleView.Month && !ui.monthOnPage()) DateStop.Month else DateStop.Week
     var stop by rememberSaveable { mutableStateOf(DateStop.Week) }
     // Open from the first frame: a shut room goes back to the selected day's month.
-    val room = rememberDateRoomState(month, weekStart, startsAt = stop)
+    val room = rememberDateRoomState(ui.month, ui.weekStart, startsAt = stop, restsAt = restsAt)
     LaunchedEffect(room) { snapshotFlow { room.stop }.collect { stop = it } }
     return room
 }

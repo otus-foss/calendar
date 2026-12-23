@@ -62,9 +62,9 @@ class ScheduleSlideTest {
         compose.mainClock.autoAdvance = false
 
         compose.runOnUiThread { scene.state.select(october(16)) }
-        eachFrame { compose.onNodeWithText("13 to 15 October").assertDoesNotExist() }
+        eachFrame { compose.onNodeWithText("Tue 13").assertDoesNotExist() }
         settle()
-        compose.onNodeWithText("16 to 18 October").assertIsDisplayed()
+        compose.onNodeWithText("Sun 18").assertIsDisplayed()
     }
 
     @Test
@@ -74,10 +74,10 @@ class ScheduleSlideTest {
         compose.waitForIdle()
 
         swipePage(from = FAR, to = NEAR)
-        compose.onNodeWithText("18 to 20 October").assertIsDisplayed()
+        compose.onNodeWithText("Tue 20").assertIsDisplayed()
 
         swipePage(from = NEAR, to = FAR)
-        compose.onNodeWithText("15 to 17 October").assertIsDisplayed()
+        compose.onNodeWithText("Thu 15").assertIsDisplayed()
         assertEquals(october(15), scene.state.ui.selected)
     }
 
