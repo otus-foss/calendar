@@ -17,7 +17,6 @@ import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
-import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
 import com.otusfoss.core.designsystem.shared.selection.components.SaveOnDone
 import com.otusfoss.core.designsystem.shared.settings.components.DependentSettings
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
@@ -91,5 +90,4 @@ private fun ColorSheet(
     onSelect = { picked -> if (picked != color) onPick(picked) },
     onDismiss = onDismiss,
     saveOnDone = SaveOnDone(),
-    style = PickStyle.Check,
 )

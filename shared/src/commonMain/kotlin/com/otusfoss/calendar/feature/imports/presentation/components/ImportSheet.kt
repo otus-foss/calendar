@@ -29,7 +29,6 @@ import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
-import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
 import com.otusfoss.core.designsystem.shared.selection.components.SaveOnDone
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
@@ -55,7 +54,7 @@ fun ImportSheet(
     var pickingAccount by remember(draft) { mutableStateOf(false) }
     val import =
         UiAction("Import", enabled = files.any { it.imports }) { actions.onImport(account.key, files) }
-    SheetFrame("Import calendars", actions.onDismiss, done = import, doneIcon = null) {
+    SheetFrame("Import calendars", actions.onDismiss, done = import) {
         Column(
             Modifier
                 .weight(1f, fill = false)
@@ -101,7 +100,6 @@ private fun TargetSheet(
     onSelect = onPick,
     onDismiss = onDismiss,
     saveOnDone = SaveOnDone(),
-    style = PickStyle.Check,
 )
 
 /** The dot of a calendar that is there already. */

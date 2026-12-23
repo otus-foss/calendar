@@ -74,7 +74,7 @@ internal fun EventFormRows(
             ValueButton(rule, "Repeat, $rule", { pick(FormPick.Repeat) })
         }
         val reminder = formatReminders(form.reminders)
-        FormRow("Reminder", style = FormRowStyle.Regular, divided = false) {
+        FormRow("Reminder", style = FormRowStyle.Regular) {
             ValueButton(reminder, "Reminder, $reminder", { pick(FormPick.Reminder) })
         }
     }
