@@ -29,7 +29,7 @@ class ScheduleGridTest {
         compose.onNodeWithText("Month").performClick()
         repeat(FADING) { compose.mainClock.advanceTimeByFrame() }
 
-        compose.onNodeWithText("14 to 16 October").assertExists()
+        compose.onNodeWithText("Fri 16").assertExists()
         compose.onNodeWithText("Wednesday, 14 October").assertDoesNotExist()
     }
 

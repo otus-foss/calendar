@@ -1,12 +1,11 @@
 package com.otusfoss.calendar.feature.schedule.presentation.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.events.domain.Occurrence
@@ -18,9 +17,7 @@ import com.otusfoss.core.designsystem.resources.symbol_event
 import com.otusfoss.core.designsystem.shared.feedback.components.EmptyState
 import com.otusfoss.core.designsystem.shared.pages.components.pageSideInset
 import com.otusfoss.core.designsystem.shared.pages.elements.PageHeading
-import com.otusfoss.core.designsystem.shared.rows.components.entryNeighbors
 import com.otusfoss.core.designsystem.theme.motion.motionTween
-import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import kotlinx.datetime.LocalDate
 
@@ -51,7 +48,6 @@ private fun AgendaDay(
         Modifier.fillMaxSize().pageSideInset(),
         // The empty state centers on the whole page, also the part behind the bar.
         contentPadding = if (empty) PaddingValues() else padding,
-        verticalArrangement = Arrangement.spacedBy(EntryTokens.gap),
     ) {
         if (empty) {
             // In the list, so a pull anywhere on the page syncs.
@@ -59,10 +55,9 @@ private fun AgendaDay(
             return@LazyColumn
         }
         item(key = "heading") { PageHeading(heading) }
-        val shown = events.orEmpty()
-        itemsIndexed(shown, key = { _, event -> event.blockId }) { index, event ->
+        items(events.orEmpty(), key = { it.blockId }) { event ->
             val motion = Modifier.animateItem(motionTween(), motionTween(), motionTween())
-            ScheduleRow(event, day, ui, actions, entryNeighbors(index, shown.size), motion)
+            ScheduleRow(event, day, ui, actions, motion)
         }
     }
 }

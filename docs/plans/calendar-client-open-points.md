@@ -55,7 +55,7 @@ Others follow from how the app works:
 ### Schedule
 
 - Agenda shows only the selected day. A sideways swipe goes to the next one.
-- In Month, arrows and swipes turn the month and leave the selected day. "Upcoming" lists what is left
+- In Month, arrows and swipes turn the month and leave the selected day. The page lists what is left
   of today and all of tomorrow.
 - A day one page away slides in. A farther one shows at once.
 - The chevron of Invitations and Settings goes back to Schedule, and a swipe opens the sidebar.
@@ -229,7 +229,7 @@ For reference. None of these holds anything up.
 
 - The spinner shows for a sync the user pulled, not for the one every 30 seconds.
 - A selection on today moves to the new day at midnight.
-- "No events" under Upcoming waits until today is read.
+- "No events" in the Month view waits until today is read.
 - Coming back from an event keeps the month open. Over search results the month cannot be dragged open.
 - Narrow blocks in 3 days fade their titles early.
 - All-day events and events over several days have two date buttons.

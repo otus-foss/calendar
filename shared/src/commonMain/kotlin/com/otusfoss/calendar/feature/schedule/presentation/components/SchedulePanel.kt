@@ -1,7 +1,7 @@
 package com.otusfoss.calendar.feature.schedule.presentation.components
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +22,7 @@ import com.otusfoss.core.designsystem.calendar.month.components.DateRoomState
 import com.otusfoss.core.designsystem.calendar.month.components.DateStop
 import com.otusfoss.core.designsystem.calendar.month.components.MonthPill
 import com.otusfoss.core.designsystem.calendar.month.elements.CalendarDates
+import com.otusfoss.core.designsystem.shared.pages.elements.isShortWindow
 import com.otusfoss.core.designsystem.shared.panels.components.ChipPlacement
 import com.otusfoss.core.designsystem.shared.panels.components.ContextPanel
 import com.otusfoss.core.designsystem.shared.panels.components.PanelMotion
@@ -35,8 +36,8 @@ private enum class PanelRoom { Dates, Search, None }
 
 /**
  * The Schedule's panel: the chevron, the month's pill, and the week strip that opens into the month
- * and the year. The Month view keeps only the header. While search is open it takes the header and
- * the room.
+ * and the year. In the Month view it rests on the month, or keeps only the header in a short window.
+ * While search is open it takes the header and the room.
  */
 @Composable
 internal fun SchedulePanel(
@@ -45,7 +46,7 @@ internal fun SchedulePanel(
     dates: CalendarDates,
     room: DateRoomState,
     search: ScheduleSearch?,
-    strip: WeekStrip,
+    resting: RestingRoom,
     onOpenNavigation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -60,32 +61,37 @@ internal fun SchedulePanel(
         // An empty action gives the pill the same inset at the end as the chevron has at the start.
         trailingAction = if (search != null) ({}) else null,
         chips = pills ?: {},
-        motion = panelMotion(ui, controls, dates, room, search, strip),
+        motion = panelMotion(ui, controls, dates, room, search, resting),
     ) {
         Header(ui, controls, room, search)
     }
 }
 
-/** The week strip under the header: its [height] now, and how much of it is [missing]. */
-internal class WeekStrip(
+/** The resting room under the header: its [height] now, and how much of it is [missing]. */
+internal class RestingRoom(
     val height: Dp,
     val missing: Dp,
 )
 
-/** The strip, which the Month view does without and search takes away while it is open. */
+/** The week or the month, which search takes away while it is open, and a month on the page does. */
 @Composable
-internal fun weekStrip(
+internal fun restingRoom(
     ui: ScheduleUi,
     room: DateRoomState,
     search: ScheduleSearch?,
-): WeekStrip {
-    val month = ui.view == ScheduleView.Month
+): RestingRoom {
+    val onPage = ui.monthOnPage()
+    val shown by animateFloatAsState(if (onPage || search?.open == true) 0f else 1f, motionTween())
     val full = room.motion {}.restingHeight
-    val height by animateDpAsState(if (month || search?.open == true) 0.dp else full, motionTween())
-    return WeekStrip(height, missing = if (month) 0.dp else (full - height).coerceAtLeast(0.dp))
+    val height = full * shown
+    return RestingRoom(height, missing = if (onPage) 0.dp else full - height)
 }
 
-/** The panel's room: the date room, search's, or none under the Month view's header. */
+/** Whether the Month view's month is a card on the page rather than in the panel. */
+@Composable
+internal fun ScheduleUi.monthOnPage(): Boolean = view == ScheduleView.Month && isShortWindow()
+
+/** The panel's room: the date room, search's, or none over a month on the page. */
 @Composable
 private fun panelMotion(
     ui: ScheduleUi,
@@ -93,16 +99,17 @@ private fun panelMotion(
     dates: CalendarDates,
     room: DateRoomState,
     search: ScheduleSearch?,
-    strip: WeekStrip,
+    resting: RestingRoom,
 ): PanelMotion {
     val month = ui.view == ScheduleView.Month
+    val onPage = ui.monthOnPage()
     val searching = search?.open == true
     // Search's room stays in use after it closes until it has shut, so the panel shrinks smoothly.
     val searchRoom = search != null && (search.expansion.expanded || (searching && !room.expansion.expanded))
     val shows =
         when {
             searchRoom -> PanelRoom.Search
-            !month || room.expansion.expanded -> PanelRoom.Dates
+            !onPage || room.expansion.expanded -> PanelRoom.Dates
             else -> PanelRoom.None
         }
     // Over shown results the panel does not drag open: the room would have no button to show them with.
@@ -123,7 +130,7 @@ private fun panelMotion(
                 }
             }
         },
-    ).resting(strip.height)
+    ).resting(resting.height)
 }
 
 /** Opens the sidebar, or leaves search while it is open. */
@@ -146,16 +153,21 @@ private fun Dates(
     dates: CalendarDates,
     room: DateRoomState,
 ) {
+    val onPage = ui.monthOnPage()
     DateRoom(
         room,
         ui.month,
         dates,
         onSelect = { picked ->
-            controls.select(picked.start)
-            room.show(DateStop.Week)
+            if (ui.view == ScheduleView.Month) {
+                controls.pickInMonth(picked.start)
+            } else {
+                controls.select(picked.start)
+                room.show(DateStop.Week)
+            }
         },
-        // The room fades out under the Month view, and its report of the day's month would undo a turn.
-        onShow = { if (controls.view != ScheduleView.Month) controls.show(it) },
+        // Fading out over a month on the page, its report of the day's month would undo a turn there.
+        onShow = { if (!onPage) controls.show(it) },
     )
 }
 
@@ -182,7 +194,7 @@ private fun Header(
     }
 }
 
-/** The month's pill: it opens the date room, or turns the month card in the Month view. */
+/** The month's pill: it opens the date room, or turns the month in the Month view. */
 @Composable
 private fun SchedulePill(
     ui: ScheduleUi,

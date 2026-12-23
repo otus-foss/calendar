@@ -23,14 +23,16 @@ import com.otusfoss.calendar.feature.schedule.presentation.components.SchedulePa
 import com.otusfoss.calendar.feature.schedule.presentation.components.ScheduleSearch
 import com.otusfoss.calendar.feature.schedule.presentation.components.calendarDates
 import com.otusfoss.calendar.feature.schedule.presentation.components.rememberKeptDateRoom
-import com.otusfoss.calendar.feature.schedule.presentation.components.weekStrip
+import com.otusfoss.calendar.feature.schedule.presentation.components.restingRoom
 import com.otusfoss.core.designsystem.calendar.grid.components.pinchSteps
+import com.otusfoss.core.designsystem.calendar.month.components.DateStop
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
+import com.otusfoss.core.designsystem.shared.panels.components.PanelExpansion
 import com.otusfoss.core.designsystem.theme.tokens.core.Sizes
 import kotlinx.datetime.LocalDateTime
 
-/** The page the app opens on: the panel with its week strip, one of the four views, and the bar. */
+/** The page the app opens on: the panel with its dates, one of the four views, and the bar. */
 @Composable
 fun ScheduleScreen(
     ui: ScheduleUi,
@@ -46,7 +48,7 @@ fun ScheduleScreen(
         isBackEnabled = search?.open == true,
         onBackCompleted = { search?.close() },
     )
-    val room = rememberKeptDateRoom(ui.month, ui.weekStart)
+    val room = rememberKeptDateRoom(ui)
     val dates = calendarDates(ui)
     val bar: @Composable () -> Unit = {
         ScheduleBar(ui.view, onView = controls::open, onNewEvent = { actions.newEvent(newEventStart()) })
@@ -56,12 +58,13 @@ fun ScheduleScreen(
         bar = if (search?.open == true) search.bar(bar) else bar,
         modifier = modifier.fillMaxSize().belowControlPanel(),
     ) { padding ->
-        val strip = weekStrip(ui, room, search)
+        val resting = restingRoom(ui, room, search)
         Column {
-            SchedulePanel(ui, controls, dates, room, search, strip, actions.openNavigation)
+            SchedulePanel(ui, controls, dates, room, search, resting, actions.openNavigation)
             ViewOrResults(search?.results, padding, Modifier.weight(1f).fillMaxWidth()) {
                 val pinching = Modifier.pinchSteps(onSpread = controls::spread, onPinch = controls::pinch)
-                Box(Modifier.restingHeight(strip.missing, bar = padding.calculateBottomPadding()).then(pinching)) {
+                val barRoom = padding.calculateBottomPadding()
+                Box(Modifier.restingHeight(resting.missing, barRoom, room.expansion::yearShown).then(pinching)) {
                     ScheduleBody(ui, controls, actions, dates, padding)
                 }
             }
@@ -87,17 +90,23 @@ private fun ViewOrResults(
 }
 
 /**
- * Keeps the view at its resting height while the week strip is away, [missing] that much, so its
- * scroll is never cut short. As the year or search's room closes in on the [bar], the view fades out,
- * or slivers of it would stay beside the bar.
+ * Keeps the view at its resting height while the panel's dates are away, [missing] that much, so its
+ * scroll is never cut short. The view fades out with the [year], which stands alone, and as search's
+ * room closes in on the [bar], or slivers of it would stay beside the bar.
  */
 private fun Modifier.restingHeight(
     missing: Dp,
     bar: Dp,
+    year: () -> Float,
 ) = layout { measurable, constraints ->
     val view = measurable.measure(constraints.offset(vertical = -missing.roundToPx()))
     val aboveBar = view.height - bar.toPx()
     layout(view.width, constraints.maxHeight) {
-        if (aboveBar > 0f) view.placeWithLayer(0, 0) { alpha = (aboveBar / Sizes.edgeFade.toPx()).coerceAtMost(1f) }
+        val shown = minOf(aboveBar / Sizes.edgeFade.toPx(), 1f - year())
+        // Not placed once gone, so nothing under the year takes a tap.
+        if (shown > 0f) view.placeWithLayer(0, 0) { alpha = shown }
     }
 }
+
+/** How much of the way from the month to the year a panel with a date room is, from 0 to 1. */
+private fun PanelExpansion.yearShown(): Float = (position - DateStop.Month.ordinal).coerceIn(0f, 1f)
