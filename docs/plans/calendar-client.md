@@ -32,23 +32,28 @@ all three. Pages slide, keep their state, and survive rotation and process death
 - **Views:** Agenda, Day, 3 days, Month, in the switch of the action bar. New event is the only
   accent button. The app reopens on the last view used.
 - **One selected day** drives every view. Agenda, Day, and 3 days show the week strip in the panel.
-  The page heading names the day ("Wednesday, 14 October") or the days ("14 to 16 October").
+  The page heading names the day ("Wednesday, 14 October"). 3 days has no heading, since each column
+  names its day.
 - **Agenda** lists the selected day: whole-day events first, their time column reads "All day". A day
   without events shows `agenda-empty`.
 - **Day** is one column. Events that overlap stand side by side. **3 days** starts at the selected
   day; an overlapping event sits inset on top of the earlier one. Whole-day events have a row above
   the hours, which is there only when one of the shown days has any.
-- **Month** shows the month in a card on the page, and the panel holds only its header. Below the
-  card stand the coming events under "Today" and "Tomorrow". Tapping a day lists that day instead,
-  under its own heading. Its label in the pill has no chevron, and ‹ › change the month.
+- **Month** shows the month in the panel, which rests on it. The week strip unfolds into it on the way
+  from another view. Below the panel stand the coming events under "Today" and "Tomorrow". Tapping a
+  day lists that day instead, under its own heading. A window under 480 dp tall has no room for that,
+  so the month is a card there that scrolls with the events. Its label in the pill has no chevron, and
+  ‹ › change the month.
+- **Holding an event** in a list lifts its row, dims the rest of the app, and shows its actions under
+  it. A block in Day or 3 days keeps the menu at the finger.
 - **Sideways swipes** on the page move by one day, three days, or one month. On the week strip they
   move by a week and keep the weekday; on the open month grid by a month, and on the year by a year,
   both without changing the selected day.
 - **The panel's stops** (Agenda, Day, 3 days): week strip, month, whole year. Tapping the date in the
   pill goes week → month → year → week, and dragging the panel moves between them. Tapping a day
   selects it and closes the panel. Tapping a month in the year opens that month. The open panel ends
-  in the grab handle and leaves the action bar clear. The month stop pushes the page down, as in
-  `agenda-month-open`.
+  under what it shows, in the grab handle, and leaves the action bar clear. The month stop pushes the
+  page down, as in `agenda-month-open`. The year stands alone: the page fades out as it opens.
 - **Today** stands at the end of the pill only while another day is selected or another month shows,
   and leads back. It fades in and out.
 - **Dots** on a day: up to three, one per calendar with events that day, whole-day ones too.
@@ -195,14 +200,14 @@ main path. The sample clock stands at Wednesday, 14 October 2026, 13:40 in Zuric
 
 | Part | Values |
 | --- | --- |
-| Week strip | starts 24 from the side and 102 from the top with a 40 status bar; 7 cells of 52×66 with a 44×58 pill, corner `chip`; letter `detail` `text2`; number `body` semibold, today `accentLight`; dots 5, gap 3; selected `selectedFill`; 3 days one joined band |
-| Panel at rest | ends 8 below the strip |
-| Month pill | 40 from the left, 312×44, fill `strokeBgDark`, padding 16 and 12, gap 6, chevron 20 |
-| Page heading | 20 from the left, `title` semibold; cards 8 from the side |
-| Event row | 80 tall, padding 14 and 12, gap 12; time column 44: start `body` `text1` over end `label` `text2`; bar 3×40; title `body` semibold; place `label` `text2`; rows 2 apart, inner corner `tiny` |
-| Time grid | 96 per hour; hour label 12 from the left, `detail` `text2`; lines `bgLight` from 52 to the right edge less 8; 3 columns with day lines, blocks inset 2 |
+| Week strip | 16 from the side, 6 under the header row; 7 cells, each with a 46×62 fill, corner `button`; letter `detail` `text3`, `text2` on the fill; number `body` regular, today semibold `accentLight`; dots 5, gap 3; selected `selectedFill`; 3 days one joined band |
+| Panel at rest | the strip or the month, 2 more, then the grab handle's row of 28, which stays empty under the Month view |
+| Month pill | 40 from the left, 312×44, fill `strokeBgDark`, padding 18 and 4, gap 8, chevron 14 in `text2`, arrows 16 |
+| Page heading | 20 from the left, 20 above, 8 below, `title` semibold; cards 8 from the side |
+| Event row | flat on the page, 64 tall, 20 from the side, gap 14; time column 44: start `label` `text1` over end `label` `text3`; bar 3×40; title `body` semibold; place `label` `text2`; held, it is a card on `bgDark`, corner `surface` |
+| Time grid | 96 per hour; hour label 20 from the left, `detail` `text3`; lines `bgLight` from 64 to the right edge less 12; 3 columns with day lines, blocks inset 2, or 4 on a day alone |
 | Event block | corner `small`, padding 5, end 6, bar 3, gap 8; title `label` semibold; place `detail` `text2`; the calendar's color at 20% over `bgRegular` with a 1 dp `bgRegular` outline; an overlap in 3 days is inset by 12%; at least 48 tall to touch |
-| Whole-day row | label `detail` `text2`, blocks 28 tall |
+| Whole-day row | label `detail` `text2`, blocks 30 tall |
 | View switch | 62 tall, padding 6; tabs 52×50, symbol 22, gap 2, label `detail`; selected semibold on `selectedFill`, else `text2` |
 | Form row | 62 tall, padding 4, label column 72 `body` `text2`, gap 8, hairline `bgLight` |
 | Detail row | 60 tall, label column 56 `detail` `text3`, gap 8 |

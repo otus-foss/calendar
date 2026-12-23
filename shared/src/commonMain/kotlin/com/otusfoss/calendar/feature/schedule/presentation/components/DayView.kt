@@ -14,8 +14,6 @@ import com.otusfoss.calendar.core.settings.domain.ScheduleView
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleControls
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleUi
 import com.otusfoss.calendar.feature.schedule.presentation.step
-import com.otusfoss.core.dateformat.DateFormatter
-import com.otusfoss.core.dateformat.formatDays
 import com.otusfoss.core.dateformat.formatLongDay
 import com.otusfoss.core.designsystem.calendar.grid.components.GridBlock
 import com.otusfoss.core.designsystem.calendar.grid.components.TimeGrid
@@ -56,7 +54,10 @@ private fun DayPage(
 ) {
     val events = days.flatMap { ui.days.on(it).orEmpty() }.associateBy { it.blockId }
     Column(Modifier.fillMaxSize()) {
-        PageHeading(LocalDateFormatter.current.heading(days), Modifier.pageSideInset())
+        // Over several days each column has its own name.
+        if (days.size == 1) {
+            PageHeading(LocalDateFormatter.current.formatLongDay(days.single()), Modifier.pageSideInset())
+        }
         TimeGrid(
             days = days,
             blocks = events.map { (id, event) -> event.block(id, ui) },
@@ -70,9 +71,6 @@ private fun DayPage(
         )
     }
 }
-
-private fun DateFormatter.heading(days: List<LocalDate>): String =
-    if (days.size == 1) formatLongDay(days.first()) else formatDays(days.first(), days.last())
 
 private fun Occurrence.block(
     id: String,

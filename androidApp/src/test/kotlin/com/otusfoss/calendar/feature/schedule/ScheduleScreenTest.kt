@@ -1,11 +1,13 @@
 package com.otusfoss.calendar.feature.schedule
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipe
 import com.otusfoss.calendar.MainActivity
 import com.otusfoss.calendar.core.settings.domain.ScheduleView
+import com.otusfoss.calendar.pickFromHeld
 import com.otusfoss.calendar.pressBack
 import com.otusfoss.calendar.sample.FakeEventRepository
 import com.otusfoss.calendar.sample.SampleEvents
@@ -57,7 +60,7 @@ class ScheduleScreenTest {
         swipePageLeft()
 
         assertEquals(october(17), scene.state.ui.selected)
-        compose.onNodeWithText("17 to 19 October").assertExists()
+        compose.onNodeWithText("Mon 19").assertExists()
     }
 
     @Test
@@ -82,7 +85,7 @@ class ScheduleScreenTest {
     }
 
     @Test
-    fun nothingOfTheViewShowsBesideTheBarUnderTheOpenYear() {
+    fun nothingOfTheViewShowsUnderTheOpenYear() {
         show(ScheduleScene())
         compose.onNodeWithText("Wednesday, 14 October").assertIsDisplayed()
 
@@ -109,7 +112,7 @@ class ScheduleScreenTest {
         val scene = show(ScheduleScene())
 
         compose.onNodeWithText("3 days").performClick()
-        compose.onNodeWithText("14 to 16 October").assertExists()
+        compose.onNodeWithText("Fri 16").assertExists()
         compose.onNodeWithContentDescription("New event").performClick()
 
         assertEquals(ScheduleView.ThreeDays, scene.settings.settings.value.view)
@@ -156,11 +159,12 @@ class ScheduleScreenTest {
     }
 
     @Test
-    fun holdingAnEventOffersItsActions() {
+    fun holdingAnEventLiftsItAndOffersItsActions() {
         show(ScheduleScene())
 
         compose.onNodeWithText("Studio standup").performTouchInput { longClick() }
-        compose.onNodeWithText("Delete event").performClick()
+        compose.onAllNodesWithText("Studio standup").assertCountEquals(2)
+        compose.pickFromHeld("Delete event")
 
         compose.onNodeWithText("Studio standup").assertDoesNotExist()
     }

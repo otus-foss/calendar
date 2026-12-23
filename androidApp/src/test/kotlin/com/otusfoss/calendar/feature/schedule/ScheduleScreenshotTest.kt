@@ -1,8 +1,10 @@
 package com.otusfoss.calendar.feature.schedule
 
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.LayoutDirection
 import com.otusfoss.calendar.MainActivity
 import com.otusfoss.calendar.core.settings.domain.ScheduleView
@@ -15,6 +17,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** One picture per design picture of the Schedule, and its other states. */
 @RunWith(RobolectricTestRunner::class)
@@ -37,6 +40,12 @@ class ScheduleScreenshotTest {
             tapPill()
             tapPill()
         }
+
+    @Test
+    fun eventHeld() = shot("schedule-event-held", ScheduleScene()) { hold() }
+
+    @Test
+    fun eventHeldLight() = shot("schedule-event-held-light", ScheduleScene(), ThemeBase.Light) { hold() }
 
     @Test
     fun day() = shot("schedule-day", ScheduleScene(ScheduleView.Day))
@@ -80,10 +89,28 @@ class ScheduleScreenshotTest {
     fun light() = shot("schedule-agenda-light", ScheduleScene(), ThemeBase.Light)
 
     @Test
+    fun dayLight() = shot("schedule-day-light", ScheduleScene(ScheduleView.Day), ThemeBase.Light)
+
+    @Test
+    fun threeDaysLight() = shot("schedule-three-days-light", ScheduleScene(ScheduleView.ThreeDays), ThemeBase.Light)
+
+    @Test
+    fun monthLight() = shot("schedule-month-light", ScheduleScene(ScheduleView.Month), ThemeBase.Light)
+
+    @Test
+    @Config(qualifiers = "w872dp-h340dp-land-420dpi")
+    fun monthInAShortWindow() = shot("schedule-month-landscape", ScheduleScene(ScheduleView.Month))
+
+    @Test
     fun black() = shot("schedule-month-black", ScheduleScene(ScheduleView.Month), ThemeBase.Black)
 
     @Test
     fun rightToLeft() = shot("schedule-agenda-rtl", ScheduleScene(), direction = LayoutDirection.Rtl)
+
+    private fun hold() {
+        compose.onNodeWithText("Exhibition walkthrough").performTouchInput { longClick() }
+        compose.waitForIdle()
+    }
 
     private fun tapPill() {
         compose.onNodeWithText("October 2026").performClick()
