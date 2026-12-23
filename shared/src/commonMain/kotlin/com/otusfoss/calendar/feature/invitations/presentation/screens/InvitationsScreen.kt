@@ -32,7 +32,6 @@ import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.pages.components.acrossPageInset
 import com.otusfoss.core.designsystem.shared.rows.components.Collapsible
-import com.otusfoss.core.designsystem.shared.rows.components.entryNeighbors
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import kotlinx.coroutines.launch
@@ -87,7 +86,7 @@ private fun InvitationList(
             seen.putAll(pending.associateBy { it.id })
             seen.values.sortedBy { it.event.occurrence.time.start }
         }
-    // As wide as the screen, so the band behind a swiped row shows no corner beside its card.
+    // As wide as the screen, so the band behind a swiped row shows no corner beside it.
     Column(Modifier.acrossPageInset()) {
         drawn.forEach { invitation ->
             key(invitation.id) {
@@ -96,7 +95,6 @@ private fun InvitationList(
                         InvitationRow(
                             invitation,
                             today,
-                            entryNeighbors(present.indexOf(invitation.id), present.size),
                             onOpen = { onOpen(invitation) },
                             onAnswer = { onAnswer(invitation, it) },
                         )
