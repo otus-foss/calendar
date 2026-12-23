@@ -20,6 +20,7 @@ import com.otusfoss.calendar.app.pages.rememberSearchOnSchedule
 import com.otusfoss.calendar.core.events.domain.EventRepository
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.SeriesScope
+import com.otusfoss.calendar.core.events.presentation.EventActions
 import com.otusfoss.calendar.core.settings.domain.CalendarSettings
 import com.otusfoss.calendar.core.settings.domain.ScheduleView
 import com.otusfoss.calendar.core.showInTheme
@@ -38,7 +39,6 @@ import com.otusfoss.calendar.sample.FakeCalendarSync
 import com.otusfoss.calendar.sample.FakeEventRepository
 import com.otusfoss.calendar.sample.FakeSettingsRepository
 import com.otusfoss.calendar.sample.SampleCalendars
-import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -92,7 +92,14 @@ internal class ScheduleScene(
     private fun Page(days: ScheduleWindow) {
         val scope = rememberCoroutineScope()
         state = rememberState(days, scope)
-        val searchEvents = SearchEvents({ opened += it }) { listOf(UiAction("Delete event") {}) }
+        val held =
+            EventActions(
+                edit = { asked += "edit ${it.event.id}" },
+                invite = { asked += "invite ${it.event.id}" },
+                delete = { delete(scope, it) },
+                answer = { event, answer -> asked += "$answer ${event.key.event.id}" },
+            )
+        val searchEvents = SearchEvents({ opened += it }, held::of)
         val searching =
             rememberSearchOnSchedule(searchEvents) { saved ->
                 SearchState(found, calendars.accounts, scope, SampleCalendars.clock, saved = saved)
@@ -104,7 +111,7 @@ internal class ScheduleScene(
                 open = { asked += "open ${it.key.event.id}" },
                 newEvent = { asked += "new $it" },
                 refresh = { asked += "refresh" },
-                eventActions = { event -> listOf(UiAction("Delete event") { delete(scope, event) }) },
+                eventActions = held::of,
             )
         ScheduleScreen(state.ui, state, actions, state::newEventStart, search = searching)
     }

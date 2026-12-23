@@ -164,7 +164,7 @@ class ScheduleScreenTest {
 
         compose.onNodeWithText("Studio standup").performTouchInput { longClick() }
         compose.onAllNodesWithText("Studio standup").assertCountEquals(2)
-        compose.pickFromHeld("Delete event")
+        compose.pickFromHeld("Delete")
 
         compose.onNodeWithText("Studio standup").assertDoesNotExist()
     }
