@@ -62,7 +62,7 @@ class EventFormTest {
         button("Start time, 17:00").performClick()
         text("17").performTouchInput { swipeUp(startY = centerY, endY = centerY - height * 3) }
         compose.waitForIdle()
-        text("Set start time").performClick()
+        text("Done").performClick()
         compose.waitForIdle()
 
         val time = requireNotNull(host.state.form).time

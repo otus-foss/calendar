@@ -1,6 +1,5 @@
 package com.otusfoss.calendar.feature.calendars.presentation.screens
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.size
@@ -9,11 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
-import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.feature.calendars.presentation.CalendarsActions
 import com.otusfoss.calendar.feature.calendars.presentation.CalendarsContent
@@ -111,14 +107,11 @@ private fun CalendarRow(
     calendar: UserCalendar,
     actions: CalendarsActions,
 ) {
-    SettingRow(calendar.name, { actions.onOpen(calendar.key) }, leading = { CalendarDot(calendar.color) }) {
+    SettingRow(
+        calendar.name,
+        { actions.onOpen(calendar.key) },
+        leading = { FolderColorSwatch(FolderColor.nearest(calendar.color), size = Sizes.calendarDot) },
+    ) {
         ToggleSwitchButton(calendar.shown, { actions.onShownChange(calendar.key, it) }, "Show ${calendar.name}")
-    }
-}
-
-@Composable
-private fun CalendarDot(color: String?) {
-    Box(Modifier.size(Sizes.iconSize), contentAlignment = Alignment.Center) {
-        FolderColorSwatch(FolderColor.nearest(color), size = Sizes.calendarDot)
     }
 }
