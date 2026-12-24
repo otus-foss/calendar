@@ -4,7 +4,8 @@ Calendar imports calendars from files and exports them to files.
 
 ## Importing
 
-Calendars has a button that imports `.ics` files, one or several at once, and the `.zip` Google exports.
+Import in the bar of the Calendars page takes `.ics` files, one or several at once, and the `.zip` Google
+exports. While the accounts hold no calendar, the page has an "Import calendars" button in its middle instead.
 Calendar also opens `.ics` files from other apps. Both lead to the same sheet, which lists each calendar
 in the files with a place for it: a new calendar, an existing one, or "Don't import". The code is in
 `feature/imports`.
@@ -39,6 +40,10 @@ the connection ends, what was saved stays. Importing the file again adds only th
 Stalwart refuses events with more than 20 guests. Those count as not imported.
 
 ## Exporting
+
+Export in the same bar opens a sheet with every calendar ticked. Both words show only where they can work:
+Import needs an account that takes events and a file picker, Export a calendar and a save dialog. Without New
+calendar, the first of them is the bar's main button.
 
 `ExportState.export` takes the calendars to export, makes the file, and opens the system's save dialog. One
 calendar becomes an `.ics` file named after it. Several become `Otus calendars.zip` with one `.ics` file

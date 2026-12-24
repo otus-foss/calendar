@@ -34,6 +34,7 @@ internal fun CalendarsPage(context: PageContext) {
             onRetry = { states.services.work.launch { states.services.sync.refresh() } },
             onAccounts = { navigation.go(CalendarPage.Accounts) },
             onImport = states.services.imports.pick,
+            onExport = states.services.exports.export,
         ),
         chosen = states.chosenAccount,
     )

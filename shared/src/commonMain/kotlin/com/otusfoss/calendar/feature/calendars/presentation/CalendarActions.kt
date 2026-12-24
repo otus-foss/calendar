@@ -14,6 +14,8 @@ data class CalendarsActions(
     val onAccounts: () -> Unit,
     /** Imports calendars from a file; null where there is nothing to pick one with. */
     val onImport: (() -> Unit)? = null,
+    /** Exports these calendars to a file; null where there is no way to save one. */
+    val onExport: ((List<CalendarKey>) -> Unit)? = null,
 )
 
 /** What one calendar's page does. */
