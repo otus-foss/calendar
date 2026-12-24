@@ -2,6 +2,7 @@ package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventKey
+import com.otusfoss.core.jmap.calendars.ParticipationStatus
 import com.otusfoss.core.json.types.overlappingPatchPath
 import com.otusfoss.core.json.types.patchTokens
 import kotlinx.serialization.json.JsonObject
@@ -44,12 +45,16 @@ class EventChanges internal constructor(
         notify: Boolean = false,
     ): EventKey = create(calendar, event, notify, split = null)
 
-    /** [create] for the later part of a series, which was [split] from it. */
+    /**
+     * [create] for the later part of a series, which was [split] from it, or for an invitation that was
+     * only in a mail, with the user's [answer].
+     */
     internal fun create(
         calendar: CalendarKey,
         event: JsonObject,
         notify: Boolean,
         split: SplitSource?,
+        answer: ParticipationStatus? = null,
     ): EventKey {
         val key = EventKey(calendar.account, deviceId())
         val properties =
@@ -59,7 +64,7 @@ class EventChanges internal constructor(
                 event.forEach { (name, value) -> put(name, value) }
                 put(CALENDAR_IDS, only(calendar))
             }
-        add(key, ChangeAction.Create(properties, split = split), notify)
+        add(key, ChangeAction.Create(properties, split = split, answer = answer), notify)
         return key
     }
 
@@ -156,7 +161,7 @@ class EventChanges internal constructor(
 private fun WaitingChange.deletion(): WaitingChange =
     copy(id = Uuid.random().toString(), action = ChangeAction.Destroy, needs = null, held = false)
 
-private const val CALENDAR_IDS = "calendarIds"
+internal const val CALENDAR_IDS = "calendarIds"
 
 /** What a server sets on an event, so a copy for another account leaves it behind. */
 private val SERVER_SET = setOf("id", "isOrigin", "baseEventId", "utcStart", "utcEnd")

@@ -1,10 +1,10 @@
 package com.otusfoss.calendar.core.events.data.invitations
 
 import com.otusfoss.calendar.core.events.data.Participation
-import com.otusfoss.calendar.core.events.data.identityOf
 import com.otusfoss.calendar.core.events.data.occurrence
 import com.otusfoss.calendar.core.events.data.recurrenceText
 import com.otusfoss.calendar.core.events.domain.SeriesScope
+import com.otusfoss.calendar.core.sync.data.identityOf
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.ParticipationStatus
 import com.otusfoss.core.jmap.calendars.edited

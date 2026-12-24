@@ -25,6 +25,7 @@ internal fun CopyState.withAccounts(
         calendars = calendars.filterKeys { stays(it.account) },
         events = if (events.keys.all { stays(it.account) }) events else events.filterKeys { stays(it.account) },
         names = names.filterKeys(::stays),
+        mail = mail.filterKeys(::stays),
     )
 }
 
@@ -51,7 +52,16 @@ internal fun CopyState.withEvents(
     val all = HashMap(named.events)
     gone.forEach { all.remove(named.eventKey(account, it)) }
     put.forEach { event -> event.id?.let { all[named.eventKey(account, it)] = event } }
-    return named.copy(events = all).forgettingNames(account, gone)
+    return named.copy(events = all).answering(account, put).forgettingNames(account, gone)
+}
+
+/** What [account]'s calendars hold now is no longer only in a mail, nor once it is deleted. */
+private fun CopyState.answering(
+    account: AccountKey,
+    put: List<CalendarEvent>,
+): CopyState {
+    val mine = mail[account]?.takeIf { it.mails.isNotEmpty() } ?: return this
+    return copy(mail = mail + (account to mine.answering(put.mapNotNullTo(HashSet()) { it.uid })))
 }
 
 /** With [now] as [account]'s events. An incomplete reading takes nothing out. */
@@ -104,9 +114,13 @@ private fun CopyState.adopting(
     return put.fold(this) { state, event ->
         val serverId = event.id
         val create = unanswered[event.uid]
-        // What the account had before the create went out cannot be what it made.
-        val theirs = serverId == null || create == null || serverId in (create.action as ChangeAction.Create).knownIds
-        if (theirs) state else state.naming(account, serverId, create)
+        if (serverId == null || create == null ||
+            !isMadeBy(create, event)
+        ) {
+            state
+        } else {
+            state.naming(account, serverId, create)
+        }
     }
 }
 

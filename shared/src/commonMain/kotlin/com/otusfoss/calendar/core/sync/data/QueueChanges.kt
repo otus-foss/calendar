@@ -2,6 +2,7 @@ package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
+import com.otusfoss.calendar.core.events.domain.EventKey
 
 /** [ids] and every change that only makes sense after one of them. */
 internal fun CopyState.withDependents(ids: Set<String>): Set<String> {
@@ -56,7 +57,12 @@ internal fun CopyState.naming(
     create: WaitingChange,
 ): CopyState {
     val mine = names[account].orEmpty() + (serverId to create.target)
-    return without(setOf(create.id)).copy(names = names + (account to mine))
+    // The event may show under the server's id already, as one that was answered in Mail meanwhile.
+    val known = EventKey(account, serverId)
+    return without(setOf(create.id)).copy(
+        names = names + (account to mine),
+        events = if (known in events) events - known else events,
+    )
 }
 
 /** Marks the change [id] as gone out. A create notes what its account already had, which it cannot be. */

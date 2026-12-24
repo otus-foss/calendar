@@ -6,7 +6,6 @@ import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.sync.data.patched
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.EventParticipant
-import com.otusfoss.core.jmap.calendars.ParticipantIdentity
 import com.otusfoss.core.jmap.calendars.ParticipationStatus
 import com.otusfoss.core.jmap.calendars.bareAddress
 import com.otusfoss.core.jmap.calendars.isOrganizer
@@ -87,9 +86,3 @@ internal fun CalendarEvent.names(addresses: List<String>): Boolean =
 /** Whether [holds] for the event, or for what one of its overrides makes of it. */
 private fun CalendarEvent.anywhere(holds: (CalendarEvent) -> Boolean): Boolean =
     holds(this) || overrides().values.any { holds(CalendarEvent(json.patched(it))) }
-
-/** Someone who takes part, or invites, under [address] and, when it is known, [name]. */
-internal fun identityOf(
-    address: String,
-    name: String = "",
-): ParticipantIdentity = ParticipantIdentity(id = "", name = name, calendarAddress = "mailto:" + address.bareAddress())

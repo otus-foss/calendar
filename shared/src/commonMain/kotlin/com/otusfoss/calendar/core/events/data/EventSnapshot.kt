@@ -22,6 +22,8 @@ import kotlin.time.Duration.Companion.seconds
 /** What events are read from, taken at one moment. */
 internal class EventSnapshot(
     val events: Map<EventKey, CalendarEvent>,
+    /** The invitations that are only in a mail. No list or day has them, only their own page. */
+    val invitations: Map<EventKey, CalendarEvent>,
     val calendars: EventCalendars,
     val zone: TimeZone,
 ) {
@@ -33,8 +35,11 @@ internal class EventSnapshot(
         calendar: EventCalendar? = calendars.of(key, stored),
     ): EventReading? = calendar?.let { EventReading(key, stored, occurrence, it, calendars, zone) }
 
+    /** The event or mailed invitation of [key]. */
+    fun stored(key: EventKey): CalendarEvent? = events[key] ?: invitations[key]
+
     fun reading(key: OccurrenceKey): EventReading? =
-        events[key.event]?.let { stored ->
+        stored(key.event)?.let { stored ->
             stored.occurrence(key.recurrenceId, zone)?.let { reading(key.event, stored, it) }
         }
 
@@ -49,6 +54,7 @@ internal class EventSnapshot(
 internal fun DeviceCalendars.snapshots(zones: Flow<TimeZone>): Flow<EventSnapshot> =
     combine(
         events.events.filterNotNull(),
+        events.invitations,
         copy.state
             .filter { it.read }
             .distinctUntilChanged(::sameCalendars)

@@ -9,7 +9,7 @@ internal fun WaitingChange.refusedAs(): RefusedChange =
         kind == ObjectKind.Calendar && action is ChangeAction.Create -> RefusedChange.CreateCalendar
         kind == ObjectKind.Calendar -> RefusedChange.SaveCalendar
         action is ChangeAction.Destroy -> RefusedChange.DeleteEvent
-        isAnswer() -> RefusedChange.SendAnswer
+        answersMail || isAnswer() -> RefusedChange.SendAnswer
         isInvitation() -> RefusedChange.SendInvites
         else -> RefusedChange.SaveEvent
     }
