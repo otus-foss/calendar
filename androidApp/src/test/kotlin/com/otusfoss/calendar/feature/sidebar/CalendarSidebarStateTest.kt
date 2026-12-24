@@ -58,12 +58,12 @@ class CalendarSidebarStateTest {
 
     @Test
     fun theBadgeCountsEveryAccountsInvitationsAsTheirPageListsThem() {
-        assertEquals("1", CalendarSidebarState(accounts, choice = null).invitationBadge(pending))
-        assertEquals("1", CalendarSidebarState(accounts, SampleCalendars.studio).invitationBadge(pending))
+        assertEquals("1", CalendarSidebarState(accounts, choice = null).invitationCount(pending))
+        assertEquals("1", CalendarSidebarState(accounts, SampleCalendars.studio).invitationCount(pending))
     }
 
     @Test
     fun noInvitationMeansNoBadge() {
-        assertNull(CalendarSidebarState(accounts, choice = null).invitationBadge(emptyList()))
+        assertNull(CalendarSidebarState(accounts, choice = null).invitationCount(emptyList()))
     }
 }
