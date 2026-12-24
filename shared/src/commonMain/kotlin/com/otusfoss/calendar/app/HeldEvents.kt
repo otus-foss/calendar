@@ -11,15 +11,10 @@ import com.otusfoss.calendar.core.events.presentation.EventActions
 @Composable
 internal fun PageContext.eventActions(page: CalendarPage): EventActions =
     remember(this, page) {
-        val services = states.services
         EventActions(
             edit = { key -> navigation.go(CalendarPage.EventForm(EventFormTarget.Change(key), parent = page)) },
             invite = { key -> navigation.go(CalendarPage.InvitePeople(key, parent = page)) },
             delete = { event -> states.deletion.delete(event) },
-            answer = { event, answer ->
-                services.changes.answered(answer) {
-                    services.invitations.answer(event.key, answer, event.calendar)
-                }
-            },
+            answer = { event, answer -> states.answering.answer(event, answer) },
         )
     }

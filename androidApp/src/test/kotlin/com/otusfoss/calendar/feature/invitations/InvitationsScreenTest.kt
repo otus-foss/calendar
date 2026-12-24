@@ -22,6 +22,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import com.otusfoss.calendar.MainActivity
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import com.otusfoss.calendar.core.events.presentation.EventAnswering
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.showInTheme
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
@@ -70,7 +71,13 @@ class InvitationsScreenTest {
         sync: FakeCalendarSync = FakeCalendarSync(),
     ) {
         val sources =
-            InvitationSources(invitations, FakeEventRepository(emptyList()), FakeCalendarRepository(), changes)
+            InvitationSources(
+                invitations,
+                FakeEventRepository(emptyList()),
+                FakeCalendarRepository(),
+                changes,
+                EventAnswering(invitations, changes),
+            )
         compose.showInTheme {
             Box(Modifier.fillMaxSize()) {
                 InvitationsScreen(sources, sync, opened::add, onBack = {}, today = SampleCalendars.now.date)

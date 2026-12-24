@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.core.events.data.invitations
 
+import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.testing.ALEX_HOME
@@ -19,7 +20,7 @@ class SeriesAnswerTest {
     private val weekly = "recurrenceRule" to JsonObject(mapOf("frequency" to JsonPrimitive("weekly")))
 
     @Test
-    fun anAnswerForASeriesDropsThoseOfSingleOccurrences() =
+    fun anAnswerForASeriesReplacesThoseOfSingleOccurrences() =
         runTest {
             val override = mapOf(MY_ANSWER to JsonPrimitive("declined"))
             val id =
@@ -36,7 +37,9 @@ class SeriesAnswerTest {
 
             invited(device).repository.answer(occurrence(id, FIRST), Answer.Accepted, ALEX_HOME).send()
 
-            assertEquals(null, device.account.events.getValue(id)["recurrenceOverrides"])
+            assertEquals("accepted", device.myAnswer(id))
+            assertEquals(mapOf(SECOND to "accepted"), toldAnswers(id))
+            assertEquals(emptyMap(), ownAnswers(id))
         }
 
     @Test
@@ -89,13 +92,14 @@ class SeriesAnswerTest {
         }
 
     @Test
-    fun aMovedDateAcceptedLikeItsSeriesHasNoAnswerOfItsOwn() =
+    fun theOrganizerHearsThatAMovedDateIsAcceptedLikeItsSeries() =
         runTest {
             val id = acceptedSeries(SECOND to "needs-action")
             val invited = invited(device)
 
             invited.repository.answer(occurrence(id, SECOND), Answer.Accepted, ALEX_HOME).send()
 
+            assertEquals(mapOf(SECOND to "accepted"), toldAnswers(id))
             assertEquals(emptyMap(), ownAnswers(id))
             assertEquals(emptyList(), invited.waiting())
         }
@@ -133,6 +137,7 @@ class SeriesAnswerTest {
             invited(device).repository.answer(occurrence(id, SECOND), Answer.Accepted, ALEX_HOME).send()
 
             assertEquals("accepted", device.myAnswer(id))
+            assertEquals(mapOf(SECOND to "accepted"), toldAnswers(id))
             assertEquals(emptyMap(), ownAnswers(id))
         }
 
@@ -155,6 +160,47 @@ class SeriesAnswerTest {
             invited(device).repository.answer(occurrence(id, SECOND), Answer.Declined, ALEX_HOME).send()
 
             assertEquals("declined", device.myAnswer(id))
+            assertEquals(emptyMap(), ownAnswers(id))
+        }
+
+    @Test
+    fun oneWeekOfAnAcceptedSeriesIsDeclinedAndAcceptedAgain() =
+        runTest {
+            val id = acceptedSeries()
+            val repository = invited(device).repository
+
+            repository.answer(occurrence(id, SECOND), Answer.Declined, ALEX_HOME, SeriesScope.This).send()
+            assertEquals("accepted", device.myAnswer(id))
+            assertEquals(mapOf(SECOND to "declined"), ownAnswers(id))
+
+            repository.answer(occurrence(id, SECOND), Answer.Accepted, ALEX_HOME, SeriesScope.This).send()
+            assertEquals(mapOf(SECOND to "accepted"), toldAnswers(id))
+            assertEquals(emptyMap(), ownAnswers(id))
+        }
+
+    @Test
+    fun oneWeekIsAcceptedWhileTheOthersStillWait() =
+        runTest {
+            val id = series("needs-action")
+            val invited = invited(device)
+
+            invited.repository.answer(occurrence(id, FIRST), Answer.Accepted, ALEX_HOME, SeriesScope.This).send()
+
+            assertEquals("needs-action", device.myAnswer(id))
+            assertEquals(mapOf(FIRST to "accepted"), ownAnswers(id))
+            assertEquals(listOf(SECOND), invited.waiting())
+        }
+
+    @Test
+    fun anAnswerForAllFromAWeekAnsweredByItselfReachesTheOthers() =
+        runTest {
+            val id = acceptedSeries(SECOND to "declined")
+            val repository = invited(device).repository
+
+            repository.answer(occurrence(id, SECOND), Answer.Maybe, ALEX_HOME, SeriesScope.All).send()
+
+            assertEquals("tentative", device.myAnswer(id))
+            assertEquals(mapOf(SECOND to "tentative"), toldAnswers(id))
             assertEquals(emptyMap(), ownAnswers(id))
         }
 
@@ -192,9 +238,14 @@ class SeriesAnswerTest {
     private suspend fun Invited.waiting(): List<String?> =
         repository.pending.first().map { it.event.occurrence.key.recurrenceId }
 
-    /** The user's answers to single dates, as the server has them. */
-    private fun ownAnswers(id: String): Map<String, String> =
-        (device.account.events.getValue(id)["recurrenceOverrides"] as? JsonObject)
+    /** The user's answers to single dates that differ from the series', which is all the server keeps. */
+    private fun ownAnswers(id: String): Map<String, String> = answersToDates(device.account.events.getValue(id))
+
+    /** The user's answers to single dates as they sent them. Only those reach the organizer. */
+    private fun toldAnswers(id: String): Map<String, String> = answersToDates(device.account.written.getValue(id))
+
+    private fun answersToDates(event: JsonObject): Map<String, String> =
+        (event["recurrenceOverrides"] as? JsonObject)
             .orEmpty()
             .mapValues { it.value.jsonObject[MY_ANSWER] }
             .filterValues { it != null }

@@ -4,6 +4,7 @@ import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
 import com.otusfoss.calendar.core.events.domain.EventRepository
 import com.otusfoss.calendar.core.events.domain.InvitationRepository
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import com.otusfoss.calendar.core.events.presentation.EventAnswering
 import com.otusfoss.calendar.core.people.domain.AvailabilitySource
 import com.otusfoss.calendar.core.people.domain.PeopleSearch
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
@@ -16,6 +17,7 @@ class InvitationSources(
     val events: EventRepository,
     val calendars: CalendarRepository,
     val changes: ChangeToasts,
+    val answering: EventAnswering,
 )
 
 /** What the invite page reads and changes. */

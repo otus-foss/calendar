@@ -67,15 +67,7 @@ fun InvitationScreen(
     val occurrence = shown?.event?.occurrence
     val clashes = rememberClashes(sources.events, key.event, occurrence?.time)
     val leave by rememberUpdatedState(onBack)
-    val state =
-        remember(key) {
-            InvitationState(
-                send = { answer, calendar ->
-                    sources.changes.answered(answer) { sources.invitations.answer(key, answer, calendar) }
-                },
-                leave = { leave() },
-            )
-        }
+    val state = remember(key) { InvitationState(sources.answering::answer, leave = { leave() }) }
     val gone = read != null && read?.shown == null && accounts != null
     LaunchedEffect(gone) { if (gone) state.close() }
     var picked by rememberSaveable(key, stateSaver = PickedCalendarSaver) { mutableStateOf<CalendarKey?>(null) }
@@ -86,7 +78,7 @@ fun InvitationScreen(
         shown = shown,
         calendar = accounts.orEmpty().find(calendar),
         onPickCalendar = choices?.let { { picking = true } },
-        onAnswer = { answer -> calendar?.let { state.answer(answer, it) } },
+        onAnswer = { answer -> if (occurrence != null && calendar != null) state.answer(occurrence, answer, calendar) },
         onBack = onBack,
     ) {
         val from = occurrence?.time?.start?.date ?: return@InvitationContent

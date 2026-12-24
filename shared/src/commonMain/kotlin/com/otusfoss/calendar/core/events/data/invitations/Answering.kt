@@ -4,6 +4,7 @@ import com.otusfoss.calendar.core.events.data.Participation
 import com.otusfoss.calendar.core.events.data.identityOf
 import com.otusfoss.calendar.core.events.data.occurrence
 import com.otusfoss.calendar.core.events.data.recurrenceText
+import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.ParticipationStatus
 import com.otusfoss.core.jmap.calendars.edited
@@ -16,18 +17,20 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * The patch that gives the answer [status] of the user, who takes part as one of [addresses]. It is
- * for the whole series, or for the occurrence [recurrenceId] alone when that one is answered by itself.
- * Null when the occurrence is gone.
+ * for the occurrence [recurrenceId] alone or for the whole series, as [scope] says, or without one as
+ * [answersAlone] does. Null when the occurrence is gone.
  */
 internal fun CalendarEvent.answered(
     recurrenceId: String?,
+    scope: SeriesScope?,
     addresses: List<String>,
     status: ParticipationStatus,
     zone: TimeZone,
 ): JsonObject? {
     val asked = occurrence(recurrenceId, zone) ?: return null
     val id = asked.recurrenceId
-    return if (id != null && answersAlone(id, asked, addresses, zone)) {
+    val alone = id != null && scope?.equals(SeriesScope.This) ?: answersAlone(id, asked, addresses, zone)
+    return if (alone) {
         patchedOccurrence(id, asked.event.answering(addresses, status))
     } else {
         answering(addresses, status)

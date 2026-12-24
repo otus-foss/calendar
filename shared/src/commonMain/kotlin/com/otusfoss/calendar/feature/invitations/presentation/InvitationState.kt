@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.feature.invitations.presentation
 
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
+import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.people.domain.Answer
 
 /**
@@ -8,19 +9,20 @@ import com.otusfoss.calendar.core.people.domain.Answer
  * slides away does nothing, and neither does the answered invitation leaving the list.
  */
 internal class InvitationState(
-    private val send: (Answer, CalendarKey) -> Unit,
+    /** Sends an answer, or first asks what it is for, and runs its last argument once the answer goes. */
+    private val send: (Occurrence, Answer, CalendarKey, () -> Unit) -> Unit,
     private val leave: () -> Unit,
 ) {
     private var left = false
 
-    /** Answers and leaves. */
+    /** Answers [event] and leaves. */
     fun answer(
+        event: Occurrence,
         answer: Answer,
         calendar: CalendarKey,
     ) {
         if (left) return
-        send(answer, calendar)
-        close()
+        send(event, answer, calendar, ::close)
     }
 
     /** Leaves the page, also when the invitation is gone and there is nothing left to answer. */
