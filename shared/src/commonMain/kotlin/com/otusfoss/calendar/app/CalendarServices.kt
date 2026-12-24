@@ -114,6 +114,9 @@ class CalendarServices(
     /** Whether a change waits to reach its server, for the app that leaves the screen. */
     val changesWait: Boolean get() = deviceCalendars.hasWaiting
 
+    /** How many changes of the login [loginId] never reached its server. */
+    internal suspend fun waitingChanges(loginId: String): Int = deviceCalendars.waitingCount(loginId)
+
     internal val sync: CalendarSync get() = deviceCalendars.sync
     internal val calendars: CalendarRepository by lazy { StoredCalendarRepository(deviceCalendars, work) }
     internal val settings: SettingsRepository by lazy { StoredSettingsRepository(stores.settings) }

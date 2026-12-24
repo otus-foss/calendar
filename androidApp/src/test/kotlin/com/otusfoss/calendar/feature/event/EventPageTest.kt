@@ -29,6 +29,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.datetime.DayOfWeek
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -140,6 +141,19 @@ class EventPageTest {
         val (draft, scope) = host.events.saved.single()
         assertEquals(Repeat.Monthly, draft.repeat)
         assertEquals(SeriesScope.Following, scope)
+    }
+
+    @Test
+    fun doneOnTheWeekdaysOfAMovedDateLeavesTheRuleAlone() {
+        // One Monday of a weekly series, moved to Wednesday.
+        val series = walkthrough.copy(repeats = true)
+        val mondays = Repeat.Weekly(setOf(DayOfWeek.MONDAY))
+        val host = show(EventPageHost(series, details = EventDetails(series, repeat = mondays)))
+        button("Repeat, Every week").performClick()
+        tap("Done")
+
+        text("Save changes to").assertDoesNotExist()
+        assertEquals(0, host.events.saved.size)
     }
 
     @Test

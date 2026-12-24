@@ -31,7 +31,6 @@ import com.otusfoss.core.jmap.calendars.onSuccessSetIsDefault
 import com.otusfoss.core.jmap.login.JmapLogin
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 
 /** The `Calendar` type as raw JSON: the cache keeps the whole object. */
@@ -266,10 +265,6 @@ private class ChangeCalls(
         )
     }
 }
-
-/** Whether the user may read the calendar's events. */
-internal fun JsonObject.mayRead(): Boolean =
-    ((this["myRights"] as? JsonObject)?.get("mayReadItems") as? JsonPrimitive)?.booleanOrNull == true
 
 /** The creation id of the one object a set call creates. */
 internal const val CREATION = "new"
