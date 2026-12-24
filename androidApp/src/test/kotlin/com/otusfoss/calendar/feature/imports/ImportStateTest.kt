@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -111,6 +112,24 @@ class ImportStateTest {
                 imports.map { it.into },
             )
             assertEquals(1, sync.refreshes)
+        }
+
+    @Test
+    fun aNewCalendarKeepsTheColorOfItsFile() =
+        runTest {
+            val colors = listOf("#3d6fe3", "#3D6FE3FF", "Teal", "nonsense")
+            state().import(
+                SampleCalendars.home,
+                colors.map { planned(calendarFile("F", 1, it), ImportTarget.NewCalendar) },
+            )
+            runCurrent()
+
+            val (_, files) = importer.imported.single()
+            assertEquals(
+                listOf("#3d6fe3", "#3D6FE3", "teal"),
+                files.dropLast(1).map { (it.into as ImportCalendar.New).color },
+            )
+            assertNotEquals("nonsense", (files.last().into as ImportCalendar.New).color)
         }
 
     @Test

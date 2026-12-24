@@ -10,6 +10,8 @@ class CalendarFile(
     val events: List<FileEvent>,
     /** The file's `VTIMEZONE` components, which its events refer to. */
     private val timeZones: String = "",
+    /** The calendar's color as the file gives it, such as `blue`, `#3d6fe3` or Apple's `#3D6FE3FF`. */
+    val color: String? = null,
 ) {
     /** An iCalendar file with only [events] of this one. */
     fun with(events: List<FileEvent>): String =

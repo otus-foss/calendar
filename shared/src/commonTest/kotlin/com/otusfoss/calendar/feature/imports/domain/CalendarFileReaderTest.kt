@@ -24,6 +24,16 @@ class CalendarFileReaderTest {
     }
 
     @Test
+    fun aCalendarsColorIsReadButNotAnEventsColor() {
+        fun colored(line: String) =
+            calendarText(vevent("a", "A", "COLOR:red")).replace("VERSION:2.0", "VERSION:2.0\r\n$line")
+
+        assertEquals("#3d6fe3", read(colored("COLOR:#3d6fe3")).color)
+        assertEquals("#3D6FE3FF", read(colored("X-APPLE-CALENDAR-COLOR:#3D6FE3FF")).color)
+        assertNull(read(colored("METHOD:PUBLISH")).color)
+    }
+
+    @Test
     fun whatIsNoCalendarFileIsNotRead() {
         assertNull(readCalendarFile("page.ics", "<html>BEGIN:VCALENDAR</html>"))
         assertNull(readCalendarFile("empty.ics", ""))
