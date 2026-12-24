@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import com.otusfoss.calendar.core.events.presentation.EventActions
 import com.otusfoss.calendar.core.events.presentation.EventDeletion
 import com.otusfoss.calendar.core.events.presentation.components.EventDeletionSheets
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
@@ -59,6 +60,7 @@ internal class EventPageHost(
                 invite = { asked += "invite" },
                 delete = { deletion.delete(it) { left++ } },
                 open = { opened += it },
+                held = EventActions({}, {}, { deletion.delete(it) }, { _, _ -> })::of,
             )
         CompositionLocalProvider(LocalBottomClearance provides remember { BottomClearance() }) {
             PageSurface {

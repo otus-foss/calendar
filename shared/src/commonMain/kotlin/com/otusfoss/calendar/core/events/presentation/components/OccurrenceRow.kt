@@ -26,7 +26,7 @@ internal fun OccurrenceRow(
     modifier: Modifier = Modifier,
 ) {
     val times = event.time.rowTimes(day)
-    HeldRow(event.shownTitle, actions, onOpen, modifier) { onHold ->
+    HeldRow(event.key, event.shownTitle, actions, onOpen, modifier) { onHold ->
         EventRow(
             title = event.shownTitle,
             start = times.start,

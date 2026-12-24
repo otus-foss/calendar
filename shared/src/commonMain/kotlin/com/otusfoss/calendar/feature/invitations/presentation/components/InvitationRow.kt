@@ -38,7 +38,7 @@ internal fun InvitationRow(
         // The swipe insets the row itself, as the list is as wide as the screen.
         edgeInset = pageSidePadding(),
     ) {
-        HoldMenu(answers.values.toList()) { onHold ->
+        HoldMenu(invitation.event.occurrence.key, answers.values.toList()) { onHold ->
             InvitationEntry(
                 title = invitation.event.occurrence.shownTitle,
                 line = formatter.formatInvitationLine(invitation.organizer, time),
