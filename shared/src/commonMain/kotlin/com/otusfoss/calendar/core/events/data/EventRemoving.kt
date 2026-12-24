@@ -19,15 +19,18 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * Deletes what [scope] names of [key]'s event, and tells its people. An event or occurrence that is
- * gone already needs nothing.
+ * gone already needs nothing. False when the event does not allow it, and nothing was deleted.
  */
 internal fun EventChanges.remove(
     snapshot: EventSnapshot,
     key: OccurrenceKey,
     scope: SeriesScope,
 ): Boolean {
-    val stored = snapshot.events[key.event] ?: return true
-    return allowedByRule { remove(stored, snapshot.zone, key, scope) }
+    val stored = snapshot.events[key.event]
+    return when {
+        stored == null || (scope != SeriesScope.All && stored.endedWithout(key)) -> true
+        else -> allowedByRule { remove(stored, snapshot.zone, key, scope) }
+    }
 }
 
 private fun EventChanges.remove(
