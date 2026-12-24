@@ -35,6 +35,11 @@ internal sealed interface ChangeAction {
     @SerialName("update")
     data class Update(
         val patch: JsonObject,
+        /**
+         * What the dates of the series changed when this was made, to see what others did to them
+         * since. Null when it does not concern them.
+         */
+        val datesBefore: JsonObject? = null,
     ) : ChangeAction
 
     @Serializable

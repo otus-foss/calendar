@@ -85,6 +85,18 @@ class SplitAnswerTest {
         }
 
     @Test
+    fun aSplitIsFinishedAfterAnotherDeviceTookTheLastTitleOff() =
+        runTest {
+            loseTheEnd(done = false)
+            renameFromTheSecondWeek()
+            server.putEvent(JsonObject(server.events.getValue("s") - "recurrenceOverrides"), "s")
+
+            events.calendars.sync.refresh()
+
+            assertSplit()
+        }
+
+    @Test
     fun aSplitTheServerTookStaysAlsoAfterTheAppClosed() =
         runTest {
             loseTheEnd(done = true)

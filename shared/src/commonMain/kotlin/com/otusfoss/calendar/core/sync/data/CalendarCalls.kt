@@ -179,13 +179,15 @@ internal class CalendarAccountCalls(
 
     /**
      * One `CalendarEvent/set`, and the events of [update] as they are after it. A call with nothing
-     * to change shows whether the server takes requests.
+     * to change shows whether the server takes requests. With [ifInState], it does nothing once the
+     * account's events have another state.
      */
     suspend fun setEvents(
         create: JsonObject? = null,
         update: Map<String, JsonObject> = emptyMap(),
         destroy: String? = null,
         notify: Boolean = false,
+        ifInState: String? = null,
     ): Pair<SetResult, () -> List<CalendarEvent>> {
         lateinit var set: JmapCall<SetResult>
         lateinit var get: JmapCall<GetResult<CalendarEvent>>
@@ -198,6 +200,7 @@ internal class CalendarAccountCalls(
                         create = create?.let { mapOf(CREATION to it) }.orEmpty(),
                         update = update,
                         destroy = listOfNotNull(destroy),
+                        ifInState = ifInState,
                         extra = if (notify) SendSchedulingMessages else emptyMap(),
                     )
                 set = call(method)

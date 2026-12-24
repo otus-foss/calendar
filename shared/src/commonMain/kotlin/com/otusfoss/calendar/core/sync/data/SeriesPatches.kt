@@ -1,0 +1,85 @@
+package com.otusfoss.calendar.core.sync.data
+
+import com.otusfoss.core.json.types.patchPath
+import com.otusfoss.core.json.types.patchTokens
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+private const val DATES = "recurrenceOverrides"
+private const val START = "start"
+
+/** The path length of all that one date of a series changes: the map's name and the date. */
+private const val WHOLE_DATE = 2
+
+/**
+ * What the dates of this series change, for a [patch] that writes to them or moves them. Null for any
+ * other patch, and for an event that does not repeat.
+ */
+internal fun JsonObject.datesBefore(patch: JsonObject): JsonObject? {
+    val concerned = patch.keys.any { patchTokens(it).first() == DATES } || START in patch
+    val repeats = "recurrenceRule" in this || DATES in this
+    return if (concerned && repeats) dates() else null
+}
+
+/**
+ * This change as it applies to [now], the event as its server has it, since other devices may have
+ * changed the series after this was made. A date that was cancelled stays cancelled, and one that was
+ * changed keeps what this says nothing of. Null when nothing is left to do for the user: it was only
+ * about cancelled dates, or it moves the series, and with it dates that this device did not know.
+ */
+internal fun ChangeAction.Update.onto(now: JsonObject): JsonObject? {
+    val known = datesBefore ?: return patch
+    val dates = now.dates()
+    val cancelled = dates.keys.filterTo(HashSet()) { isCancelled(dates[it]) && !isCancelled(known[it]) }
+    val (lost, kept) = patch.byDate().partition { it.date in cancelled && !isCancelled(it.value) }
+    val fitted = JsonObject(kept.associate { it.key to it.over(dates[it.date], known[it.date]) }).fittedTo(now)
+    val movesUnknown = START in patch && (cancelled.isNotEmpty() || dates.keys.any { it !in known })
+    val nothingLeft = fitted.isEmpty() && (lost + kept).any { it.value !is JsonNull }
+    return fitted.takeUnless { movesUnknown || nothingLeft }
+}
+
+/** One entry of a patch, and the [date] of the series it writes to, if any. */
+private class Entry(
+    val key: String,
+    val value: JsonElement,
+) {
+    private val path = patchTokens(key)
+    val date: String? = path.getOrNull(1).takeIf { path.first() == DATES }
+
+    /** Its value, with [theirs] kept where this changes nothing of what the date had [before]. */
+    fun over(
+        theirs: JsonElement?,
+        before: JsonElement?,
+    ): JsonElement {
+        val whole = date != null && path.size == WHOLE_DATE && !isCancelled(value)
+        return if (whole && value is JsonObject) value.over(theirs, before) else value
+    }
+}
+
+private fun JsonObject.dates(): JsonObject = this[DATES] as? JsonObject ?: JsonObject(emptyMap())
+
+private fun isCancelled(date: JsonElement?): Boolean = (date as? JsonObject)?.get("excluded") == JsonPrimitive(true)
+
+/** The entries of this patch, where one that sets every date is split into its dates. */
+private fun JsonObject.byDate(): List<Entry> =
+    flatMap { (key, value) ->
+        val all = (value as? JsonObject)?.takeIf { key == DATES }
+        all?.map { (date, changes) -> Entry(patchPath(DATES, date), changes) } ?: listOf(Entry(key, value))
+    }
+
+/** [theirs], the changes of a date, with what these change of the ones there were [before]. */
+private fun JsonObject.over(
+    theirs: JsonElement?,
+    before: JsonElement?,
+): JsonObject {
+    val old = (before as? JsonObject).orEmpty()
+    val changed = (old.keys + keys).filter { old[it] != this[it] }
+    val paths = changed.map(::patchTokens)
+    // No path of a date may lie within another one.
+    val kept = (theirs as? JsonObject).orEmpty().filterKeys { key -> paths.none { it.meets(patchTokens(key)) } }
+    return JsonObject(kept + filterKeys { it in changed })
+}
+
+private fun List<String>.meets(other: List<String>): Boolean = zip(other).all { (mine, theirs) -> mine == theirs }

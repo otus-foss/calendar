@@ -61,7 +61,8 @@ class EventChanges internal constructor(
         if (patch.isEmpty()) return
         require(overlappingPatchPath(patch.keys) == null) { "a patch cannot name a path and one inside it" }
         patch.keys.forEach(::patchTokens)
-        add(event, ChangeAction.Update(patch), notify)
+        val dates = state.shownEvents()[event]?.json?.datesBefore(patch)
+        add(event, ChangeAction.Update(patch, dates), notify)
     }
 
     fun delete(

@@ -156,9 +156,27 @@ destroy here, which may be on another login. `notify = true` sends `sendScheduli
 "This and future events" tells the guests whatever changed, a reminder included: their series ends
 and one with a new `uid` starts. Only an organizer's split does.
 
-Changes of one object go out in the order they were made, one sender per login at a time. No
-`ifInState` is sent. After a change is accepted, the object is read back and replaces the change in
+Changes of one object go out in the order they were made, one sender per login at a time. After a
+change is accepted, the object is read back and replaces the change in
 one step, so nothing flickers.
+
+### Dates that others changed
+
+A change that writes to single dates of a series, or moves the series, remembers what the dates
+changed when it was made (`datesBefore`). Before it goes out, the event is read again, and the two are
+compared:
+
+- a date that somebody cancelled meanwhile stays cancelled. A change that was only about it is refused;
+- a date that somebody changed keeps what this change says nothing of. What both changed is as this
+  change wants it, and a deletion always counts;
+- a series is not moved while it has a date that the device did not know, or that was cancelled
+  meanwhile, since that date would come back at the new time. The change is refused.
+
+The patch then goes out with `ifInState`. When another change came in between, it waits for the next run.
+Other patches carry no state: what they set replaces what others set.
+
+A split does not look for dates that others changed after its start: the new series is made from what the
+device knew.
 
 A new calendar shows at once but takes no events until the server has it.
 

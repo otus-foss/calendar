@@ -151,6 +151,13 @@ class FakeCalendarServer(
             methodError(method, arguments)
                 ?: "accountNotFound".takeIf { account == null }
                 ?: "accountReadOnly".takeIf { account?.readOnly == true && method.endsWith("/set") }
+                ?: "stateMismatch".takeIf {
+                    arguments["ifInState"] !in
+                        setOf(
+                            null,
+                            JsonPrimitive("s${account?.state}"),
+                        )
+                }
         if (error != null || account == null) return failure(error.orEmpty())
         return when (method) {
             "Calendar/get" -> method to get(account.calendars, "s0", arguments)
