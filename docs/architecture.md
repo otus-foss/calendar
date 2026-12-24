@@ -99,6 +99,10 @@ became a series asks which of its events a change is for, and a change that nobo
 series. When a series is ended elsewhere, only its first date stays. A change or deletion of another date, picked before
 that, leaves the one that stays alone, and the form makes the date again as a new event, without its guests.
 
+A new event never moves to another account by itself. When its calendar is gone it takes the default of the same
+account. When the account is gone too, or the device could not read it, the calendar chip says "None" and Save waits
+until the user picks one or the account is back. The account picked in the sidebar stays picked in the same way.
+
 The form closes before its save is answered. A refused save shows a toast that stays. What was typed is on
 the device by then, so the toast is back after a restart (see [storage](storage.md)). The screen that saved may be
 gone, so the toast's action only says which form it wants, and `App` shows it, with what was typed, over whichever

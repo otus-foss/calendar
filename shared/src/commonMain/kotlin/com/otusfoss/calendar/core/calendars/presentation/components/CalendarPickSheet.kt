@@ -19,19 +19,19 @@ import com.otusfoss.core.designsystem.theme.colors.FolderColor
 fun CalendarPickSheet(
     title: String,
     accounts: List<CalendarAccount>,
-    selected: CalendarKey,
+    selected: CalendarKey?,
     onPick: (CalendarKey) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val writable = accounts.calendars.filter { it.access.editEvents }.associateBy { it.key }
+    val writable = accounts.calendars.filter { it.access.editEvents }
     ChoiceSheet(
         title,
-        ChoiceOptions(writable.keys.toList(), selected),
+        ChoiceOptions(writable.map { it.key }, selected),
         row = { key ->
-            val calendar = writable.getValue(key)
+            val calendar = writable.first { it.key == key }
             ChoiceRow(calendar.name, swatch = FolderColor.nearest(calendar.color))
         },
-        onSelect = { picked -> if (picked != selected) onPick(picked) },
+        onSelect = { picked -> if (picked != null && picked != selected) onPick(picked) },
         onDismiss = onDismiss,
         saveOnDone = SaveOnDone(),
     )

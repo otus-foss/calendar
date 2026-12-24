@@ -123,6 +123,31 @@ class EventFormStateTest {
     }
 
     @Test
+    fun aNewEventWaitsForAnotherChoiceOnceItsAccountIsGone() {
+        val calendars = FakeCalendarRepository()
+        val harness = FormHarness(calendars = calendars, account = SampleCalendars.home)
+
+        calendars.accounts.value = SampleCalendars.accounts.filterNot { it.key == SampleCalendars.home }
+
+        assertEquals(SampleCalendars.personal.key, harness.form.calendar)
+        assertFalse(harness.state.canSave)
+        harness.state.edit { copy(calendar = SampleCalendars.work.key) }
+        assertTrue(harness.state.canSave)
+    }
+
+    @Test
+    fun aNewEventWaitsForThePickedAccountWhileItIsNotListed() {
+        val others = SampleCalendars.accounts.filterNot { it.key == SampleCalendars.home }
+        val calendars = FakeCalendarRepository(others)
+        val harness = FormHarness(calendars = calendars, account = SampleCalendars.home)
+        assertNull(harness.form.calendar)
+
+        calendars.accounts.value = SampleCalendars.accounts
+
+        assertEquals(SampleCalendars.personal.key, harness.form.calendar)
+    }
+
+    @Test
     fun anUnchangedEventClosesWithoutSaving() {
         val harness = edit()
         harness.state.save()

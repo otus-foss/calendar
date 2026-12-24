@@ -13,6 +13,7 @@ import com.otusfoss.calendar.core.sync.data.deviceId
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.core.jmap.calendars.calendarPatch
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -32,6 +33,12 @@ class StoredCalendarRepository(
             .distinctUntilChanged(::sameCalendars)
             .map { state -> if (state.read) state.calendarAccounts() else null }
             .stateIn(scope, SharingStarted.Eagerly, null)
+
+    override fun removed(account: AccountKey): Flow<Boolean> =
+        devices.copy.state
+            .distinctUntilChanged(::sameCalendars)
+            .map { it.hasRemoved(account) }
+            .distinctUntilChanged()
 
     override suspend fun setShown(
         calendar: CalendarKey,
@@ -81,6 +88,13 @@ class StoredCalendarRepository(
             val id = Uuid.random().toString()
             listOf(WaitingChange(id, account.loginId, account.accountId, ObjectKind.Calendar, target, action))
         }
+}
+
+private fun CopyState.hasRemoved(account: AccountKey): Boolean {
+    if (!read || loginsUnread) return false
+    val login = logins[account.loginId]
+    val known = login == null || (login.synced && !login.unread)
+    return known && calendarAccounts().none { it.key == account }
 }
 
 internal fun sameCalendars(

@@ -70,6 +70,9 @@ A text that does not open reads as missing. A missing event state means the next
 account in full. So that no event stays missing, an account loses its state when one of its event
 rows no longer opens or reads, or when its events are kept but the account list does not name it.
 When the cache cannot be read at all, as while the database is locked, the login counts as unread.
+So does a login whose account list or one of whose calendars no longer opens. An account missing from
+an unread login is not gone: `CalendarRepository.removed` is true only once the login was read in full
+without it.
 The next sync reads its kept copy again before it asks the server, so its events come back offline
 too. If the copy still cannot be read, that sync reads the login in full, whatever states are saved.
 Saved logins that cannot be listed are listed again by the next sync in the same way. Until

@@ -19,6 +19,7 @@ import com.otusfoss.core.avatar.ui.presentation.OwnAccount
 import com.otusfoss.core.avatar.ui.presentation.toChipAvatarOr
 import com.otusfoss.core.designsystem.shared.people.components.ChipAvatar
 import com.otusfoss.core.designsystem.shared.sidebar.components.SidebarState
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** The sidebar, which marks the Invitations card while [current] is that page. */
@@ -40,7 +41,7 @@ internal fun AppSidebar(
         context.navigation.go(page)
         scope.launch { sidebar.close() }
     }
-    ForgetRemovedChoice(states, loaded)
+    ForgetRemovedChoice(states)
     CalendarSidebar(
         sidebar,
         SidebarContent(
@@ -63,13 +64,13 @@ internal fun AppSidebar(
 
 /** A login can lose one of its accounts; the pages then show every account again. */
 @Composable
-private fun ForgetRemovedChoice(
-    states: CalendarStates,
-    accounts: List<CalendarAccount>?,
-) {
-    val chosen = states.chosenAccount
-    LaunchedEffect(accounts, chosen) {
-        if (accounts != null && accounts.none { it.key == chosen }) states.chosenAccount = null
+private fun ForgetRemovedChoice(states: CalendarStates) {
+    val chosen = states.chosenAccount ?: return
+    LaunchedEffect(chosen) {
+        states.services.calendars
+            .removed(chosen)
+            .first { it }
+        states.chosenAccount = null
     }
 }
 

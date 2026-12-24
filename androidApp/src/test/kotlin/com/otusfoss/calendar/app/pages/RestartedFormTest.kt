@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -20,6 +21,7 @@ import com.otusfoss.calendar.app.CalendarServices
 import com.otusfoss.calendar.core.cache.InMemoryCalendarCache
 import com.otusfoss.calendar.core.cache.SealedCalendarCache
 import com.otusfoss.calendar.firstRunDone
+import com.otusfoss.calendar.pressBack
 import com.otusfoss.calendar.twoLogins
 import com.otusfoss.calendar.waitFor
 import com.otusfoss.calendar.waitForNode
@@ -27,6 +29,7 @@ import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.core.storage.MarkingTextCipher
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -89,6 +92,34 @@ class RestartedFormTest {
         press("New event")
         compose.waitForNode(hasSetTextAction())
         compose.onAllNodes(hasSetTextAction())[0].performTextInput(title)
+    }
+
+    private fun showOnly(account: String) {
+        press("Open navigation")
+        press("Switch account")
+        compose.waitForNode(hasText(account) and isSelectable())
+        compose.onNode(hasText(account) and isSelectable()).performClick()
+        compose.onNode(hasText("Done") and hasClickAction()).performClick()
+        compose.waitForIdle()
+        compose.pressBack()
+    }
+
+    @Test
+    fun anEventStaysInItsAccountWhoseKeptCopyCouldNotBeRead() {
+        showOnly("Home")
+        newEventCalled("Doctor")
+        server.offline = true
+        runBlocking { rows.write("home") { putValue("accounts", "no longer opens") } }
+
+        restart()
+        compose.waitForNode(hasText("Doctor"))
+        sync()
+        server.offline = false
+        sync()
+        press("Save,")
+
+        compose.waitFor { server.newEvents.isNotEmpty() }
+        assertEquals(listOf("cal.home.test" to "Doctor"), server.newEvents)
     }
 
     @Test

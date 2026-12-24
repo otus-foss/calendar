@@ -51,11 +51,19 @@ class EventFormSources(
         known: List<CalendarAccount>,
     ): EventForm = EventForm.new(start ?: nextHour(), defaultCalendar(known), reminder)
 
-    /** Where a new event goes: the default of the account picked in the sidebar, else of any. */
-    internal fun defaultCalendar(known: List<CalendarAccount>): CalendarKey? {
+    /**
+     * Where a new event goes: the default of the account picked in the sidebar, else of any. An event
+     * that [had] a calendar stays in its account, and so does one whose account is not [known] now.
+     */
+    internal fun defaultCalendar(
+        known: List<CalendarAccount>,
+        had: CalendarKey? = null,
+    ): CalendarKey? {
         val choice = settings.settings.value.defaultCalendar
-        val picked = known.filter { it.key == account }.defaultCalendar(choice) ?: known.defaultCalendar(choice)
-        return picked?.key
+        val own = had?.account ?: account
+        val picked = known.filter { it.key == own }
+        val stays = had != null || (own != null && picked.isEmpty())
+        return (picked.defaultCalendar(choice) ?: known.takeUnless { stays }?.defaultCalendar(choice))?.key
     }
 
     /** Whether other times of the series [key] is one of lie within a year of [day]. */
@@ -206,7 +214,11 @@ class EventFormState(
         }
         // A form that makes an event can open before the calendars, and outlive the one it had.
         val writable = choices.calendars.map { it.key }
-        if (key == null || gone) draft = draft?.inOneOf(writable, sources.defaultCalendar(known))
+        if (key == null ||
+            gone
+        ) {
+            draft = draft?.let { it.inOneOf(writable, sources.defaultCalendar(known, it.form.calendar)) }
+        }
     }
 
     private fun finish(scope: SeriesScope) {
