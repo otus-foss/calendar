@@ -201,6 +201,31 @@ class FollowedKeyTest {
             assertEquals(listOf("Standup", "Retro"), seen.map { it?.occurrence?.title })
         }
 
+    @Test
+    fun aDateMovedOntoAnotherIsStillTheOneThatOpens() =
+        runTest {
+            val page = opened()
+
+            repository.save(page.copy(title = "Retro", time = hour(14, 9, 30)), SeriesScope.This)
+
+            assertEquals("Retro", repository.details(checkNotNull(page.key)).occurrence.title)
+            repository.delete(keyNow(page.key), SeriesScope.This).send()
+            assertEquals(listOf(hour(14, 9, 30), hour(28, 9, 30)), repository.listed().map { it.time })
+            assertEquals(listOf("Standup", "Standup"), repository.listed().map { it.title })
+        }
+
+    @Test
+    fun aDateThatSharesItsTimeStaysOpenAfterAChangeForAll() =
+        runTest {
+            val page = opened()
+            page.moveTo(hour(14, 9, 30), SeriesScope.This)
+            val moved = repository.details(checkNotNull(page.key)).draft()
+
+            repository.save(moved.copy(place = "Roof"))
+
+            assertEquals(page.key, keyNow(page.key))
+        }
+
     // Moved by a week, each date takes the key of the next one.
     @Test
     fun aKeyPickedAgainNamesTheDateThatHasItNow() =

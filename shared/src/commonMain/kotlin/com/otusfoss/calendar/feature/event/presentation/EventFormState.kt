@@ -108,7 +108,7 @@ class EventFormState(
     /** The event as it is stored now, which keeps what sync changes in fields the user leaves alone. */
     private var stored: EventDetails? by mutableStateOf(null)
 
-    /** Whether the event was deleted while its form was open; saving then makes it again. */
+    /** Whether the event, or its date of a series, was deleted while its form was open; saving then makes it again. */
     private var gone by mutableStateOf(false)
     private var goneAlone = false
     private var done = false
@@ -148,11 +148,12 @@ class EventFormState(
         if (key != null) {
             scope.launch {
                 sources.events.event(key).collect { found ->
+                    val there = found?.takeUnless { draft?.wentWithSeries(it) == true }
                     // One time of a series that goes on comes back alone, so the series is not made twice.
-                    val series = draft?.takeIf { found == null && it.repeats }
-                    goneAlone = series != null && sources.seriesGoesOn(key, series.opened.first)
-                    gone = found == null
-                    stored = found ?: stored
+                    val series = draft?.takeIf { there == null && it.repeats }
+                    goneAlone = series != null && (found != null || sources.seriesGoesOn(key, series.opened.first))
+                    gone = there == null
+                    stored = there ?: stored
                     open()
                 }
             }
@@ -176,7 +177,7 @@ class EventFormState(
         when {
             key == null || gone -> finish(SeriesScope.All)
             !current.changed -> exits.leave()
-            current.repeats -> question = current.scopeQuestion(guests = stored?.hasGuests == true)
+            stored?.occurrence?.repeats == true -> question = current.scopeQuestion(stored?.hasGuests == true)
             else -> finish(SeriesScope.All)
         }
     }

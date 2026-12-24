@@ -173,6 +173,25 @@ class EventPageTest {
     }
 
     @Test
+    fun aGuestRemovedElsewhereWhileTheScopeIsAskedStaysRemoved() {
+        val series = walkthrough.copy(repeats = true)
+        val before = EventDetails(series, people = listOf(Attendee(SamplePeople.nina), Attendee(SamplePeople.eli)))
+        val host = show(EventPageHost(series, details = before))
+        button("Reminder, None").performClick()
+        choose("1 hour before")
+
+        host.events.change(series.key, before.copy(people = listOf(Attendee(SamplePeople.nina))))
+        tap("All events")
+
+        val draft =
+            host.events.saved
+                .single()
+                .first
+        assertEquals(listOf(1.hours), draft.reminders)
+        assertEquals(listOf(SamplePeople.nina), draft.people)
+    }
+
+    @Test
     fun aReminderOfASeriesWithGuestsIsForAllEventsOnly() {
         val series = walkthrough.copy(repeats = true)
         val details = EventDetails(series, people = listOf(Attendee(SamplePeople.nina)))

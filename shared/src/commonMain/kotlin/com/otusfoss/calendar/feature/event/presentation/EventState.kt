@@ -45,12 +45,15 @@ class EventState(
         private set
 
     /** A change to a series that waits to hear which of its events it is for. */
-    var asking: EventDraft? by mutableStateOf(null)
+    var asking: AskedChange? by mutableStateOf(null)
         private set
 
     /** Whether the change that waits may split the series: not for a reminder while others are invited. */
     val askingFollowing: Boolean
-        get() = details?.let { shown -> !shown.hasGuests || asking?.repeat != shown.repeat } ?: true
+        get() {
+            val shown = details ?: return true
+            return !shown.hasGuests || asking?.on(shown)?.repeat != shown.repeat
+        }
 
     private var accounts by mutableStateOf(calendars.accounts.value)
 
@@ -78,11 +81,13 @@ class EventState(
 
     fun setReminders(reminders: List<Duration>) = change { copy(reminders = reminders) }
 
-    /** Saves [draft], the change that waited, for [scope]. */
+    /** Saves [change], which waited, for [scope]. It goes over the event as it is by now. */
     fun pickScope(
-        draft: EventDraft,
+        change: AskedChange,
         scope: SeriesScope,
-    ) = save(draft, scope)
+    ) {
+        details?.let { save(change.on(it), scope) }
+    }
 
     /** Drops the change that waited. */
     fun dismissScope() {
@@ -98,7 +103,7 @@ class EventState(
             draft == before -> return
 
             // Someone else's series is never split: the reminder goes on all of it.
-            shown.occurrence.repeats && shown.occurrence.access.edit -> asking = draft
+            shown.occurrence.repeats && shown.occurrence.access.edit -> asking = AskedChange(shown.occurrence.key, edit)
 
             else -> save(draft, SeriesScope.All)
         }
@@ -108,6 +113,18 @@ class EventState(
         draft: EventDraft,
         scope: SeriesScope,
     ) = changes.submit(Refusal.SaveEvent) { events.save(draft, scope) }
+}
+
+/**
+ * One [edit] of the occurrence at [key], kept without the event's other values: another device can
+ * change those, such as take a guest off, before the user says which events it is for.
+ */
+class AskedChange(
+    private val key: OccurrenceKey,
+    private val edit: EventDraft.() -> EventDraft,
+) {
+    /** The change made to the event as it is [shown]. */
+    internal fun on(shown: EventDetails): EventDraft = shown.toDraft().edit().copy(key = key)
 }
 
 /** The event as the form would have it, to change one of its values. */

@@ -64,6 +64,24 @@ class EventDeletingTest {
             assertEquals(1, server.events.size)
         }
 
+    // Its scope was asked before another device ended the series, which keeps the first date.
+    @Test
+    fun aDateThatWentWithItsSeriesLeavesTheMeetingThatStays() =
+        runTest {
+            weekly()
+            val repository = with(events) { synced() }
+            val (first, second) = repository.listed().map { it.key }
+            server.putEvent(stored("Standup"), "s")
+            events.calendars.sync.refresh()
+
+            repository.delete(second, SeriesScope.This).send()
+            repository.delete(second, SeriesScope.Following).send()
+            assertEquals(listOf(14), repository.days())
+
+            repository.delete(first, SeriesScope.This).send()
+            assertEquals(emptyList(), repository.days())
+        }
+
     @Test
     fun allEventsOrFutureOnesFromTheFirstDeleteTheSeries() =
         runTest {

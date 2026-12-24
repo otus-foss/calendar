@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.core.events.data
 
+import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.period
 import com.otusfoss.core.jmap.calendars.recurrence.EventOccurrence
@@ -38,11 +39,30 @@ private fun CalendarEvent.named(
     return around(day, zone).firstOrNull { it.recurrenceId == id }
 }
 
-/** The occurrence that starts at [start] on a clock in [zone]; null when none does. */
+/**
+ * Whether a series was ended since [key] was read from it, and the date [key] names went with it. Only
+ * the first date stays, as a single event.
+ */
+internal fun CalendarEvent.endedWithout(key: OccurrenceKey): Boolean {
+    val id = key.recurrenceId ?: return false
+    return !isRecurring && LocalDateTime.Formats.ISO.parseOrNull(id) != json.localStart()
+}
+
+/** Whether it became a series since [key] was read, so nobody was asked which dates a change is for. */
+internal fun CalendarEvent.becameSeriesAfter(key: OccurrenceKey): Boolean = isRecurring && key.recurrenceId == null
+
+/**
+ * The occurrence that starts at [start] on a clock in [zone]; null when none does. Of several it is the
+ * one [id] names, since a date can be moved onto another.
+ */
 internal fun CalendarEvent.occurrenceAt(
     start: LocalDateTime,
+    id: LocalDateTime?,
     zone: TimeZone,
-): EventOccurrence? = around(start.date, zone).firstOrNull { it.start == start }
+): EventOccurrence? {
+    val there = around(start.date, zone).filter { it.start == start }
+    return there.firstOrNull { it.recurrenceId == id } ?: there.firstOrNull()
+}
 
 private fun CalendarEvent.around(
     day: LocalDate,
