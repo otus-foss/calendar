@@ -20,20 +20,22 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+/** A started app on [device] that has synced once, and its repository. */
+internal suspend fun TestScope.synced(device: TestDevice): StoredCalendarRepository {
+    val calendars = start(device)
+    calendars.sync.refresh()
+    return StoredCalendarRepository(calendars, backgroundScope)
+}
+
+internal suspend fun StoredCalendarRepository.accounts(
+    until: (List<CalendarAccount>) -> Boolean = { true },
+): List<CalendarAccount> = accounts.first { it != null && until(it) }.orEmpty()
+
 class StoredCalendarRepositoryTest {
     private val device = TestDevice()
     private val server = device.alex.accounts.getValue("a")
 
-    /** A started app that has synced once, and its repository. */
-    private suspend fun TestScope.synced(): StoredCalendarRepository {
-        val calendars = start(device)
-        calendars.sync.refresh()
-        return StoredCalendarRepository(calendars, backgroundScope)
-    }
-
-    private suspend fun StoredCalendarRepository.accounts(
-        until: (List<CalendarAccount>) -> Boolean = { true },
-    ): List<CalendarAccount> = accounts.first { it != null && until(it) }.orEmpty()
+    private suspend fun TestScope.synced(): StoredCalendarRepository = synced(device)
 
     private suspend fun StoredCalendarRepository.calendar(
         key: CalendarKey,
@@ -76,44 +78,6 @@ class StoredCalendarRepositoryTest {
             val creatable = synced().accounts().filter { it.mayCreateCalendar }
 
             assertEquals(listOf("Alex"), creatable.map { it.name })
-        }
-
-    @Test
-    fun anAccountWithoutCalendarsStaysWhereOneCanBeAdded() =
-        runTest {
-            server.calendars.clear()
-            device.alex.account("b", "eli@cal.test", own = false).mayCreateCalendar = false
-            device.alex.account("c", "nina@cal.test", own = false).readOnly = true
-            val repository = synced()
-
-            assertEquals(listOf(ALEX_ACCOUNT to emptyList()), repository.accounts().map { it.key to it.calendars })
-            assertEquals(ChangeResult.Saved, repository.create(ALEX_ACCOUNT, "Work", "red"))
-
-            val filled = repository.accounts { it.single().calendars.isNotEmpty() }.single()
-            assertEquals(listOf("Work"), filled.calendars.map { it.name })
-        }
-
-    @Test
-    fun anAccountShowsWithoutCalendarsOnlyOnceTheyWereRead() =
-        runTest {
-            device.alex.methodError = { method, _ -> "serverFail".takeIf { method == "Calendar/get" } }
-
-            assertEquals(emptyList(), synced().accounts())
-        }
-
-    @Test
-    fun anAccountThatLostItsLastCalendarIsNotShownAlone() =
-        runTest {
-            val calendars = start(device)
-            val repository = StoredCalendarRepository(calendars, backgroundScope)
-            calendars.sync.refresh()
-            assertFalse(repository.removed(ALEX_ACCOUNT).first())
-
-            server.calendars.clear()
-            calendars.sync.refresh()
-
-            assertTrue(repository.removed(ALEX_ACCOUNT).first())
-            assertEquals(ALEX_ACCOUNT, repository.accounts { it.single().calendars.isEmpty() }.single().key)
         }
 
     @Test
