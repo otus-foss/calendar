@@ -149,7 +149,7 @@ class SearchScreenTest {
         compose.searchFor("gallery")
         compose.onNodeWithText("Gallery handover").performTouchInput { longClick() }
         compose.settle()
-        compose.onNodeWithText("Delete event").assertExists()
+        compose.onNodeWithText("Delete").assertExists()
     }
 
     @Test
