@@ -1,8 +1,8 @@
 package com.otusfoss.calendar.feature.invitations.presentation.screens
 
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -28,7 +28,6 @@ import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.presentation.components.AlsoAtThisTime
-import com.otusfoss.calendar.core.events.presentation.components.textLine
 import com.otusfoss.calendar.core.events.presentation.components.whenAndWhere
 import com.otusfoss.calendar.core.events.presentation.formatRepeat
 import com.otusfoss.calendar.core.events.presentation.shownTitle
@@ -49,7 +48,6 @@ import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.panels.components.ContextPanelScope
 import com.otusfoss.core.designsystem.shared.rows.components.DetailLine
 import com.otusfoss.core.designsystem.shared.rows.components.DetailRows
-import com.otusfoss.core.designsystem.shared.rows.components.RowDensity
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import kotlinx.coroutines.flow.flowOf
@@ -145,9 +143,10 @@ private fun InvitationContent(
             chips = calendar?.let { calendarChip(it, onPickCalendar) },
         ) {
             if (shown == null) return@Subpage
-            DetailRows(invitationLines(shown, LocalDateFormatter.current), density = RowDensity.Regular)
-            clashes()
-            Spacer(Modifier.height(padding.calculateBottomPadding()))
+            Column(Modifier.padding(padding)) {
+                DetailRows(invitationLines(shown, LocalDateFormatter.current))
+                clashes()
+            }
         }
     }
 }
@@ -165,7 +164,8 @@ private fun invitationLines(
     formatter: DateFormatter,
 ): List<DetailLine> {
     val event = shown.event
-    val from = shown.organizer?.let { textLine("From", it.label) }
-    val repeat = event.repeat.takeUnless { it == Repeat.Never }?.let { textLine("Repeat", formatter.formatRepeat(it)) }
+    val from = shown.organizer?.let { DetailLine("From", it.label) }
+    val repeats = event.repeat.takeUnless { it == Repeat.Never }
+    val repeat = repeats?.let { DetailLine("Repeat", formatter.formatRepeat(it)) }
     return listOfNotNull(from) + formatter.whenAndWhere(event.occurrence) + listOfNotNull(repeat)
 }
