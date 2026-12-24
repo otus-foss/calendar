@@ -48,6 +48,9 @@ internal fun CalendarEvent.endedWithout(key: OccurrenceKey): Boolean {
     return !isRecurring && LocalDateTime.Formats.ISO.parseOrNull(id) != json.localStart()
 }
 
+/** Whether it became a series since [key] was read, so nobody was asked which dates a change is for. */
+internal fun CalendarEvent.becameSeriesAfter(key: OccurrenceKey): Boolean = isRecurring && key.recurrenceId == null
+
 /**
  * The occurrence that starts at [start] on a clock in [zone]; null when none does. Of several it is the
  * one [id] names, since a date can be moved onto another.

@@ -55,7 +55,7 @@ private fun EventSnapshot.editOf(
 private fun CalendarEvent.fits(
     key: OccurrenceKey,
     scope: SeriesScope,
-): Boolean = scope == SeriesScope.All || !endedWithout(key)
+): Boolean = !becameSeriesAfter(key) && (scope == SeriesScope.All || !endedWithout(key))
 
 /**
  * Runs [write]; false when Core cannot do it, because the series counts by a rule it does not

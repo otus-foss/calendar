@@ -94,10 +94,10 @@ answer bar takes the place of the edit bar. The event form stays open over a del
 as a new one, without its guests; one time of a series that goes on comes back alone.
 
 Another device can change an event while a question or a form is open here. Saving puts only the user's own changes
-over the event as it is by then, so a guest taken off elsewhere stays off.
-
-When a series is ended elsewhere, only its first date stays. A change or deletion of another date, picked before
-that, leaves the one that stays alone.
+over the event as it is by then, so a guest taken off elsewhere stays off. What is asked follows the event too: one that
+became a series asks which of its events a change is for, and a change that nobody was asked about never goes to a whole
+series. When a series is ended elsewhere, only its first date stays. A change or deletion of another date, picked before
+that, leaves the one that stays alone, and the form makes the date again as a new event, without its guests.
 
 The form closes before its save is answered. A refused save shows a toast that stays. The screen that saved may be
 gone by then, so its action only says which form it wants, and `App` shows it, with what was typed, over whichever

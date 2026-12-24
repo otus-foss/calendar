@@ -21,6 +21,32 @@ class StaleScopeTest {
     private suspend fun StoredEventRepository.titles() = listed().map { it.title }
 
     @Test
+    fun aChangeOfASingleEventNeverGoesToASeries() =
+        runTest {
+            events.server.putEvent(single, "s")
+            val repository = with(events) { synced() }
+            val draft = repository.details(repository.listed().single().key).draft()
+            changeElsewhere(series)
+
+            assertEquals(ChangeResult.Refused, repository.save(draft.copy(title = "Retro")))
+
+            assertEquals(listOf("Standup", "Standup", "Standup"), repository.titles())
+        }
+
+    @Test
+    fun deletingASingleEventNeverDeletesASeries() =
+        runTest {
+            events.server.putEvent(single, "s")
+            val repository = with(events) { synced() }
+            val key = repository.listed().single().key
+            changeElsewhere(series)
+
+            assertEquals(ChangeResult.Refused, repository.delete(key).send())
+
+            assertEquals(listOf("Standup", "Standup", "Standup"), repository.titles())
+        }
+
+    @Test
     fun aChangeOfADateThatWentWithItsSeriesLeavesTheMeetingThatStays() =
         runTest {
             events.server.putEvent(series, "s")

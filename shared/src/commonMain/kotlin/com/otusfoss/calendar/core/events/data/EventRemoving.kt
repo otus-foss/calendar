@@ -29,6 +29,7 @@ internal fun EventChanges.remove(
     val stored = snapshot.events[key.event]
     return when {
         stored == null || (scope != SeriesScope.All && stored.endedWithout(key)) -> true
+        stored.becameSeriesAfter(key) -> false
         else -> allowedByRule { remove(stored, snapshot.zone, key, scope) }
     }
 }

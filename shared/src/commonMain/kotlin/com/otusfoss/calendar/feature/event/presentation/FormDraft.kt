@@ -19,7 +19,7 @@ import kotlin.time.Duration
 internal data class FormDraft(
     val form: EventForm,
     val opened: EventForm,
-    /** Whether the event belongs to a series, so saving asks which of its events the change is for. */
+    /** Whether the event was one date of a series as the form opened. */
     val repeats: Boolean = false,
 ) {
     val changed: Boolean get() = form.copy(reminderPicked = false) != opened.copy(reminderPicked = false)
@@ -37,6 +37,10 @@ internal data class FormDraft(
      */
     fun scopeQuestion(guests: Boolean): FormQuestion.Scope =
         FormQuestion.Scope(fitsOneEvent(), following = !(guests && onlyReminders))
+
+    /** Whether [found] is another date than the opened one: its series was ended, which keeps only the first. */
+    fun wentWithSeries(found: EventDetails): Boolean =
+        repeats && !found.occurrence.repeats && found.occurrence.time.start.date != opened.first
 
     /** The rule belongs to the series, one event cannot move calendars, and keeps no reminder of its own. */
     fun fitsOneEvent(): Boolean = ruleFollows && form.calendar == opened.calendar && form.reminders == opened.reminders
@@ -92,8 +96,8 @@ internal data class FormDraft(
     }
 
     /**
-     * The event made anew, for one deleted while its form was open. With [alone] the rest of its
-     * series is still there, so a rule that only followed the day is left off.
+     * The event made anew, for one deleted while its form was open. With [alone] other dates of
+     * its series are still there, so a rule that only followed the day is left off.
      */
     fun remade(
         picked: CalendarKey,
