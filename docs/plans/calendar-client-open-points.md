@@ -4,14 +4,15 @@ The client was built from Figma, the issues, and the design talks, with nobody t
 what was decided on the way. Settle a point, move what stays into [the plan](calendar-client.md), and
 delete it here.
 
-Contents: [On screen, but not drawn](#on-screen-but-not-drawn) ·
+Contents: [Needs a yes or a no](#needs-a-yes-or-a-no) ·
 [Different from the drawings](#different-from-the-drawings) · [How it behaves](#how-it-behaves) ·
 [What Mail gets](#what-mail-gets) · [For the lead](#for-the-lead) · [Left out](#left-out) ·
 [Known gaps](#known-gaps) · [Smaller decisions](#smaller-decisions)
 
-## On screen, but not drawn
+## Needs a yes or a no
 
-Each of these needs a yes or a no.
+Nobody has approved these yet. The version 2 page in Figma draws the first group the way the app has it, so a yes
+changes nothing there.
 
 | Where | What | Its job |
 | --- | --- | --- |
@@ -20,27 +21,28 @@ Each of these needs a yes or a no.
 | Schedule, Invitations, Calendars | "Loading events" and the like, and "Couldn't load events" with Try again | The first sync, and when it fails |
 | Schedule, Invitations, Calendars | One line above the list, such as "Couldn't reach the server." | What shows may be old |
 | Schedule without an account | "Connect an account in Settings to see your events." | The way out, in the words of Mail's inbox |
-| Event rows and blocks | A menu when held, with the actions of the event's page | Long-press options from the whiteboard |
-| Invitations | Swipe right accepts, swipe left declines | Swipe actions from the whiteboard |
-| Pending invitations | A dashed block in the grids, a hollow bar in lists | Not decided yet |
+| Invitations | Swipe left declines | The other half of swipe right, which is approved |
 | Someone else's event | The bar of the invitation page, with the answer marked | Changes an answer later |
-| Availability | "No free time in the next two weeks" | Next free time found nothing |
-| Event form | "Discard this event?" and "Discard your changes?" | Leaving a form with changes |
+| Event form | "Discard this event?" | Leaving a new event that has something in it |
 | Deleting a whole series | A confirmation instead of Undo | It takes past events too |
-| Repeat and Reminder sheets | A first row for a rule or a time the app cannot make itself | Keeps what another app set |
-| First run | A step about notifications | Reminders need the permission |
-| Settings, Reminder | "Notifications are off" | Reminders would not show |
+
+Not drawn:
+
+| Where | What | Its job |
+| --- | --- | --- |
+| Event form | "Discard your changes?" | Leaving an event with changes |
+| Calendars, one account missing | "Open accounts" in place of "Try again" when a server refuses the sign-in | Trying again would not help |
 
 ## Different from the drawings
 
 Parts of Core that Mail uses were kept as they are:
 
-- The time picker's minutes do not wrap around. The search and edit symbols are two-tone.
-- Names in lists of people are regular, not semibold.
-- The people in "To" are smaller. A toast is as wide as its text.
-- Accounts show their addresses as pills.
-- Rows of a page are 8 dp from the edge, as Mail's are. They are drawn at 16 dp.
-- The lines between the rows of "Delete repeating event" are a little stronger.
+- A toast is as wide as its text. It is drawn as wide as the bar below it.
+- Rows of the sidebar are 48 dp tall, a full touch target. The Calendar frames draw 44, the Mail frames 48.
+- Rows in Settings and in the import are 63 dp tall, as the Mail frames draw them. The Calendar frames draw up to 70.
+- A sign-in that failed is explained in red, as the Mail frames draw it. The Calendar frames use the text color.
+- A sheet that picks search filters ends with the word "Done", as the Mail frames draw it. The Calendar frames draw a check.
+- A search pill with something picked is in the accent. The Calendar frames draw it gray.
 
 Others follow from how the app works:
 
@@ -231,7 +233,6 @@ For reference. None of these holds anything up.
 - A selection on today moves to the new day at midnight.
 - "No events" in the Month view waits until today is read.
 - Coming back from an event keeps the month open. Over search results the month cannot be dragged open.
-- Narrow blocks in 3 days fade their titles early.
 - All-day events and events over several days have two date buttons.
 - An event without a length counts as 15 minutes. The hour that repeats in autumn is read as the
   earlier one.
