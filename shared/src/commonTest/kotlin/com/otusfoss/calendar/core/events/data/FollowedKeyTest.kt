@@ -1,20 +1,30 @@
 package com.otusfoss.calendar.core.events.data
 
+import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.EventDraft
 import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
+import com.otusfoss.calendar.core.time.DeviceClock
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /** An open page holds a key that edits replace, on a weekly series on Wednesdays at 09:30. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class FollowedKeyTest {
     private val events = EventsDevice()
     private val moves = EventMoves()
@@ -169,6 +179,28 @@ class FollowedKeyTest {
             assertEquals(hour(21, 12), shownAt(page.key))
         }
 
+    // The shortened series can arrive before the move away from it, which would read as a deletion.
+    @Test
+    fun aSplitNeverShowsItsDateAsGone() =
+        runTest {
+            val page = opened()
+            val order = NewestFirst()
+            val seen = mutableListOf<EventDetails?>()
+            val open = StoredEventRepository(events.calendars, DeviceClock(zone = { ZURICH }), order, moves)
+            val collecting = launch { open.event(checkNotNull(page.key)).toList(seen) }
+            runCurrent()
+            order.runAll()
+            runCurrent()
+
+            repository.save(page.copy(title = "Retro"), SeriesScope.Following)
+            order.runAll()
+            runCurrent()
+
+            collecting.cancel()
+            order.runAll()
+            assertEquals(listOf("Standup", "Retro"), seen.map { it?.occurrence?.title })
+        }
+
     // Moved by a week, each date takes the key of the next one.
     @Test
     fun aKeyPickedAgainNamesTheDateThatHasItNow() =
@@ -208,4 +240,20 @@ class FollowedKeyTest {
             assertEquals(hour(21, 9, 30), shownAt(between))
             assertEquals(hour(21, 9, 30), shownAt(page.key))
         }
+}
+
+/** Holds what is dispatched until [runAll], which runs the newest first, as threads under load may. */
+private class NewestFirst : CoroutineDispatcher() {
+    private val waiting = ArrayDeque<Runnable>()
+
+    override fun dispatch(
+        context: CoroutineContext,
+        block: Runnable,
+    ) {
+        waiting += block
+    }
+
+    fun runAll() {
+        while (waiting.isNotEmpty()) waiting.removeLast().run()
+    }
 }
