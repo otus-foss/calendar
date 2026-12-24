@@ -112,8 +112,9 @@ internal class DeviceCopy(
             val before = mutableState.value
             persist(before, next)
             val first = !before.read
-            if (first || before.events !== next.events || before.waiting != next.waiting) {
-                mutableEvents.value = withContext(work) { next.shownEvents() }
+            val eventsChanged = before.events !== next.events || before.waiting != next.waiting
+            if (first || eventsChanged || before.readableCalendars() != next.readableCalendars()) {
+                mutableEvents.value = withContext(work) { next.visibleEvents() }
             }
             if (first || before.calendars !== next.calendars || before.waiting != next.waiting) {
                 mutableCalendars.value = next.shownCalendars()

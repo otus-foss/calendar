@@ -22,5 +22,14 @@ internal fun AccountsPage(context: PageContext) {
         "Accounts",
         CalendarAccountService,
         onBack = { context.navigation.back(CalendarPage.Accounts) },
+        removalLoss = { lostChanges(states.services.waitingChanges(it.id)) },
     )
 }
+
+/** Says that [count] changes only on the device go with their account; null when there are none. */
+private fun lostChanges(count: Int): String? =
+    when (count) {
+        0 -> null
+        1 -> "1 change that hasn't synced will be lost."
+        else -> "$count changes that haven't synced will be lost."
+    }
