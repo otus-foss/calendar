@@ -29,23 +29,21 @@ internal class AccountReading(
     }
 
     /**
-     * Keeps the calendars and addresses. True when the events must be read in full: in another
-     * user's account, a calendar that was shared or unshared brings no change of its events.
+     * Keeps the calendars and addresses. True when the events must be read in full, since the
+     * calendars the user may read changed.
      */
     private suspend fun keep(answer: AccountAnswer): Boolean {
         val calendars = answer.calendars()
         val state = copy.read()
         val known = state.accounts[account] ?: return false
         val updated = account to known.named(answer)
-        val before = state.calendars.filterKeys { it.account == account }.values
-        val reread = !known.own && readable(before) != readable(calendars)
+        val reread = state.changesAccess(account, calendars)
         session.commit {
             // Other logins are read at the same time, so the map is only changed, never put back.
             val next = copy.update { it.copy(accounts = it.accounts + updated).withCalendars(account, calendars) }
             cache.save(account.loginId) {
-                replaceCalendars(account.accountId, calendars)
+                replaceCalendars(account, state, calendars)
                 putAccounts(next.accountsOf(account.loginId))
-                if (reread) putValue(eventStateName(account.accountId), null)
             }
         }
         return reread
@@ -62,9 +60,6 @@ internal class AccountReading(
         } catch (expected: JmapException.MethodError) {
             this
         }
-
-    private fun readable(calendars: Collection<JsonObject>): Set<String> =
-        calendars.filter { it.mayRead() }.mapNotNullTo(HashSet()) { it.text("id") }
 
     /** Applies [page], the changes since [state], and those after it. False when the server cannot say. */
     private suspend fun apply(

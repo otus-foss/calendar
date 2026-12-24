@@ -123,7 +123,9 @@ An account is read in full when:
   with `invalidArguments`), or `serverPartialFail`;
 - the server says there are more changes but does not move the state;
 - it is another user's account and the calendars the user may read in it changed, because sharing
-  a calendar changes no event;
+  a calendar changes no event. A new calendar list, from a sync or from the answer to a calendar
+  change, clears the saved state in the same write. Until the full read succeeds, the app hides the
+  account's events that are in no readable calendar;
 - a kept event row no longer opens or reads;
 - the device's copy of the login could not be read.
 
@@ -227,7 +229,8 @@ Other failures:
 - **A login removed while it syncs**: its requests are canceled and nothing it fetched is saved.
   Its rows, waiting changes, and names are deleted. A change still waiting for it is lost, and so
   is one of another login that needs it, such as the delete of a move into the removed login, so the
-  event stays where it was.
+  event stays where it was. The question before a removal on the Accounts page counts the login's
+  waiting changes and says that they will be lost.
 - **A cache that cannot be erased** stops the removal (`LoginLifecycleException`).
 - **A broken database**: after a lasting failure the cache continues in memory until the next
   start, and sync reads everything again. A locked database fails only that operation.

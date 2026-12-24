@@ -74,13 +74,19 @@ class ChangeToasts(
 
     /**
      * Runs a [change] that has no Undo, such as a save or the confirmed deletion of a whole series,
-     * and shows [refusal] when the server refuses it. A change that waits for the network is silent.
+     * and shows [refusal] when the server refuses it, or [success] once the server has it. A change
+     * that waits for the network is silent.
      */
     fun submit(
         refusal: Refusal,
+        success: String? = null,
         change: suspend () -> ChangeResult,
     ) {
-        work.launch { report(change(), refusal) }
+        work.launch {
+            val result = change()
+            report(result, refusal)
+            if (result == ChangeResult.Saved && success != null) toasts.show(ToastMessage(success))
+        }
     }
 
     private fun offer(

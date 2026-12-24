@@ -14,7 +14,9 @@ import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.people.domain.Attendee
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.showInTheme
+import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
+import com.otusfoss.calendar.core.sync.presentation.Refusal
 import com.otusfoss.calendar.sample.FakeEventRepository
 import com.otusfoss.calendar.sample.SampleEvents.walkthrough
 import com.otusfoss.calendar.sample.SamplePeople
@@ -98,6 +100,29 @@ class SendingInvitesTest {
 
         assertEquals(listOf(Person("eli@studio.test")), events.invited())
         assertEquals(listOf("Invites sent"), changes.toasts.messages.map { it.text })
+    }
+
+    @Test
+    fun invitesThatWaitForTheNetworkAreNotSaidToBeSent() {
+        val events = show()
+        events.result = ChangeResult.Waiting
+
+        type("eli@studio.test")
+        tapDescribed("Send invites, to eli@studio.test")
+
+        assertEquals(listOf(Person("eli@studio.test")), events.invited())
+        assertEquals(emptyList<ToastMessage>(), changes.toasts.messages)
+    }
+
+    @Test
+    fun refusedInvitesOnlySayThatTheyWereNotSent() {
+        val events = show()
+        events.result = ChangeResult.Refused
+
+        type("eli@studio.test")
+        tapDescribed("Send invites, to eli@studio.test")
+
+        assertEquals(listOf(Refusal.SendInvites.text), changes.toasts.messages.map { it.text })
     }
 
     @Test

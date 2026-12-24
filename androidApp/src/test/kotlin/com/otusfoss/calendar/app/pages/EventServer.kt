@@ -16,12 +16,13 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * A JMAP server with one calendar and its events, which can lose an event elsewhere or refuse every
- * change. It answers a change it takes without storing it.
+ * A JMAP server with one calendar and its events, which can lose an event elsewhere, refuse every
+ * change, or be out of reach. It answers a change it takes without storing it.
  */
 internal class EventServer {
     private val events = ConcurrentHashMap<String, String>()
@@ -31,6 +32,8 @@ internal class EventServer {
     val patches = CopyOnWriteArrayList<JsonObject>()
 
     @Volatile var refuses = false
+
+    @Volatile var offline = false
 
     @Volatile private var state = 0
 
@@ -55,6 +58,7 @@ internal class EventServer {
 
     val engine =
         MockEngine { request ->
+            if (offline) throw IOException("No network")
             val body = if (request.method == HttpMethod.Get) SESSION else answer((request.body as TextContent).text)
             respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         }

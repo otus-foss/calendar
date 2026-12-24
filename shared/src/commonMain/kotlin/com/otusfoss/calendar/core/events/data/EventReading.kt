@@ -64,7 +64,9 @@ internal class EventReading(
         )
     }
 
-    fun details(): EventDetails = EventDetails(occurrence(), stored.repeat(zone), reminders(), participation.people())
+    // The rule names its weekdays as this date shows them, and [EventEdit] writes them back by the same days.
+    fun details(): EventDetails =
+        EventDetails(occurrence(), stored.repeat(event.dayShift(zone)), reminders(), participation.people())
 
     fun reminders(): List<Duration> = event.reminderTimes(calendars.holding(key, event))
 }

@@ -47,7 +47,6 @@ import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBar
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
 import com.otusfoss.core.designsystem.shared.actionbar.components.BarAction
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
-import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.rows.components.Collapsible
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
@@ -121,8 +120,8 @@ private fun rememberSend(
             val draft = current.draft()
             val invites = current.invites
             val refusal = if (invites) Refusal.SendInvites else Refusal.SaveEvent
-            sources.changes.submit(refusal) { sources.events.save(draft, scope) }
-            if (invites) sources.changes.toasts.show(ToastMessage("Invites sent"))
+            val success = "Invites sent".takeIf { invites }
+            sources.changes.submit(refusal, success) { sources.events.save(draft, scope) }
             onSent()
         }
     }
