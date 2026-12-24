@@ -22,6 +22,9 @@ import com.otusfoss.calendar.core.sync.data.DeviceCalendars
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
 import com.otusfoss.calendar.feature.event.presentation.EventSaving
+import com.otusfoss.calendar.feature.exports.data.DeviceCalendarExporter
+import com.otusfoss.calendar.feature.exports.domain.CalendarFileSaver
+import com.otusfoss.calendar.feature.exports.presentation.ExportState
 import com.otusfoss.calendar.feature.imports.data.JmapCalendarImporter
 import com.otusfoss.calendar.feature.imports.data.readFiles
 import com.otusfoss.calendar.feature.imports.domain.CalendarFilePicker
@@ -88,6 +91,8 @@ class CalendarServices(
     private val sources: ReminderSources? = null,
     /** The device's file picker; null keeps the button for imports away. */
     private val filePicker: CalendarFilePicker? = null,
+    /** The device's save dialog; null keeps the export away. */
+    private val fileSaver: CalendarFileSaver? = null,
     /** Has the platform send later what a send left waiting. */
     private val wakeSend: () -> Unit = {},
     createClient: () -> JmapClient = { JmapClient() },
@@ -188,6 +193,11 @@ class CalendarServices(
     val imports by lazy {
         val importer = JmapCalendarImporter(deviceCalendars, computing)
         ImportState(importer, calendars, sync, toasts, work, filePicker) { withContext(computing) { readFiles(it) } }
+    }
+
+    /** Exports calendars into files the user saves. */
+    internal val exports by lazy {
+        ExportState(DeviceCalendarExporter(deviceCalendars, work = computing), toasts, work, fileSaver)
     }
 
     /** What the platform asks the app to open. */

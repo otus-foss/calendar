@@ -21,6 +21,7 @@ internal fun iosCalendarServices(): CalendarServices {
     return CalendarServices(
         IosLoginStore(),
         filePicker = IosCalendarFiles(),
+        fileSaver = IosCalendarSaver(),
         avatarStore = FileAvatarStore("$caches/avatars-v1"),
         stores =
             CalendarDeviceStores(

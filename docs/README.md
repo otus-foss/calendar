@@ -14,7 +14,7 @@ copy of them on the device, so everything but other people's free times works of
 | The Schedule page, its views, and its gestures | [Schedule](schedule.md) |
 | Answering invitations and inviting people | [Invitations](invitations.md) |
 | Alarms, notifications, and background work | [Reminders](reminders.md) |
-| Importing calendars from files | [Imports](imports.md) |
+| Importing and exporting calendar files | [Calendar files](calendar-files.md) |
 | The device's copy, sync, waiting changes, and Undo | [Storage](storage.md) |
 
 ## Structure
