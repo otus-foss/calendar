@@ -46,8 +46,9 @@ private fun EventChanges.remove(
         delete(key.event, notify)
     } else if (id != null) {
         val patch = stored.without(id, scope)
+        val end = recurrenceText(id).takeIf { scope == SeriesScope.Following }
         // Without a patch nothing of the series would be left.
-        if (patch == null) delete(key.event, notify) else patch(key.event, patch, notify)
+        if (patch == null) delete(key.event, notify) else patch(key.event, patch, notify, end)
     }
 }
 

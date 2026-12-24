@@ -3,7 +3,6 @@ package com.otusfoss.calendar.core.events.data
 import com.otusfoss.calendar.core.events.domain.EventDraft
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.sync.data.patched
-import com.otusfoss.calendar.testing.asStored
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonElement
@@ -43,9 +42,7 @@ class CancelledDateTest {
         date: String,
         changes: JsonObject,
     ) {
-        val event = server.events.getValue("s")
-        val dates = (event[DATES] as? JsonObject).orEmpty() + (date to changes)
-        server.putEvent(checkNotNull(JsonObject(event + (DATES to JsonObject(dates))).asStored()), "s")
+        server.changeDate("s", date, changes)
         alex.offline = false
         events.calendars.sync.refresh()
         assertEquals(false, events.calendars.sendWaiting())

@@ -11,6 +11,7 @@ import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.calendar.testing.FakeAccount
 import com.otusfoss.calendar.testing.TestDevice
+import com.otusfoss.calendar.testing.asStored
 import com.otusfoss.calendar.testing.start
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -199,3 +200,14 @@ internal fun hour(
     hour: Int,
     minute: Int = 0,
 ) = EventTime(at(day, hour, minute), at(day, hour + 1, minute))
+
+/** Gives [date] of the series [id] these [changes], as another device would. */
+internal fun FakeAccount.changeDate(
+    id: String,
+    date: String,
+    changes: JsonObject,
+) {
+    val event = events.getValue(id)
+    val dates = (event["recurrenceOverrides"] as? JsonObject).orEmpty() + (date to changes)
+    putEvent(checkNotNull(JsonObject(event + ("recurrenceOverrides" to JsonObject(dates))).asStored()), id)
+}

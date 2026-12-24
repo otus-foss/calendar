@@ -22,6 +22,12 @@ internal sealed interface Delivery {
     /** The change waits for the user, such as for a new password. */
     data object Blocked : Delivery
 
+    /**
+     * What the change depends on could not be read, so it did not go out. It waits, however often that
+     * happens, and the login's other changes go on.
+     */
+    data object Unread : Delivery
+
     /** The server failed without saying why. */
     data object Unclear : Delivery
 }

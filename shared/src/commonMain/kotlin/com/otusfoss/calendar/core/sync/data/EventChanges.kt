@@ -42,6 +42,14 @@ class EventChanges internal constructor(
         calendar: CalendarKey,
         event: JsonObject,
         notify: Boolean = false,
+    ): EventKey = create(calendar, event, notify, split = null)
+
+    /** [create] for the later part of a series, which was [split] from it. */
+    internal fun create(
+        calendar: CalendarKey,
+        event: JsonObject,
+        notify: Boolean,
+        split: SplitSource?,
     ): EventKey {
         val key = EventKey(calendar.account, deviceId())
         val properties =
@@ -51,21 +59,25 @@ class EventChanges internal constructor(
                 event.forEach { (name, value) -> put(name, value) }
                 put(CALENDAR_IDS, only(calendar))
             }
-        add(key, ChangeAction.Create(properties), notify)
+        add(key, ChangeAction.Create(properties, split = split), notify)
         return key
     }
 
-    /** Patches [event] (RFC 8620, section 5.3): each key is a path, and null removes. */
+    /**
+     * Patches [event] (RFC 8620, section 5.3): each key is a path, and null removes. A patch that ends
+     * a series names the first occurrence it takes out in [endsBefore].
+     */
     fun patch(
         event: EventKey,
         patch: JsonObject,
         notify: Boolean = false,
+        endsBefore: String? = null,
     ) {
         if (patch.isEmpty()) return
         require(overlappingPatchPath(patch.keys) == null) { "a patch cannot name a path and one inside it" }
         patch.keys.forEach(::patchTokens)
         val dates = state.shownEvents()[event]?.json?.datesBefore(patch)
-        add(event, ChangeAction.Update(patch, dates), notify)
+        add(event, ChangeAction.Update(patch, dates, endsBefore), notify)
     }
 
     fun delete(
