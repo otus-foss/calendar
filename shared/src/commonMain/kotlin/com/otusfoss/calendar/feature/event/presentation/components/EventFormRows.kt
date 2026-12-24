@@ -32,6 +32,7 @@ import com.otusfoss.core.designsystem.shared.forms.elements.FormRowStyle
 import com.otusfoss.core.designsystem.shared.forms.elements.FormSwitchRow
 import com.otusfoss.core.designsystem.shared.rows.components.Collapsible
 import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
+import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
@@ -148,7 +149,7 @@ private fun RangeRow(
                 horizontalArrangement = Arrangement.spacedBy(style.labelGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("to", style = panelTextStyle())
+                Text("to", style = panelTextStyle(), color = OtusColors.text2)
                 ValueButton(end.value, end.description, end.pick)
             }
         }
