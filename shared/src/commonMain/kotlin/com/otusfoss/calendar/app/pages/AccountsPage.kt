@@ -18,7 +18,9 @@ internal fun AccountsPage(context: PageContext) {
     AccountSetupScreen(
         states.accounts,
         avatars,
-        { account, email, onDismiss -> OwnAvatarEditor(states.ownAvatars, account.own, email, onDismiss) },
+        { accounts, email, onDismiss ->
+            OwnAvatarEditor(states.ownAvatars, accounts.map { it.own }, email, onDismiss)
+        },
         "Accounts",
         CalendarAccountService,
         onBack = { context.navigation.back(CalendarPage.Accounts) },

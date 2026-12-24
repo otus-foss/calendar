@@ -11,12 +11,12 @@ import com.otusfoss.calendar.feature.onboarding.presentation.components.Calendar
 import com.otusfoss.calendar.feature.onboarding.presentation.components.LookStep
 import com.otusfoss.calendar.feature.onboarding.presentation.components.NotificationsStep
 import com.otusfoss.calendar.feature.onboarding.presentation.components.ReadyStep
-import com.otusfoss.calendar.feature.onboarding.presentation.components.StepChoice
 import com.otusfoss.calendar.feature.onboarding.presentation.components.WelcomeStep
 import com.otusfoss.core.accounts.domain.AccountService
 import com.otusfoss.core.accounts.presentation.AccountsState
 import com.otusfoss.core.accounts.presentation.components.ConnectStep
 import com.otusfoss.core.avatar.ui.presentation.components.rememberOfferedAvatar
+import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingAnswer
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingFrame
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
 import com.otusfoss.core.settings.presentation.themeTitle
@@ -78,18 +78,19 @@ fun OnboardingScreen(
             }
 
             OnboardingStep.Ready -> {
-                ReadyStep(choices(accounts, theme), go, onAddAccount, onFinish)
+                ReadyStep(answers(accounts, theme, go), onAddAccount, onFinish)
             }
         }
     }
 }
 
-/** What the user chose, for the last step's rows. */
-private fun choices(
+/** What the user chose, for the last step, where each answer goes back to its step through [go]. */
+private fun answers(
     accounts: AccountsState,
     theme: ThemeSettingsState,
-): List<StepChoice> =
+    go: (OnboardingStep) -> Unit,
+): List<OnboardingAnswer> =
     listOf(
-        StepChoice(OnboardingStep.Connect, "Account", accounts.accounts.joinToString { it.name }),
-        StepChoice(OnboardingStep.Look, "Look", theme.choice.themeTitle),
+        OnboardingAnswer("Account", accounts.accounts.joinToString { it.name }) { go(OnboardingStep.Connect) },
+        OnboardingAnswer("Look", theme.choice.themeTitle) { go(OnboardingStep.Look) },
     )

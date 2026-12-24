@@ -2,11 +2,11 @@ package com.otusfoss.calendar.feature.onboarding.presentation.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.calendar.schedule.components.SchedulePhoneScreen
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
+import com.otusfoss.core.designsystem.shared.controls.elements.wideButtonSize
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingStepBody
 import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
 import com.otusfoss.core.designsystem.shared.settings.components.ThemePhonePreview
@@ -26,7 +26,7 @@ internal fun ColumnScope.LookStep(
     val phone = rememberPhoneExpansion()
     OnboardingStepBody(
         "Pick a look",
-        footer = { ActionButton("Continue", onNext, Modifier.fillMaxWidth(), primary = true) },
+        footer = { ActionButton("Continue", onNext, Modifier.wideButtonSize(), primary = true) },
     ) {
         ThemePhonePreview(theme.choice.palette, phone) { SchedulePhoneScreen(phone) }
         Column {
