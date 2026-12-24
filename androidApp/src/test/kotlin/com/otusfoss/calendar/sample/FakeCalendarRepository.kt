@@ -7,6 +7,7 @@ import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
 import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /** Calendars in memory. A change applies only while [result] is not [ChangeResult.Refused]. */
@@ -15,6 +16,8 @@ class FakeCalendarRepository(
     var result: ChangeResult = ChangeResult.Saved,
 ) : CalendarRepository {
     override val accounts = MutableStateFlow(accounts)
+
+    override fun removed(account: AccountKey) = accounts.map { all -> all != null && all.none { it.key == account } }
 
     override suspend fun setShown(
         calendar: CalendarKey,

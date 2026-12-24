@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -95,6 +97,29 @@ class CalendarsScreenTest {
         compose.waitForIdle()
 
         assertEquals(SampleCalendars.home to "Print shop", created)
+    }
+
+    @Test
+    fun aNewCalendarWaitsForAnotherChoiceOnceItsAccountTakesNone() {
+        var content by mutableStateOf(listed)
+        compose.showInTheme { CalendarsScreen(content, actions, chosen = SampleCalendars.home) }
+        compose.onNodeWithContentDescription("New calendar").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Print shop")
+        compose.runOnIdle {
+            val left = SampleCalendars.accounts.map { it.copy(mayCreateCalendar = it.key != SampleCalendars.home) }
+            content = CalendarsContent.Listed(left)
+        }
+
+        compose.onNodeWithText("Create").performClick()
+        compose.waitForIdle()
+        assertEquals(null, created)
+
+        compose.onNodeWithText("Account").performClick()
+        compose.onNode(hasText("Studio") and isSelectable()).performClick()
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("Create").performClick()
+        compose.waitForIdle()
+        assertEquals(SampleCalendars.studio to "Print shop", created)
     }
 
     @Test

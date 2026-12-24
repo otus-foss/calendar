@@ -26,6 +26,15 @@ fun List<CalendarAccount>.defaultCalendar(choice: CalendarKey?): UserCalendar? {
 val CalendarAccount.writable: List<UserCalendar>
     get() = calendars.filter { it.access.editEvents && !it.pending }
 
+/**
+ * What a choice among these starts with when the sidebar shows [picked]; null for the first. An account
+ * that [all] lacks stays, since it may only be unread, and the user then chooses again.
+ */
+fun List<CalendarAccount>.startingWith(
+    picked: AccountKey?,
+    all: List<CalendarAccount>,
+): AccountKey? = picked.takeIf { key -> any { it.key == key } || all.none { it.key == key } }
+
 /** Whether events from a file can go into the account. */
 val CalendarAccount.takesImports: Boolean
     get() = mayCreateCalendar || writable.isNotEmpty()

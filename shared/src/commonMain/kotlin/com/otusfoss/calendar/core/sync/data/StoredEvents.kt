@@ -28,14 +28,18 @@ class StoredEvents internal constructor(
     /** One event as it changes; null while it is not there. */
     fun event(key: EventKey): Flow<CalendarEvent?> = events.map { it?.get(key) }.distinctUntilChanged()
 
-    /** Saves the changes [build] makes, which show at once, and sends them. */
-    suspend fun save(build: EventChanges.() -> Unit): ChangeResult = queue.save(changes(held = false, build))
+    /** Saves the changes [build] makes, which show at once, and sends them. A refusal gives [form] back. */
+    suspend fun save(
+        form: List<String> = emptyList(),
+        build: EventChanges.() -> Unit,
+    ): ChangeResult = queue.save(changes(held = false, form, build))
 
     /** Like [save], but the changes stay on the device until [HeldChange.send] or the next start. */
-    suspend fun hold(build: EventChanges.() -> Unit): HeldChange = queue.hold(changes(held = true, build))
+    suspend fun hold(build: EventChanges.() -> Unit): HeldChange = queue.hold(changes(held = true, build = build))
 
     private fun changes(
         held: Boolean,
+        form: List<String> = emptyList(),
         build: EventChanges.() -> Unit,
-    ): (CopyState) -> List<WaitingChange> = { EventChanges(it, held).apply(build).queued() }
+    ): (CopyState) -> List<WaitingChange> = { EventChanges(it, held).apply(build).queued(form) }
 }

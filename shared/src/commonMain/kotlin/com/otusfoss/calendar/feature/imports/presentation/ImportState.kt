@@ -30,7 +30,7 @@ import kotlinx.coroutines.sync.withLock
 class ImportDraft(
     val files: List<CalendarFile>,
 ) {
-    /** Null until the user picks one. */
+    /** Set when the sheet first shows, so an account that goes away is not swapped for another. */
     var account by mutableStateOf<AccountKey?>(null)
 
     val targets = mutableStateMapOf<CalendarFile, ImportTarget>()
@@ -109,7 +109,7 @@ class ImportState(
             when (val target = planned.target) {
                 ImportTarget.NewCalendar -> ImportCalendar.New(planned.file.name, colors[index % colors.size].css)
                 is ImportTarget.Existing -> ImportCalendar.Existing(target.calendar.id)
-                ImportTarget.Nowhere -> null
+                ImportTarget.Nowhere, ImportTarget.Unset -> null
             }?.let { FileImport(planned.file, planned.fresh, it) }
         }
     }

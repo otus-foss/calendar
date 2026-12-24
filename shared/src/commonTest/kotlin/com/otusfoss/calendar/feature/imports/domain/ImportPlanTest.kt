@@ -9,6 +9,7 @@ import com.otusfoss.calendar.testing.ALEX_HOME
 import com.otusfoss.calendar.testing.NINA_HOME
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class ImportPlanTest {
     private val file = CalendarFile("Family", listOf("a", "b").map { FileEvent(it, "") })
@@ -42,6 +43,14 @@ class ImportPlanTest {
     @Test
     fun aPickFromAnotherAccountNoLongerCounts() {
         assertEquals(ImportTarget.NewCalendar, plan(picked = ImportTarget.Existing(NINA_HOME)).target)
+    }
+
+    @Test
+    fun aPickThatItsOwnAccountLostWaitsForAnother() {
+        val gone = plan(picked = ImportTarget.Existing(ALEX_HOME.copy(id = "gone")))
+
+        assertEquals(ImportTarget.Unset, gone.target)
+        assertFalse(listOf(plan(), gone).ready)
     }
 
     @Test

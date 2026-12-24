@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.core.calendars.domain
 
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -10,6 +11,9 @@ import kotlinx.coroutines.flow.StateFlow
 interface CalendarRepository {
     /** Null until the device's copy has been read. A login without calendars has no account here. */
     val accounts: StateFlow<List<CalendarAccount>?>
+
+    /** Whether [account] is gone for good, not just missing while the device could not read all it keeps. */
+    fun removed(account: AccountKey): Flow<Boolean>
 
     /** Shows or hides a calendar's events, on every device of the user. */
     suspend fun setShown(

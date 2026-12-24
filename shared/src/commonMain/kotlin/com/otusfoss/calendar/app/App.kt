@@ -16,7 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.app.pages.AppSidebar
-import com.otusfoss.calendar.app.pages.ReopenRefusedForm
+import com.otusfoss.calendar.app.pages.RefusedFormPage
 import com.otusfoss.calendar.core.events.data.EventMoves
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.presentation.components.EventDeletionSheets
@@ -73,7 +73,7 @@ fun App(
                 // Another account is added where accounts live, not by running the setup again.
                 OnboardingPage(states, settings, firstRun) { page = CalendarPage.Accounts }
             } else if (onboarding == false) {
-                ReopenRefusedForm(page) { page = it }
+                RefusedFormPage.Reopen(page) { page = it }
                 SidebarSwipeArea(sidebar, enabled = page is CalendarPage.Destination) {
                     SlidingPages(page, depth = CalendarPage::depth, Modifier.ignoreSecondTap(page)) { shown ->
                         pages.SaveableStateProvider(shown.toString()) {

@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import com.otusfoss.calendar.core.calendars.domain.calendars
 import com.otusfoss.calendar.core.events.presentation.components.ScopeSheet
 import com.otusfoss.calendar.core.events.presentation.formatTimes
 import com.otusfoss.calendar.feature.event.presentation.EventForm
@@ -53,17 +54,10 @@ fun EventFormScreen(state: EventFormState) {
             title = if (state.key == null) "New event" else "Edit event",
             onBack = state::back,
             chips =
-                state.calendar?.let { calendar ->
-                    {
-                        item("calendar") {
-                            val choosable = state.choices.sumOf { it.calendars.size } > 1
-                            CalendarChip(
-                                calendar.name,
-                                FolderColor.nearest(calendar.color),
-                                onClick = if (choosable) ({ open(FormPick.Calendar) }) else null,
-                            )
-                        }
-                    }
+                if (hasCalendarChip(state)) {
+                    { item("calendar") { FormCalendarChip(state) { open(FormPick.Calendar) } } }
+                } else {
+                    null
                 },
         ) {
             if (form != null) Column(Modifier.padding(barPadding)) { EventFormRows(state, form, open) }
@@ -71,6 +65,24 @@ fun EventFormScreen(state: EventFormState) {
     }
     if (form != null) EventFormPickers(pick, state, form) { pick = null }
     FormQuestions(state)
+}
+
+/** Whether the form has a calendar to name, or lost its own and has others to offer. */
+private fun hasCalendarChip(state: EventFormState): Boolean =
+    state.calendar != null || (state.form != null && state.choices.isNotEmpty())
+
+@Composable
+private fun FormCalendarChip(
+    state: EventFormState,
+    onPick: () -> Unit,
+) {
+    val calendar = state.calendar
+    val choosable = state.choices.calendars.any { it.key != calendar?.key }
+    CalendarChip(
+        calendar?.name ?: "None",
+        FolderColor.nearest(calendar?.color),
+        onClick = onPick.takeIf { choosable },
+    )
 }
 
 @Composable

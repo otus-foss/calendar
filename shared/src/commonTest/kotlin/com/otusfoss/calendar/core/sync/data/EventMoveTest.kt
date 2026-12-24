@@ -106,6 +106,7 @@ class EventMoveTest {
 
             calendars.removing(NINA.id)
             device.logins.remove(NINA.id)
+            calendars.removed(NINA.id)
             calendars.sync.refresh()
 
             assertEquals(listOf("Lunch"), server.titles())

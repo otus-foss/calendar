@@ -41,7 +41,11 @@ internal class DeviceCopy(
         DeviceStore(stores(WaitingChangeStore.name, WaitingChangeStore.commit), WaitingChangeStore)
     private val nameStore = DeviceStore(stores(EventNameStore.name, EventNameStore.commit), EventNameStore)
     private val unheardStore = DeviceStore(stores(UnheardStore.name, UnheardStore.commit), UnheardStore)
+    private val formStore = DeviceStore(stores(RefusedFormStore.name, RefusedFormStore.commit), RefusedFormStore)
     private val lock = Mutex()
+
+    /** The last state whose names, refusals, and waiting changes all reached the device's stores. */
+    private var stored = CopyState()
     private val mutableState = MutableStateFlow(CopyState())
     private val mutableEvents = MutableStateFlow<Map<EventKey, CalendarEvent>?>(null)
     private val mutableCalendars = MutableStateFlow<Map<CalendarKey, JsonObject>?>(null)
@@ -64,11 +68,22 @@ internal class DeviceCopy(
     /** The state, once the device's copy has been read. */
     suspend fun read(): CopyState = update { it }
 
-    /** Applies [change] and returns the new state. */
-    suspend fun update(change: (CopyState) -> CopyState): CopyState =
+    /**
+     * Applies [change] and returns the new state. When the device could not store it, as with a full
+     * disk, it shows all the same and is stored with a later one, unless [unstored] gives what to show
+     * instead.
+     */
+    suspend fun update(
+        unstored: ((CopyState) -> CopyState)? = null,
+        change: (CopyState) -> CopyState,
+    ): CopyState =
         lock.withLock {
             if (!mutableState.value.read) publish(withContext(work) { load() })
-            publish(withContext(work) { change(mutableState.value) })
+            val before = mutableState.value
+            val next = withContext(work) { change(before) }
+            withContext(NonCancellable) {
+                if (unstored == null || store(next)) publish(next) else publish(unstored(before))
+            }
         }
 
     /** Reads [login]'s kept copy unless the state has it whole, and takes its name from it. */
@@ -98,10 +113,11 @@ internal class DeviceCopy(
                 .flatMap { (loginId, accounts) -> accounts.map { (id, mine) -> AccountKey(loginId, id) to mine } }
                 .toMap()
         val unheard = withContext(io) { unheardStore.read() }
+        val forms = withContext(io) { formStore.read() }.values.toList()
         // This is the app's next start, so what was held goes out with the next sync.
         val released = waiting.map { it.copy(held = false) }
         val empty = CopyState(read = true, loginsUnread = saved == null)
-        var state = empty.copy(names = names, waiting = released, unheard = unheard)
+        var state = empty.copy(names = names, waiting = released, unheard = unheard, refusedForms = forms)
         saved.orEmpty().forEach { state = state.withKept(it, cache.kept(it.id, work)) }
         return state
     }
@@ -110,7 +126,7 @@ internal class DeviceCopy(
     private suspend fun publish(next: CopyState): CopyState =
         withContext(NonCancellable) {
             val before = mutableState.value
-            persist(before, next)
+            store(next)
             val first = !before.read
             val eventsChanged = before.events !== next.events || before.waiting != next.waiting
             if (first || eventsChanged || before.readableCalendars() != next.readableCalendars()) {
@@ -124,17 +140,27 @@ internal class DeviceCopy(
             next
         }
 
-    private suspend fun persist(
-        before: CopyState,
-        next: CopyState,
-    ) = withContext(io) {
-        // Names first: a create still in the queue beside its name is simply named again.
-        if (before.names != next.names) nameStore.write(next.names.byLogin())
-        // Before the queue, so a refused change is never gone without a word about it.
-        if (before.unheard != next.unheard) unheardStore.write(next.unheard)
-        if (before.waiting != next.waiting) waitingStore.write(next.waiting.groupBy { it.loginId })
-    }
+    /** Whether the stores have what [next] keeps for a restart. The first one that fails ends it. */
+    private suspend fun store(next: CopyState): Boolean =
+        withContext(io) {
+            val all =
+                // Names first: a create still in the queue beside its name is simply named again.
+                nameStore.follow(stored.names, next.names) { it.byLogin() } &&
+                    // Before the queue, so a refused change is never gone without a word about it.
+                    unheardStore.follow(stored.unheard, next.unheard) { it } &&
+                    formStore.follow(stored.refusedForms, next.refusedForms) { all -> all.associateBy { it.id } } &&
+                    waitingStore.follow(stored.waiting, next.waiting) { all -> all.groupBy { it.loginId } }
+            if (all) stored = next
+            all
+        }
 }
+
+/** Stores [next] unless the store has it, as it still holds [before]. False when it could not. */
+private fun <T, K, V> DeviceStore<K, V>.follow(
+    before: T,
+    next: T,
+    values: (T) -> Map<K, V>,
+): Boolean = before == next || commit(values(next))
 
 private fun Map<AccountKey, Map<String, String>>.byLogin(): Map<String, Map<String, Map<String, String>>> =
     entries

@@ -6,6 +6,10 @@ import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
+import com.otusfoss.core.accounts.data.JmapAccountRepository
+import com.otusfoss.core.accounts.domain.AccountRepository
+import com.otusfoss.core.accounts.domain.AccountService
+import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
@@ -68,6 +72,9 @@ class TestDevice(
     val alex = server("cal.test", "alex@cal.test")
     val nina = server("home.test", "nina@home.test")
 
+    /** Whether the device's storage is full, so its stores keep what they had. */
+    var full = false
+
     /** The device's sealed stores by name. */
     val stores = mutableMapOf<String, InMemoryStringMapStore>()
 
@@ -75,17 +82,32 @@ class TestDevice(
         scope: CoroutineScope,
         work: CoroutineContext = EmptyCoroutineContext,
         wake: () -> Unit = {},
-    ): DeviceCalendars {
-        val connections = JmapConnections(JmapClient(engine()), loginStore, EmptyCoroutineContext)
-        return DeviceCalendars(
-            connections,
+    ): DeviceCalendars =
+        DeviceCalendars(
+            JmapConnections(JmapClient(engine()), loginStore, EmptyCoroutineContext),
             cache,
-            stores = { name, _ -> stores.getOrPut(name) { InMemoryStringMapStore() } },
+            stores = { name, _ -> stores.getOrPut(name) { FillingStore() } },
             scope = scope,
             io = EmptyCoroutineContext,
             work = work,
             wake = wake,
         )
+
+    /** The accounts as the app signs in to and out of them, which [calendars] follow. */
+    fun accounts(calendars: DeviceCalendars): AccountRepository {
+        val client = JmapClient(engine())
+        val connections = JmapConnections(client, loginStore, EmptyCoroutineContext)
+        val service = AccountService("calendars", JmapCapability.CALENDARS, "Calendar")
+        return JmapAccountRepository(client, connections, loginStore, service, listOf(calendars), EmptyCoroutineContext)
+    }
+
+    /** As Android's preferences, it says only through [commit] that nothing was stored. */
+    private inner class FillingStore : InMemoryStringMapStore() {
+        override fun write(values: Map<String, String>) {
+            if (!full) super.write(values)
+        }
+
+        override fun commit(values: Map<String, String>): Boolean = !full && super.commit(values)
     }
 
     private fun server(

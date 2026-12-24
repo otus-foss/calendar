@@ -26,8 +26,19 @@ class DeviceStore<K, V>(
             .toMap()
 
     /** Replaces every saved value with [values]. */
-    fun write(values: Map<K, V>) =
-        map.write(values.entries.associate { (key, value) -> spec.key.encode(key) to spec.value.encode(value) })
+    fun write(values: Map<K, V>) = map.write(encoded(values))
+
+    /** [write] that says whether [values] were stored; when not, the saved values stay. */
+    fun commit(values: Map<K, V>): Boolean {
+        val before = map.read()
+        if (map.commit(encoded(values))) return true
+        // What could not be stored may still show in this process, so the saved values go back.
+        runCatching { map.write(before) }
+        return false
+    }
+
+    private fun encoded(values: Map<K, V>): Map<String, String> =
+        values.entries.associate { (key, value) -> spec.key.encode(key) to spec.value.encode(value) }
 
     private fun decoded(
         key: String,

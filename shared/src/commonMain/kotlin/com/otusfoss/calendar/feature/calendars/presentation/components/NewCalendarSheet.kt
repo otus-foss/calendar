@@ -26,7 +26,7 @@ private val PickedAccount =
 
 /**
  * Names a new calendar for one of [accounts]. With several, a row picks which, starting with
- * [initial] when it is among them.
+ * [initial], else the first. When that one is gone, the user picks again.
  */
 @Composable
 internal fun NewCalendarSheet(
@@ -39,17 +39,17 @@ internal fun NewCalendarSheet(
     // The account itself, since a sync can reorder the list under the sheet.
     var picked by rememberSaveable(stateSaver = PickedAccount) { mutableStateOf(initial ?: accounts.first().key) }
     var picking by rememberSaveable { mutableStateOf(false) }
-    val account = accounts.firstOrNull { it.key == picked } ?: accounts.first()
+    val account = accounts.firstOrNull { it.key == picked }
     val create =
-        UiAction("Create", enabled = name.isNotBlank()) {
-            onCreate(account.key, name)
+        UiAction("Create", enabled = account != null && name.isNotBlank()) {
+            onCreate(picked, name)
             onDismiss()
         }
     SheetFrame("New calendar", onDismiss, done = create) {
         Column(Modifier.padding(bottom = SheetTokens.inset)) {
             InputField("Name", name, { name = it }, Modifier.sheetFieldInset(), startsFocused = true)
-            if (accounts.size > 1) AccountPickRow(account.name, onClick = { picking = true })
+            if (accounts.size > 1 || account == null) AccountPickRow(account?.name, onClick = { picking = true })
         }
-        if (picking) AccountPickSheet(accounts, account.key, { picked = it }, onDismiss = { picking = false })
+        if (picking) AccountPickSheet(accounts, account?.key, { picked = it }, onDismiss = { picking = false })
     }
 }

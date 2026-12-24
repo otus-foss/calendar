@@ -1,6 +1,9 @@
 package com.otusfoss.calendar.feature.imports
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -18,6 +21,7 @@ import com.otusfoss.calendar.sample.SampleCalendars
 import com.otusfoss.calendar.screenshot
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,7 +56,7 @@ class ImportSheetTest {
         option: String,
     ) {
         compose.onNodeWithText(row).performClick()
-        compose.onNodeWithText(option).performClick()
+        compose.onNode(hasText(option) and isSelectable()).performClick()
         compose.onNodeWithText("Done").performClick()
         compose.waitForIdle()
     }
@@ -95,6 +99,51 @@ class ImportSheetTest {
 
         assertEquals(SampleCalendars.home, imported?.first)
         assertEquals(List(3) { ImportTarget.NewCalendar }, imported?.second?.map { it.target })
+    }
+
+    @Test
+    fun anImportWaitsForAnotherChoiceOnceItsAccountTakesNoEvents() {
+        val (studio, home) = SampleCalendars.accounts
+        val accounts = mutableStateOf(listOf(studio, home))
+        val draft = ImportDraft(listOf(family))
+        compose.showSheet { close ->
+            val actions = ImportActions({ emptySet() }, { key, plan -> imported = key to plan }, close)
+            ImportSheet(draft, accounts.value, initial = home.key, actions)
+        }
+        compose.runOnIdle { accounts.value = listOf(studio) }
+
+        compose.onNodeWithText("Import").performClick()
+        compose.waitForIdle()
+        assertNull(imported)
+
+        choose("Account", "Studio")
+        compose.onNodeWithText("Import").performClick()
+        compose.waitForIdle()
+        assertEquals(studio.key, imported?.first)
+    }
+
+    @Test
+    fun aFileWaitsForAnotherChoiceOnceItsCalendarTakesNoEvents() {
+        val studio = SampleCalendars.accounts.first()
+        val accounts = mutableStateOf(listOf(studio))
+        val draft = ImportDraft(listOf(family, work))
+        compose.showSheet { close ->
+            val actions = ImportActions({ emptySet() }, { key, plan -> imported = key to plan }, close)
+            ImportSheet(draft, accounts.value, initial = null, actions)
+        }
+        choose("Family", "Gallery")
+        compose.runOnIdle {
+            accounts.value = listOf(studio.copy(calendars = studio.calendars - SampleCalendars.gallery))
+        }
+
+        compose.onNodeWithText("Import").performClick()
+        compose.waitForIdle()
+        assertNull(imported)
+
+        choose("Family", "New calendar")
+        compose.onNodeWithText("Import").performClick()
+        compose.waitForIdle()
+        assertEquals(List(2) { ImportTarget.NewCalendar }, imported?.second?.map { it.target })
     }
 
     @Test

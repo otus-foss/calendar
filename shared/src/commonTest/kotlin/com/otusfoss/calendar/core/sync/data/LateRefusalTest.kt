@@ -89,6 +89,7 @@ class LateRefusalTest {
             calendars.events.save { move(alexEvent(lunch), NINA_HOME) }
 
             calendars.removing(NINA.id)
+            calendars.removed(NINA.id)
 
             assertEquals(listOf(RefusedChange.SaveEvent), told(calendars))
         }

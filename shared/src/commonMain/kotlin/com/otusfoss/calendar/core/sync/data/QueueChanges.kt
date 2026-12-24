@@ -34,12 +34,15 @@ internal fun CopyState.without(ids: Set<String>): CopyState = copy(waiting = wai
 internal fun CopyState.refusing(ids: Set<String>): CopyState {
     val gone = withDependents(ids)
     val told = gone.any { it in awaited }
-    val news = if (told) emptyList() else waiting.filter { it.id in ids }
+    val forms = waiting.filter { it.id in gone }.forms()
+    // A form that is offered again tells the refusal itself.
+    val news = if (told || forms.isNotEmpty()) emptyList() else waiting.filter { it.id in ids }
     val rest = takingBack(gone)
     return rest.copy(
         waiting = rest.waiting + deletesAfter(gone),
         refused = refused + gone,
         unheard = unheard + news.associate { it.id to it.refusedAs() },
+        refusedForms = refusedForms + forms,
     )
 }
 

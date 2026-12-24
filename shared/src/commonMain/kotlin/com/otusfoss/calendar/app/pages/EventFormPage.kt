@@ -11,11 +11,12 @@ import androidx.compose.runtime.setValue
 import com.otusfoss.calendar.app.CalendarPage
 import com.otusfoss.calendar.app.EventFormTarget
 import com.otusfoss.calendar.app.PageContext
+import com.otusfoss.calendar.app.readPage
+import com.otusfoss.calendar.app.saved
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.calendar.feature.event.presentation.EventFormExits
 import com.otusfoss.calendar.feature.event.presentation.EventFormSources
 import com.otusfoss.calendar.feature.event.presentation.EventFormState
-import com.otusfoss.calendar.feature.event.presentation.EventSaving
 import com.otusfoss.calendar.feature.event.presentation.screens.EventFormScreen
 
 /** The form for a new event or for changing one. */
@@ -25,7 +26,7 @@ internal fun EventFormPage(
     context: PageContext,
 ) {
     val state = rememberFormState(page, context)
-    LaunchedEffect(page) { RefusedForm.opened(page) }
+    LaunchedEffect(page) { RefusedFormPage.opened(page) }
     EventFormScreen(state)
 }
 
@@ -36,7 +37,6 @@ private fun rememberFormState(
 ): EventFormState {
     val services = context.states.services
     val scope = rememberCoroutineScope()
-    val saving = EventSaving(services.events, services.toasts, services.work)
     val sources =
         EventFormSources(
             services.events,
@@ -50,7 +50,7 @@ private fun rememberFormState(
             leave = { context.navigation.back(page) },
             save = { draft, series, form ->
                 context.navigation.back(page)
-                saving.save(draft, series) { RefusedForm.asked = ReopenedForm(page, form) }
+                services.eventSaving.save(draft.copy(form = ReopenedForm(page, form).saved()), series)
             },
         )
     val target = page.target
@@ -65,25 +65,49 @@ private fun rememberFormState(
         )
     }
     return rememberSaveable(page, saver = listSaver(save = { it.saved() }, restore = build)) {
-        build(RefusedForm.kept(page))
+        build(RefusedFormPage.kept(page))
     }
 }
 
 private class ReopenedForm(
     val page: CalendarPage.EventForm,
     val values: List<String>,
-)
+) {
+    fun saved(): List<String> = page.copy(parent = CalendarPage.Schedule).saved() + values
+}
+
+/** Reads what [ReopenedForm.saved] wrote; null when it is not a form. */
+private fun List<String>.readForm(): ReopenedForm? {
+    val text = iterator()
+    val page = text.readPage() as? CalendarPage.EventForm ?: return null
+    return ReopenedForm(page, text.asSequence().toList())
+}
 
 /**
  * A form whose save was refused, held from its toast's action until it shows again. The action can
  * outlive the screen that saved, so `App` shows the form, over whichever page is open by then.
  */
-private object RefusedForm {
-    var asked: ReopenedForm? by mutableStateOf(null)
+internal object RefusedFormPage {
+    private var asked: ReopenedForm? by mutableStateOf(null)
     private var placed: ReopenedForm? = null
 
+    /** Asks for the form that a refused event was saved with, as [text]. */
+    fun ask(text: List<String>) {
+        asked = text.readForm()
+    }
+
+    /** Runs [show] with the page of the form asked for, over the [open] one. */
+    @Composable
+    fun Reopen(
+        open: CalendarPage,
+        show: (CalendarPage) -> Unit,
+    ) {
+        val form = asked ?: return
+        LaunchedEffect(form) { show(over(form, open)) }
+    }
+
     /** The page for [asked] over [open], so back returns there as it was, and the two never share state. */
-    fun over(
+    private fun over(
         asked: ReopenedForm,
         open: CalendarPage,
     ): CalendarPage {
@@ -99,14 +123,4 @@ private object RefusedForm {
         placed = null
         asked = null
     }
-}
-
-/** Shows the form a refused save asked to see again over the [open] page. */
-@Composable
-internal fun ReopenRefusedForm(
-    open: CalendarPage,
-    show: (CalendarPage) -> Unit,
-) {
-    val asked = RefusedForm.asked ?: return
-    LaunchedEffect(asked) { show(RefusedForm.over(asked, open)) }
 }

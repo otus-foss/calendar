@@ -40,8 +40,7 @@ private fun CalendarPicker(
     form: EventForm,
     close: () -> Unit,
 ) {
-    val selected = form.calendar ?: return
-    CalendarPickSheet("Calendar", state.choices, selected, { state.edit { copy(calendar = it) } }, close)
+    CalendarPickSheet("Calendar", state.choices, form.calendar, { state.edit { copy(calendar = it) } }, close)
 }
 
 @Composable

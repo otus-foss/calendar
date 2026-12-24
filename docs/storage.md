@@ -45,6 +45,7 @@ so every object is kept by account too.
 | `event_names` | The device id of each event made here, by login, account, and server id | at once (`commit`) |
 | `people` | Each login's contacts and directory entries, for the people search | soon after (`apply`) |
 | `refusals` | What kind of change was refused, while the user has not been told | at once (`commit`) |
+| `refused_forms` | What was typed for a refused event, until the user has dealt with it | at once (`commit`) |
 
 An event made on this device gets a `device:` id. The server later gives it another, and the name
 store keeps the first one as its key, also after the cache is lost. A JMAP id holds no colon, so
@@ -63,12 +64,15 @@ copy is more than five minutes old, and removing the login removes its entries. 
 `SealedCalendarCache` seals every object's JSON and every named value with Core's `TextCipher`,
 tied to its login, account, kind, and id, so a row copied over another does not open. Login ids,
 account ids, kinds, and object ids stay readable, because the database finds rows by them. The
-two device stores must be `SealedMapStore`s: a waiting change carries event text.
+device stores must be `SealedMapStore`s: a waiting change and a refused form carry event text.
 
 A text that does not open reads as missing. A missing event state means the next sync reads that
 account in full. So that no event stays missing, an account loses its state when one of its event
 rows no longer opens or reads, or when its events are kept but the account list does not name it.
 When the cache cannot be read at all, as while the database is locked, the login counts as unread.
+So does a login whose account list or one of whose calendars no longer opens. An account missing from
+an unread login is not gone: `CalendarRepository.removed` is true only once the login was read in full
+without it.
 The next sync reads its kept copy again before it asks the server, so its events come back offline
 too. If the copy still cannot be read, that sync reads the login in full, whatever states are saved.
 Saved logins that cannot be listed are listed again by the next sync in the same way. Until
@@ -185,6 +189,11 @@ A change refused with nobody waiting for it, such as during a sync, is in
 `DeviceCalendars.refusals`. `ChangeToasts` collects it while the app is on screen. The kind is read
 from what the change does, so a refusal is counted once with what depended on it.
 
+The event form is the exception. Its text goes with the change (`WaitingChange.form`), and a refusal
+moves it to `DeviceCalendars.refusedForms`, whoever waits for the change. `EventSaving` offers it
+again with a toast, also after a restart, until the user opens the form or puts the toast away.
+Removing the login drops its forms.
+
 ### The default calendar
 
 `DefaultCalendarPick` saves a pick on the device at once and sends it as its account's default.
@@ -252,14 +261,18 @@ Other failures:
 - **A problem of one login** leaves the others running. The status shows the problem the user can
   do most about: `SignIn`, then `Server`, then `Offline`.
 - **A login removed while it syncs**: its requests are canceled and nothing it fetched is saved.
-  Its rows, waiting changes, and names are deleted. A change still waiting for it is lost, and so
+  Its rows are deleted first. Its waiting changes and names go once its credentials are gone, so a
+  removal that stops before that, as when the screen it started on closes, loses none of them. A change still waiting for it is lost, and so
   is one of another login that needs it, such as the delete of a move into the removed login, so the
   event stays where it was. The question before a removal on the Accounts page counts the login's
   waiting changes and says that they will be lost.
 - **A cache that cannot be erased** stops the removal (`LoginLifecycleException`).
 - **A broken database**: after a lasting failure the cache continues in memory until the next
   start, and sync reads everything again. A locked database fails only that operation.
-- **A disk that cannot save**: what came from the server still shows.
+- **A disk that cannot save**: what came from the server still shows. A change of the user counts as
+  refused and does not show, also with a connection, so the form comes back instead of an event that the
+  next start would not have. What the queue could not note, such as an Undo or a change the server took,
+  is saved with the next change of the state.
 
 A send that leaves something waiting for the network or the server, from a change or from a sync,
 calls the platform back, which queues a background job. `DeviceCalendars.sendWaiting` sends what

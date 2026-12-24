@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.app
 
+import com.otusfoss.calendar.app.pages.RefusedFormPage
 import com.otusfoss.calendar.core.calendars.data.StoredCalendarRepository
 import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
 import com.otusfoss.calendar.core.events.data.EventMoves
@@ -20,6 +21,7 @@ import com.otusfoss.calendar.core.settings.domain.SettingsRepository
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
+import com.otusfoss.calendar.feature.event.presentation.EventSaving
 import com.otusfoss.calendar.feature.imports.data.JmapCalendarImporter
 import com.otusfoss.calendar.feature.imports.data.readFiles
 import com.otusfoss.calendar.feature.imports.domain.CalendarFilePicker
@@ -169,10 +171,16 @@ class CalendarServices(
     /** The default calendar the user picks, kept in step with its server's answer. */
     internal val defaultCalendar by lazy { DefaultCalendarPick(settings, calendars) }
 
+    /** Saves the event form and offers it again when the event could not be saved. */
+    internal val eventSaving by lazy {
+        EventSaving(events, deviceCalendars.refusedForms, toasts, work, RefusedFormPage::ask)
+    }
+
     /** Says what became of the user's changes, with Undo for those that wait for it. */
     internal val changes by lazy {
         // Followed from the start, so a default the server turns down later is taken back too.
         work.launch { defaultCalendar.follow() }
+        work.launch { eventSaving.offerRefused() }
         ChangeToasts(toasts, work, visibility.shown, deviceCalendars.refusals)
     }
 
