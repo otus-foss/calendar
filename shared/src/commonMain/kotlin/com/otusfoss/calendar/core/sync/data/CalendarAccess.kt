@@ -44,5 +44,9 @@ private fun CopyState.isShared(account: AccountKey): Boolean = accounts[account]
 private fun List<JsonObject>.readableIds(): Set<String> =
     filter { it.mayRead() }.mapNotNullTo(HashSet()) { it.text("id") }
 
-private fun JsonObject.mayRead(): Boolean =
-    ((this["myRights"] as? JsonObject)?.get("mayReadItems") as? JsonPrimitive)?.booleanOrNull == true
+private fun JsonObject.mayRead(): Boolean = allows("mayReadItems")
+
+/** Whether the user has the [right] of `myRights` in this calendar. */
+internal fun JsonObject.allows(right: String): Boolean = (this["myRights"] as? JsonObject)?.flag(right) == true
+
+internal fun JsonObject.flag(name: String): Boolean = (this[name] as? JsonPrimitive)?.booleanOrNull == true

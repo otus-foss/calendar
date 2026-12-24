@@ -32,6 +32,7 @@ import com.otusfoss.core.jmap.login.JmapLogin
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlin.time.Instant
 
 /** The `Calendar` type as raw JSON: the cache keeps the whole object. */
 private val RawCalendarType = JmapType("Calendar", JmapCapability.CALENDARS, JsonObject.serializer())
@@ -75,6 +76,8 @@ internal class AccountAnswer(
     private val calendarList: () -> List<JsonObject>,
     private val identityList: () -> List<ParticipantIdentity>,
     private val changePage: (() -> EventChangesPage)?,
+    /** The first page of what changed in the mails; null for an account whose mails are not read. */
+    val mailPage: (() -> MailChanges)?,
 ) {
     fun calendars(): List<JsonObject> = calendarList()
 
@@ -109,17 +112,27 @@ internal class CalendarAccountCalls(
 ) {
     val getBatch: Int get() = session.getBatch
     val setBatch: Int get() = session.setBatch
+    val callBatch: Int get() = session.callBatch
 
-    /** Calendars, addresses and, from [eventState], the changes to events, in one request. */
-    suspend fun read(eventState: String?): AccountAnswer {
+    /**
+     * Calendars, addresses and, from [eventState], the changes to events, in one request. With them
+     * come the changes to mails since [mailState], or without one the recent mails before [now].
+     */
+    suspend fun read(
+        eventState: String?,
+        mailState: String?,
+        now: Instant,
+    ): AccountAnswer {
         lateinit var calendars: JmapCall<GetResult<JsonObject>>
         lateinit var identities: JmapCall<GetResult<ParticipantIdentity>>
         var changes: ChangeCalls? = null
+        var mails: ((JmapResponse) -> MailChanges)? = null
         val response =
             connection.send {
                 calendars = call(GetMethod(RawCalendarType, accountId))
                 identities = call(GetMethod(ParticipantIdentityType, accountId))
                 changes = eventState?.let { changeCalls(it) }
+                if (session.readsMail(accountId)) mails = mailChanges(accountId, mailState, getBatch, now)
             }
         return AccountAnswer(
             calendarList = { response[calendars].list },
@@ -130,6 +143,7 @@ internal class CalendarAccountCalls(
                     .sortedByDescending { it.isDefault }
             },
             changePage = changes?.let { calls -> { calls.page(response) } },
+            mailPage = mails?.let { read -> { read(response) } },
         )
     }
 

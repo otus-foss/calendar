@@ -13,8 +13,8 @@ import com.otusfoss.calendar.testing.ALEX_HOME
 import com.otusfoss.calendar.testing.TestDevice
 import com.otusfoss.calendar.testing.event
 import com.otusfoss.calendar.testing.start
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -87,12 +87,16 @@ internal class Invited(
 
 /** Syncs [device], then reads its invitations. Details come from the stored event, as the page reads them. */
 internal suspend fun TestScope.invited(device: TestDevice): Invited {
-    val calendars = start(device)
+    val calendars = start(device, NOW)
     calendars.sync.refresh()
     val day = LocalDate(2026, 3, 2)
     val details = { key: OccurrenceKey ->
-        calendars.events.event(key.event).map { stored ->
-            stored?.let { EventDetails(Occurrence(key, ALEX_HOME, it.title, EventTime.wholeDays(day))) }
+        combine(calendars.events.event(key.event), calendars.events.invitations) { stored, mailed ->
+            (stored ?: mailed[key.event])?.let {
+                EventDetails(
+                    Occurrence(key, ALEX_HOME, it.title, EventTime.wholeDays(day)),
+                )
+            }
         }
     }
     val repository =

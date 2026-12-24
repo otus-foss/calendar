@@ -3,6 +3,7 @@ package com.otusfoss.calendar.core.sync.data
 import com.otusfoss.calendar.core.cache.CacheKind
 import com.otusfoss.calendar.core.cache.CalendarCache
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
+import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.bareAddress
@@ -19,13 +20,15 @@ internal class AccountReading(
     private val session: LoginGuard.LoginSession,
     private val cache: CalendarCache,
     private val copy: DeviceCopy,
+    private val clock: DeviceClock,
 ) {
     /** With [full], the events are read in full, whatever state is saved. */
     suspend fun read(full: Boolean) {
         val saved = if (full) null else cache.readValue(account.loginId, eventStateName(account.accountId))
-        val answer = calls.read(saved)
+        val answer = calls.read(saved, copy.read().mail[account]?.state, clock.clock.now())
         val reread = keep(answer)
         if (saved == null || reread || !apply(saved, pageOrNull { answer.changes() })) readAll()
+        answer.mailPage?.let { MailReading(account, calls, session, copy, clock).read(it) }
     }
 
     /**
