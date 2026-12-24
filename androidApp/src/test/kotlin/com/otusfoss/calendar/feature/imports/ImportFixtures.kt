@@ -7,11 +7,12 @@ import com.otusfoss.calendar.feature.imports.domain.FileEvent
 import com.otusfoss.calendar.feature.imports.domain.FileImport
 import com.otusfoss.calendar.feature.imports.domain.ImportResult
 
-/** A calendar file called [name] with [count] events, `<name>-1` and on. */
+/** A calendar file called [name] with [count] events, `<name>-1` and on, in [color]. */
 internal fun calendarFile(
     name: String,
     count: Int,
-) = CalendarFile(name, (1..count).map { FileEvent("$name-$it", "") })
+    color: String? = null,
+) = CalendarFile(name, (1..count).map { FileEvent("$name-$it", "") }, color = color)
 
 /** Keeps what it was asked to import and answers with [result]. */
 internal class FakeCalendarImporter(

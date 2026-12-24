@@ -65,6 +65,7 @@ private class Component(
 
 private class CalendarFileReader {
     private var calendarName: String? = null
+    private var color: String? = null
     private var open: Component? = null
     private val components = mutableListOf<Component>()
 
@@ -74,13 +75,14 @@ private class CalendarFileReader {
             component != null -> component.add(property)
             property.name == "BEGIN" -> begin(property)
             property.name in CALENDAR_NAMES -> calendarName = calendarName ?: property.value.unescaped()
+            property.name in CALENDAR_COLORS -> color = color ?: property.value
         }
     }
 
     fun file(fileName: String): CalendarFile {
         val (events, zones) = components.partition { it.name == EVENT }
         val named = calendarName?.takeIf { it.isNotBlank() } ?: fileName.withoutExtension()
-        return CalendarFile(named, events.grouped(), zones.joinToString("") { it.text() })
+        return CalendarFile(named, events.grouped(), zones.joinToString("") { it.text() }, color)
     }
 
     private fun begin(property: Property) {
@@ -144,6 +146,9 @@ private val SPECIAL = Regex("""[\\;,]""")
 
 /** The name most calendars write, and the one of RFC 7986, section 5.1. */
 private val CALENDAR_NAMES = setOf("X-WR-CALNAME", "NAME")
+
+/** The color of RFC 7986, section 5.9, and the one Apple writes. */
+private val CALENDAR_COLORS = setOf("COLOR", "X-APPLE-CALENDAR-COLOR")
 
 private const val BYTE_ORDER_MARK = "\uFEFF"
 private const val CALENDAR = "VCALENDAR"

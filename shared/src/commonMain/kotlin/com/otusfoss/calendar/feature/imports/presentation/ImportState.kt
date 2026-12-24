@@ -9,6 +9,7 @@ import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
 import com.otusfoss.calendar.core.calendars.domain.calendars
 import com.otusfoss.calendar.core.calendars.presentation.colorsByUse
 import com.otusfoss.calendar.core.calendars.presentation.css
+import com.otusfoss.calendar.core.calendars.presentation.cssColor
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
 import com.otusfoss.calendar.feature.imports.domain.CalendarFile
 import com.otusfoss.calendar.feature.imports.domain.CalendarFilePicker
@@ -21,6 +22,7 @@ import com.otusfoss.calendar.feature.imports.domain.PickedFile
 import com.otusfoss.calendar.feature.imports.domain.PlannedFile
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -98,7 +100,7 @@ class ImportState(
         }
     }
 
-    /** What to send of each file. New calendars get different colors. */
+    /** What to send of each file. New calendars whose file has no color get different ones. */
     private fun List<PlannedFile>.imports(): List<FileImport> {
         val colors =
             calendars.accounts.value
@@ -107,12 +109,15 @@ class ImportState(
                 .colorsByUse()
         return filter { it.imports }.mapIndexedNotNull { index, planned ->
             when (val target = planned.target) {
-                ImportTarget.NewCalendar -> ImportCalendar.New(planned.file.name, colors[index % colors.size].css)
+                ImportTarget.NewCalendar -> planned.file.inNewCalendar(colors[index % colors.size])
                 is ImportTarget.Existing -> ImportCalendar.Existing(target.calendar.id)
                 ImportTarget.Nowhere, ImportTarget.Unset -> null
             }?.let { FileImport(planned.file, planned.fresh, it) }
         }
     }
+
+    private fun CalendarFile.inNewCalendar(fallback: FolderColor) =
+        ImportCalendar.New(name, cssColor(color) ?: fallback.css)
 
     private fun say(
         text: String,
