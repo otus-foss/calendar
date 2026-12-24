@@ -36,7 +36,8 @@ private enum class PanelRoom { Dates, Search, None }
 
 /**
  * The Schedule's panel: the chevron, the month's pill, and the week strip that opens into the month
- * and the year. In the Month view it rests on the month, or keeps only the header in a short window.
+ * and the year. In the Month view it rests on the month and opens on its events, or keeps only the
+ * header in a short window.
  * While search is open it takes the header and the room.
  */
 @Composable
@@ -50,8 +51,8 @@ internal fun SchedulePanel(
     onOpenNavigation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val month = ui.view == ScheduleView.Month
-    LaunchedEffect(month) { if (month) room.show(DateStop.Week) }
+    val onPage = ui.monthOnPage()
+    LaunchedEffect(onPage) { if (onPage) room.expansion.collapse() }
     val pills = search?.pills
 
     ContextPanel(
@@ -101,7 +102,6 @@ private fun panelMotion(
     search: ScheduleSearch?,
     resting: RestingRoom,
 ): PanelMotion {
-    val month = ui.view == ScheduleView.Month
     val onPage = ui.monthOnPage()
     val searching = search?.open == true
     // Search's room stays in use after it closes until it has shut, so the panel shrinks smoothly.
@@ -117,7 +117,7 @@ private fun panelMotion(
         if (searchRoom) {
             search.expansion.takeIf { search.results == null || it.expanded }
         } else {
-            room.expansion.takeIf { !month }
+            room.motion {}.expansion.takeIf { !onPage }
         }
     return PanelMotion(
         expansion = drags,
@@ -159,12 +159,7 @@ private fun Dates(
         ui.month,
         dates,
         onSelect = { picked ->
-            if (ui.view == ScheduleView.Month) {
-                controls.pickInMonth(picked.start)
-            } else {
-                controls.select(picked.start)
-                room.show(DateStop.Week)
-            }
+            if (ui.view == ScheduleView.Month) controls.pickInMonth(picked.start) else controls.select(picked.start)
         },
         // Fading out over a month on the page, its report of the day's month would undo a turn there.
         onShow = { if (!onPage) controls.show(it) },
@@ -187,7 +182,7 @@ private fun Header(
     }
     search.Header(pill) {
         scope.launch {
-            room.show(DateStop.Week)
+            room.expansion.collapse()
             snapshotFlow { room.expansion.expanded }.first { !it }
             search.open()
         }
@@ -204,7 +199,7 @@ private fun SchedulePill(
     val today: (() -> Unit)? = if (ui.awayFromToday) controls::showToday else null
     Crossfade(ui.view == ScheduleView.Month, animationSpec = motionTween()) { month ->
         if (month) {
-            MonthPill(ui.month, { controls.page(-1) }, { controls.page(1) }, Modifier.fillMaxWidth(), today)
+            MonthPill(ui.month, { controls.page(-1) }, { controls.page(1) }, Modifier.fillMaxWidth(), today, room)
         } else {
             MonthPill(ui.month, room, Modifier.fillMaxWidth(), today)
         }

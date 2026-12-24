@@ -89,7 +89,7 @@ class ScheduleStateEventsTest {
         }
 
     @Test
-    fun aCalendarHiddenWhileItsDayShowsLosesItsEventsAndDot() =
+    fun aCalendarHiddenWhileItsDayShowsLosesItsEvents() =
         runTest {
             val schedule = ScheduleFixture(this)
 
@@ -100,26 +100,23 @@ class ScheduleStateEventsTest {
                 schedule.events.events.value
                     .filter { it.calendar != gallery }
 
-            assertEquals(
-                2,
-                schedule.ui.days
-                    .calendarsOn(october(14))
-                    .size,
+            assertTrue(
+                schedule.ui.days.events
+                    .none { it.calendar == gallery },
             )
             assertEquals(6, schedule.titles(october(14))?.size)
         }
 
     @Test
-    fun aDayHasOneDotPerCalendarInTheOrderOfItsEvents() =
+    fun theMonthGetsEachLoadedEventOnceInTheOrderOfADay() =
         runTest {
             val schedule = ScheduleFixture(this)
 
-            val calendars =
-                schedule.ui.days
-                    .calendarsOn(october(14))
-                    .map { schedule.ui.calendarNames[it.calendar] }
+            val events = schedule.ui.days.events
 
-            assertEquals(listOf("Personal", "Work", "Gallery"), calendars)
+            assertEquals(SampleEvents.printFair, events.first())
+            assertEquals(SampleEvents.all.toSet(), events.toSet())
+            assertEquals(SampleEvents.all.size, events.size)
         }
 
     @Test
@@ -136,15 +133,17 @@ class ScheduleStateEventsTest {
         }
 
     @Test
-    fun aDeclinedEventGivesItsDayNoDot() =
+    fun theMonthGetsOnlyTheChosenAccountsEvents() =
         runTest {
             val schedule = ScheduleFixture(this)
-            schedule.events.events.value = SampleEvents.all.map { it.copy(declined = true) }
 
-            assertTrue(
-                schedule.ui.days
-                    .calendarsOn(october(14))
-                    .isEmpty(),
+            schedule.account = SampleCalendars.home
+
+            assertEquals(
+                setOf(SampleCalendars.personal.key),
+                schedule.ui.days.events
+                    .map { it.calendar }
+                    .toSet(),
             )
         }
 

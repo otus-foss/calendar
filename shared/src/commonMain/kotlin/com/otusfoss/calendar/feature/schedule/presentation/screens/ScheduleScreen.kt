@@ -25,12 +25,10 @@ import com.otusfoss.calendar.feature.schedule.presentation.components.calendarDa
 import com.otusfoss.calendar.feature.schedule.presentation.components.rememberKeptDateRoom
 import com.otusfoss.calendar.feature.schedule.presentation.components.restingRoom
 import com.otusfoss.core.designsystem.calendar.grid.components.pinchSteps
-import com.otusfoss.core.designsystem.calendar.month.components.DateStop
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
 import com.otusfoss.core.designsystem.shared.actionbar.components.barReach
 import com.otusfoss.core.designsystem.shared.actionbar.elements.BarFade
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
-import com.otusfoss.core.designsystem.shared.panels.components.PanelExpansion
 import com.otusfoss.core.designsystem.theme.tokens.core.Sizes
 import kotlinx.datetime.LocalDateTime
 
@@ -67,7 +65,7 @@ fun ScheduleScreen(
             ViewOrResults(search?.results, padding, Modifier.weight(1f).fillMaxWidth()) {
                 val pinching = Modifier.pinchSteps(onSpread = controls::spread, onPinch = controls::pinch)
                 val barRoom = padding.barReach()
-                Box(Modifier.restingHeight(resting.missing, barRoom, room.expansion::yearShown).then(pinching)) {
+                Box(Modifier.restingHeight(resting.missing, barRoom, room::alone).then(pinching)) {
                     ScheduleBody(ui, controls, actions, dates, padding)
                 }
             }
@@ -95,22 +93,19 @@ private fun ViewOrResults(
 
 /**
  * Keeps the view at its resting height while the panel's dates are away, [missing] that much, so its
- * scroll is never cut short. The view fades out with the [year], which stands alone, and as search's
+ * scroll is never cut short. The view fades out as far as the open dates stand [alone], and as search's
  * room closes in on the [bar], or slivers of it would stay beside the bar.
  */
 private fun Modifier.restingHeight(
     missing: Dp,
     bar: Dp,
-    year: () -> Float,
+    alone: () -> Float,
 ) = layout { measurable, constraints ->
     val view = measurable.measure(constraints.offset(vertical = -missing.roundToPx()))
     val aboveBar = view.height - bar.toPx()
     layout(view.width, constraints.maxHeight) {
-        val shown = minOf(aboveBar / Sizes.edgeFade.toPx(), 1f - year())
-        // Not placed once gone, so nothing under the year takes a tap.
+        val shown = minOf(aboveBar / Sizes.edgeFade.toPx(), 1f - alone())
+        // Not placed once gone, so nothing under the open dates takes a tap.
         if (shown > 0f) view.placeWithLayer(0, 0) { alpha = shown }
     }
 }
-
-/** How much of the way from the month to the year a panel with a date room is, from 0 to 1. */
-private fun PanelExpansion.yearShown(): Float = (position - DateStop.Month.ordinal).coerceIn(0f, 1f)

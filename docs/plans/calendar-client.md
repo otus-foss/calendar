@@ -44,6 +44,13 @@ all three. Pages slide, keep their state, and survive rotation and process death
   day lists that day instead, under its own heading. A window under 480 dp tall has no room for that,
   so the month is a card there that scrolls with the events. Its label in the pill has no chevron, and
   ‹ › change the month.
+- **The month opens** in the Month view. Dragging the panel down stretches the month to just above the
+  action bar, and its lines and dots grow into bars with the events' names, following the finger. The
+  list under it fades out. A bar looks like the event's block in Day and 3 days: dashed while proposed,
+  dim on slanted lines when declined. A day has its lines first, the longest on top, then its other
+  whole-day events, then the rest by start time. Tapping anywhere in a day closes the month on that
+  day's list, and back closes it too. Bars are not buttons. ‹ ›, Today and swipes turn it while it is
+  open. In a window under 480 dp tall nothing opens.
 - **Holding an event** in a list lifts its row, dims the rest of the app, and shows its actions under
   it. A block in Day or 3 days keeps the menu at the finger.
 - **Sideways swipes** on the page move by one day, three days, or one month. On the week strip they
@@ -56,7 +63,10 @@ all three. Pages slide, keep their state, and survive rotation and process death
   page down, as in `agenda-month-open`. The year stands alone: the page fades out as it opens.
 - **Today** stands at the end of the pill only while another day is selected or another month shows,
   and leads back. It fades in and out.
-- **Dots** on a day: up to three, one per calendar with events that day, whole-day ones too.
+- **Lines and dots** under the days, in the strip and the month: an event of several whole days, or of at
+  least 24 hours over more than one day, is one line under its days, at most two above each other. Every
+  other event gives its days a dot: up to three, one per calendar, below the lines. A declined event has
+  neither and shows in the open month only.
 - **New event** starts on the selected day at the next full hour, or at 09:00 on another day than
   today, and lasts 30 minutes. Holding an empty time in Day or 3 days opens the form at that time,
   rounded down to 15 minutes, with a haptic tick.
@@ -211,8 +221,9 @@ main path. The sample clock stands at Wednesday, 14 October 2026, 13:40 in Zuric
 
 | Part | Values |
 | --- | --- |
-| Week strip | 16 from the side, 6 under the header row; 7 cells, each with a 46×62 fill, corner `button`; letter `detail` `text3`, `text2` on the fill; number `body` regular, today semibold `accentLight`; dots 5, gap 3; selected `selectedFill`; 3 days one joined band |
-| Panel at rest | the strip or the month, 2 more, then the grab handle's row of 28, which stays empty under the Month view |
+| Week strip | 16 from the side, 6 under the header row; 7 cells, each with a 46×62 fill, corner `button`; letter `detail` `text3`, `text2` on the fill; number `body` regular, today semibold `accentLight`; dots 5, gap 3; lines 5 tall, dots under a line 1.5 below it; selected `selectedFill`; 3 days one joined band |
+| Open month | weeks share the height; number 3 from the top; bar one line of `badge` and 1 above and below, 2 apart, corner 4, the block's color strip 2.5 wide at its start |
+| Panel at rest | the strip or the month, 2 more, then the grab handle's row of 28 |
 | Month pill | 40 from the left, 312×44, fill `strokeBgDark`, padding 18 and 4, gap 8, chevron 14 in `text2`, arrows 16 |
 | Page heading | 20 from the left, 20 above, 8 below, `title` semibold; cards 8 from the side |
 | Event row | flat on the page, 64 tall, 20 from the side, gap 14; time column 44: start `label` `text1` over end `label` `text3`; bar 3×40; title `body` semibold; place `label` `text2`; held, it is a card on `bgDark`, corner `surface` |
@@ -288,7 +299,7 @@ Owns `shared/panels`, `shared/dates`, and the new `calendar/month`. Pictures `ag
 - `WeekStrip`, `MonthGrid`, and `DateRoom`, which holds week, month, and year as the panel's stops:
   the strip's week grows into the month's row and the month into its place in the year, following the
   finger, with the paging described under Schedule. Values and callbacks only: shown month, selected
-  days (one or three), today, dots by day, week start.
+  days (one or three), today, events, week start.
 - `MonthPill`: label, chevron, optional Today, optional arrows. `MonthCard` for the page.
 - Check that `SpecificDatePicker` fits `date`; if the sheet is missing, compose it from the grid.
 - A sideways swipe that starts on the strip or a grid pages it and never opens the sidebar. One on

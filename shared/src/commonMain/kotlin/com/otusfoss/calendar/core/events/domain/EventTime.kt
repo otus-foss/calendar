@@ -12,6 +12,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 
 /** From [start] to [end] on the device's clock. An [allDay] event ends at the midnight after its last day. */
 data class EventTime(
@@ -26,6 +27,12 @@ data class EventTime(
 
     /** Every day it touches. */
     val days: LocalDateRange get() = start.date..lastDay
+
+    /**
+     * Whether it is one stretch over its days rather than an event that runs past midnight: whole days, or at
+     * least 24 hours.
+     */
+    val joinsDays: Boolean get() = lastDay > start.date && (allDay || end >= start.after(24.hours))
 
     /** Whether it shares any time with [other]. Events that only meet, one ending as the other starts, do not. */
     fun overlaps(other: EventTime): Boolean = start < other.end && other.start < end

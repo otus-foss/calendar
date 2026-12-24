@@ -59,6 +59,11 @@ Others follow from how the app works:
 - Agenda shows only the selected day. A sideways swipe goes to the next one.
 - In Month, arrows and swipes turn the month and leave the selected day. The page lists what is left
   of today and all of tomorrow.
+- A third event over several days in the same week has a dot on each of its days instead of a line. In the
+  open month it is one bar like the others.
+- An event from midnight to the next midnight counts as one day, so it has a dot.
+- The names of declined events in the open month are in `text2`. In `text3`, as on a block in Day, they reach
+  a contrast of only 3.2:1 at this size.
 - A day one page away slides in. A farther one shows at once.
 - The chevron of Invitations and Settings goes back to Schedule, and a swipe opens the sidebar.
 - The week starts by the device's region. Times always have 24 hours.

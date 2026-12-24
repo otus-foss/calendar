@@ -29,7 +29,10 @@ New event starts on the selected day: at the next full hour today, at 09:00 on a
 ## Views
 
 The four views share one `DateRoom` in the panel. The Month view passes `restsAt` the month, so the
-week strip unfolds into it. A short window (`isShortWindow`) has no room for a month in the panel,
+week strip unfolds into it. Dragged down, the month opens on `DateStop.Events`, where each event is a
+bar with its name. `room.alone` fades the page under it, as under the year. `ScheduleDays.events` gives
+the room every loaded event once, and `EventTime.joinsDays` says which of them are one line over their
+days. A short window (`isShortWindow`) has no room for a month in the panel,
 so the Month view puts it in a `MonthCard` on its page there and the panel keeps only its header.
 
 A held row lifts with its actions through `OccurrenceRow`, on every page that lists events.
