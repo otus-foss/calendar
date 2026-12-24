@@ -22,20 +22,20 @@ import com.otusfoss.calendar.feature.search.presentation.SearchDay
 import com.otusfoss.calendar.feature.search.presentation.formatResultDay
 import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.pages.elements.PageHeading
-import com.otusfoss.core.designsystem.shared.rows.elements.Caption
+import com.otusfoss.core.designsystem.shared.rows.elements.ListCaption
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import kotlinx.datetime.LocalDate
 
-/** What matches, in the panel's room, under small day captions. */
+/** What matches, in the panel's room, under day captions. */
 @Composable
 internal fun SearchMatches(
     panel: SearchPanel,
     modifier: Modifier,
 ) {
     ResultList(panel, panel.lists.room, PaddingValues(), modifier.fillMaxWidth()) { text ->
-        Caption(text, Modifier.padding(horizontal = PageTokens.textInset).padding(top = Spacing.gutter))
+        ListCaption(text)
     }
 }
 

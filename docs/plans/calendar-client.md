@@ -158,7 +158,8 @@ returns to the view as it was. ✕ clears the text, then the filters, and puts t
   sideways.
 - **Next free time** moves the outline to the free slot of the same length closest to the event's
   time on that day, in steps of 15 minutes, between 08:00 and 18:00 and not in the past, then on the
-  following days up to two weeks ahead. It shows only while someone is busy.
+  following days up to two weeks ahead. It shows only while someone is busy. When nothing is free,
+  the line that says who is busy reads "No free time in the next two weeks".
 - The button reads "Send invites" when all is well, "Keep 11:00 and send" when someone is busy at an
   unmoved time, and "Move to 10:15 and send" when it moved. It returns to the event, with the toast
   "Invites sent". When people were only taken off, it reads "Save", as on the form, and there is no toast.
@@ -172,7 +173,10 @@ returns to the view as it was. ✕ clears the text, then the filters, and puts t
   takes the color the user's calendars use least. A right the server does not give disables the control.
 - **Settings:** Accounts, Calendars, Default calendar, Reminder, and Appearance, which holds the
   Theme page, all with Core's rows. Default calendar is saved on the server as that account's default
-  and on the device as the account to use.
+  and on the device as the account to use. While the app may not show notifications, "Notifications are off"
+  stands under Reminder.
+- **First run:** Welcome, Connect, Notifications, Pick a look, You're set. The step about notifications asks
+  for the permission that reminders need, over a stack of example reminders.
 
 ### Reminders
 

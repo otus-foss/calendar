@@ -6,6 +6,7 @@ import com.otusfoss.core.accounts.presentation.AccountAvatars
 import com.otusfoss.core.avatar.toShared
 import com.otusfoss.core.avatar.ui.presentation.OwnAccount
 import com.otusfoss.core.avatar.ui.presentation.OwnAvatarsState
+import com.otusfoss.core.avatar.ui.presentation.kind
 import com.otusfoss.core.avatar.ui.presentation.toChipAvatarOr
 import com.otusfoss.core.designsystem.shared.people.components.ChipAvatar
 
@@ -27,6 +28,11 @@ internal class CalendarAccountAvatars(
         account: ConnectedAccount,
         email: String,
     ): ChipAvatar = own.avatar(account.own, email).toChipAvatarOr(account.name, email)
+
+    override fun kind(
+        account: ConnectedAccount,
+        email: String,
+    ): String = own.kind(account.own, email)
 }
 
 /** The picture the sidebar shows for the account [id], for the other Otus app; null for a generated one. */
