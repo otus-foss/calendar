@@ -50,7 +50,8 @@ class StoredEventRepository(
             .flowOn(work)
 
     override fun event(key: OccurrenceKey): Flow<EventDetails?> =
-        combine(snapshots, moves.all) { snapshot, moved -> snapshot.follow(key, moved) }
+        // A move is recorded before the events show it but can arrive after them, so it is read here.
+        combine(snapshots, moves.all) { snapshot, _ -> snapshot.follow(key, moves.all.value) }
             .distinctUntilChanged()
             .flowOn(work)
 
