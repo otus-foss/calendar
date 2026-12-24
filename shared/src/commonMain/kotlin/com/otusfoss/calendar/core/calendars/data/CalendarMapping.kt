@@ -19,7 +19,8 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * The accounts as screens show them, with waiting changes: logins in the order they were saved, each
- * login's own account before those shared with it. An account without calendars is left out.
+ * login's own account before those shared with it. An account without calendars is left out, unless
+ * they were read and the user can add the first one.
  */
 internal fun CopyState.calendarAccounts(): List<CalendarAccount> {
     val shown = shownCalendars().entries.groupBy({ it.key.account }, { it.value })
@@ -31,7 +32,8 @@ internal fun CopyState.calendarAccounts(): List<CalendarAccount> {
                 val calendars = userCalendars(key, account, shown[key].orEmpty())
                 val name = if (account.own) login.name else account.name
                 val mayCreate = account.mayCreateCalendar && !account.readOnly
-                CalendarAccount(key, name, account.addresses, calendars, mayCreate).takeIf { calendars.isNotEmpty() }
+                CalendarAccount(key, name, account.addresses, calendars, mayCreate)
+                    .takeIf { calendars.isNotEmpty() || (mayCreate && login.isRead) }
             }
     }
 }

@@ -133,6 +133,17 @@ class CalendarsScreenTest {
     }
 
     @Test
+    fun anAccountWithoutCalendarsHasNoSectionButTakesANewOne() {
+        val (studio, home) = SampleCalendars.accounts
+        show(CalendarsContent.Listed(listOf(studio, home.copy(calendars = emptyList()))), chosen = home.key)
+        compose.onNodeWithText("Studio").assertDoesNotExist()
+        compose.onNodeWithText("Home").assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("New calendar").performClick()
+        compose.onNodeWithText("Home").assertExists()
+    }
+
+    @Test
     fun calendarsOnTheirWayReadAsLoading() {
         show(CalendarsContent.Loading)
 

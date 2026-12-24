@@ -8,6 +8,7 @@ import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.calendars
+import com.otusfoss.calendar.core.calendars.domain.withCalendars
 import com.otusfoss.calendar.core.events.domain.EventQuery
 import com.otusfoss.calendar.core.events.domain.EventSearch
 import com.otusfoss.calendar.core.events.domain.Occurrence
@@ -182,7 +183,7 @@ private fun offeredOf(
     accounts
         .filter { chosen == null || it.key == chosen }
         .map { it.copy(calendars = it.calendars.filter { calendar -> calendar.shown }) }
-        .filter { it.calendars.isNotEmpty() }
+        .withCalendars
 
 /** Without picks of calendars that are not [offered] any more, which would filter without showing it. */
 private fun EventQuery.pickedFrom(offered: List<CalendarAccount>): EventQuery =

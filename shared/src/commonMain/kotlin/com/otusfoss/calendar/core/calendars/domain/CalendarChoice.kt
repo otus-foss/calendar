@@ -4,6 +4,10 @@ package com.otusfoss.calendar.core.calendars.domain
 val List<CalendarAccount>.calendars: List<UserCalendar>
     get() = flatMap { it.calendars }
 
+/** Without the accounts that have no calendar yet, which only New calendar and an import can use. */
+val List<CalendarAccount>.withCalendars: List<CalendarAccount>
+    get() = filter { it.calendars.isNotEmpty() }
+
 /** The calendar with [key]; null once it was removed. */
 fun List<CalendarAccount>.find(key: CalendarKey?): UserCalendar? = calendars.firstOrNull { it.key == key }
 

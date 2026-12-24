@@ -22,10 +22,14 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * A JMAP server with one calendar and its events, which can lose an event elsewhere, refuse every
- * change, or be out of reach. It answers a change it takes without storing it.
+ * A JMAP server with one calendar and its events, or [withCalendar] false an account that has none
+ * yet. It can lose an event elsewhere, refuse every change, or be out of reach. It answers a change
+ * it takes without storing it.
  */
-internal class EventServer {
+internal class EventServer(
+    withCalendar: Boolean = true,
+) {
+    private val calendars = if (withCalendar) CALENDAR else ""
     private val events = ConcurrentHashMap<String, String>()
     private val destroyed = ConcurrentHashMap.newKeySet<String>()
 
@@ -90,7 +94,7 @@ internal class EventServer {
     ): String {
         val fields =
             when (method) {
-                "Calendar/get" -> """"state": "0", "list": [$CALENDAR], "notFound": []"""
+                "Calendar/get" -> """"state": "0", "list": [$calendars], "notFound": []"""
                 "ParticipantIdentity/get" -> """"state": "0", "list": [$IDENTITY], "notFound": []"""
                 "CalendarEvent/get" -> """"state": "$state", "list": [${asked(arguments)}], "notFound": []"""
                 "CalendarEvent/query" -> query(arguments)
@@ -166,7 +170,7 @@ private fun JsonElement.title() =
 private const val CALENDARS = "urn:ietf:params:jmap:calendars"
 
 private const val SESSION = """{"capabilities": {"urn:ietf:params:jmap:core": {}, "$CALENDARS": {}},
-    "accounts": {"c1": {"name": "Studio", "accountCapabilities": {"$CALENDARS": {}}}},
+    "accounts": {"c1": {"name": "Studio", "accountCapabilities": {"$CALENDARS": {"mayCreateCalendar": true}}}},
     "primaryAccounts": {"$CALENDARS": "c1"}, "username": "alex@studio.test", "apiUrl": "/jmap/"}"""
 
 private const val IDENTITY = """{"id": "me", "name": "Alex Weber",

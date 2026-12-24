@@ -12,6 +12,7 @@ import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.core.calendars.domain.startingWith
+import com.otusfoss.calendar.core.calendars.domain.withCalendars
 import com.otusfoss.calendar.feature.calendars.presentation.CalendarsActions
 import com.otusfoss.calendar.feature.calendars.presentation.CalendarsContent
 import com.otusfoss.calendar.feature.calendars.presentation.components.LoadingCalendars
@@ -67,7 +68,7 @@ fun CalendarsScreen(
             CalendarsContent.Reading -> Unit
             CalendarsContent.Loading -> LoadingCalendars()
             CalendarsContent.NoLogins -> NoLogins(actions.onAccounts)
-            CalendarsContent.Empty -> NoCalendars()
+            is CalendarsContent.Empty -> NoCalendars()
             is CalendarsContent.Unreadable -> UnreadableCalendars(content.problem, actions)
             is CalendarsContent.Listed -> ListedCalendars(content, actions)
         }
@@ -92,9 +93,10 @@ private fun ListedCalendars(
     actions: CalendarsActions,
 ) {
     content.problem?.let { problem -> UnreadAccounts(content.unread, problem, actions) }
-    val only = content.accounts.singleOrNull()
+    val filled = content.accounts.withCalendars
+    val only = filled.singleOrNull()
     if (only == null) {
-        content.accounts.forEach { SettingsSection(it.name) { CalendarRows(it, actions) } }
+        filled.forEach { SettingsSection(it.name) { CalendarRows(it, actions) } }
     } else {
         CalendarRows(only, actions)
     }
