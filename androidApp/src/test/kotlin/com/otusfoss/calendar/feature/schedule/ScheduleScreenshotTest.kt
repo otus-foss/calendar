@@ -75,6 +75,13 @@ class ScheduleScreenshotTest {
         shot("schedule-month-day-selected", ScheduleScene(ScheduleView.Month)) { state.pickInMonth(october(24)) }
 
     @Test
+    fun monthOpen() = shot("schedule-month-open", ScheduleScene(ScheduleView.Month)) { openMonth() }
+
+    @Test
+    fun monthOpenLight() =
+        shot("schedule-month-open-light", ScheduleScene(ScheduleView.Month), ThemeBase.Light) { openMonth() }
+
+    @Test
     fun firstSync() {
         val syncing = SyncStatus(running = true)
         shot("schedule-first-sync", ScheduleScene(events = FakeEventRepository(emptyList()), status = syncing))
@@ -131,6 +138,10 @@ class ScheduleScreenshotTest {
     private fun tapPill() {
         compose.onNodeWithText("October 2026").performClick()
         compose.waitForIdle()
+    }
+
+    private fun openMonth() {
+        compose.dragDown(by = 0.4f)
     }
 
     private fun shot(

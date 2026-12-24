@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.events.domain.EventRepository
 import com.otusfoss.calendar.core.events.domain.Occurrence
+import com.otusfoss.calendar.core.events.domain.OccurrenceOrder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.BufferOverflow
@@ -47,7 +48,8 @@ private fun Occurrence.daysIn(range: LocalDateRange): LocalDateRange =
  * The loaded events the Schedule's views read, of the account [scope] or of all. The ones the user
  * declined are among them only if [showsDeclined].
  */
-class ScheduleDays internal constructor(
+@ConsistentCopyVisibility
+data class ScheduleDays internal constructor(
     private val loaded: List<LoadedDays>,
     private val scope: AccountKey?,
     private val showsDeclined: Boolean,
@@ -59,12 +61,15 @@ class ScheduleDays internal constructor(
             ?.filter { scope == null || it.calendar.account == scope }
             ?.filter { showsDeclined || !it.declined }
 
-    /** One event per calendar that has one on [day], in the day's order, for the dots. A declined one gives none. */
-    fun calendarsOn(day: LocalDate): List<Occurrence> =
-        on(day).orEmpty().filterNot { it.declined }.distinctBy { it.calendar }
-
-    /** Every loaded day. */
-    val days: Sequence<LocalDate> get() = loaded.asSequence().flatMap { it.range }.distinct()
+    /** Every event that touches a loaded day, in the order of a day. */
+    val events: List<Occurrence>
+        get() =
+            loaded
+                .flatMap { it.range }
+                .distinct()
+                .flatMap { on(it).orEmpty() }
+                .distinctBy { it.calendar to it.key }
+                .sortedWith(OccurrenceOrder)
 
     /** Whether no loaded day has an event, in any account. */
     val isEmpty: Boolean get() = loaded.all { it.isEmpty }

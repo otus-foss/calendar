@@ -35,6 +35,20 @@ class EventTimeTest {
     }
 
     @Test
+    fun wholeDaysJoinTheirDays() {
+        assertTrue(EventTime.wholeDays(day, next).joinsDays)
+        assertFalse(EventTime.wholeDays(day).joinsDays)
+    }
+
+    @Test
+    fun anEventWithHoursJoinsItsDaysFromADayOn() {
+        assertTrue(EventTime(at(14, 18), at(15, 18)).joinsDays)
+        assertFalse(EventTime(at(14, 18), at(15, 17)).joinsDays)
+        // A full day from midnight to midnight touches one date only.
+        assertFalse(EventTime(at(14, 0), at(15, 0)).joinsDays)
+    }
+
+    @Test
     fun eventsThatOnlyMeetDoNotOverlap() {
         val morning = EventTime(at(14, 9), at(14, 10))
         assertFalse(morning.overlaps(EventTime(at(14, 10), at(14, 11))))

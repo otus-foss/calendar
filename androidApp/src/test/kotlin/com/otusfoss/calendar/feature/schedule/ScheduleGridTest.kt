@@ -40,13 +40,16 @@ class ScheduleGridTest {
 
         val spoken =
             compose
-                .onNode(hasContentDescription("Studio standup", substring = true))
+                // The strip names its days' events too.
+                .onNode(named("Studio standup") and !named("October"))
                 .fetchSemanticsNode()
                 .config[SemanticsProperties.ContentDescription]
                 .joinToString()
 
         assertEquals(1, spoken.split("proposed").size - 1)
     }
+
+    private fun named(part: String) = hasContentDescription(part, substring = true)
 
     private fun show(scene: ScheduleScene) = with(scene) { compose.show() }
 
