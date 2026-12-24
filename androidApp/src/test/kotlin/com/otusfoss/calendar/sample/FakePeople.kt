@@ -6,6 +6,7 @@ import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.Invitation
 import com.otusfoss.calendar.core.events.domain.InvitationRepository
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.people.domain.Attendee
 import com.otusfoss.calendar.core.people.domain.Availability
@@ -63,19 +64,22 @@ class FakeAvailabilitySource(
     ): Map<Person, Availability> = people.associateWith { known[it] ?: Availability.Unknown }
 }
 
-/** Invitations in memory, which records each answer in [answers]. */
+/** Invitations in memory, which records each answer in [answers], and what it was for in [scopes]. */
 class FakeInvitationRepository(
     pending: List<Invitation> = listOf(SamplePeople.printFairPlanning),
 ) : InvitationRepository {
     override val pending = MutableStateFlow(pending)
     val answers = mutableListOf<Triple<OccurrenceKey, Answer, CalendarKey>>()
+    val scopes = mutableListOf<SeriesScope?>()
 
     override suspend fun answer(
         occurrence: OccurrenceKey,
         answer: Answer,
         calendar: CalendarKey,
+        scope: SeriesScope?,
     ): HeldChange {
         answers += Triple(occurrence, answer, calendar)
+        scopes += scope
         val before = pending.value
         pending.update { all -> all.filter { it.event.occurrence.key != occurrence } }
         return FakeHeldChange { pending.value = before }

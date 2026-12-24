@@ -10,6 +10,7 @@ import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.Invitation
 import com.otusfoss.calendar.core.events.domain.InvitationRepository
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.sync.data.StoredEvents
@@ -67,7 +68,9 @@ class StoredInvitationRepository(
         occurrence: OccurrenceKey,
         answer: Answer,
         calendar: CalendarKey,
+        scope: SeriesScope?,
     ): HeldChange {
+        require(scope != SeriesScope.Following) { "an answer never splits the organizer's series" }
         val event = occurrence.event
         require(calendar.account == event.account) { "an invitation stays in its account" }
         val addresses =
@@ -84,7 +87,7 @@ class StoredInvitationRepository(
                 .first()[event]
                 ?.takeIf { it.names(addresses) }
         val patch =
-            stored?.answered(occurrence.recurrenceId, addresses, answer.status, clock.zone())
+            stored?.answered(occurrence.recurrenceId, scope, addresses, answer.status, clock.zone())
                 ?: return ImpossibleChange
         return events.hold {
             if (calendar.id in stored.calendarIds) {

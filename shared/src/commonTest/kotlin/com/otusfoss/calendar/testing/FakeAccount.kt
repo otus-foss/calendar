@@ -23,6 +23,9 @@ class FakeAccount(
     val calendars = LinkedHashMap<String, JsonObject>()
     val events = LinkedHashMap<String, JsonObject>()
 
+    /** Each event as a client last changed it, before the server shortens its dates. Guests and organizers hear this. */
+    val written = mutableMapOf<String, JsonObject>()
+
     /** The data state: how many changes of events there were. */
     var state = 0
         private set

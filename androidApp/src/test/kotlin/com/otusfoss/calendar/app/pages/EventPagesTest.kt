@@ -132,6 +132,7 @@ class EventPagesTest {
 
         compose.waitForNode(hasText("Wednesday, 18 March 2026"))
         tap("Decline")
+        tap("Only this event")
         compose.waitForNode(hasContentDescription("New event"))
         // The answer is sent once its toast has gone.
         compose.waitFor { server.patches.isNotEmpty() }

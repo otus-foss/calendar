@@ -3,8 +3,8 @@ package com.otusfoss.calendar.feature.invitations.presentation.components
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.events.domain.EventDetails
+import com.otusfoss.calendar.core.events.presentation.EventAnswering
 import com.otusfoss.calendar.core.people.domain.Answer
-import com.otusfoss.calendar.feature.invitations.presentation.InvitationSources
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_check
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBar
@@ -12,20 +12,16 @@ import com.otusfoss.core.designsystem.shared.actionbar.components.BarAction
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 
 /**
- * The bar of someone else's event on its page, with the answer given marked. Another answer applies
- * at once, with Undo, and the page stays.
+ * The bar of someone else's event on its page, with the answer given marked. Another answer goes
+ * through [answering], and the page stays.
  */
 @Composable
 fun EventAnswerBar(
     details: EventDetails,
-    sources: InvitationSources,
+    answering: EventAnswering,
 ) {
     val given = details.people.firstOrNull { it.me }?.answer
-    val event = details.occurrence
-    AnswerBar(given, onAnswer = { answer ->
-        if (answer == given) return@AnswerBar
-        sources.changes.answered(answer) { sources.invitations.answer(event.key, answer, event.calendar) }
-    })
+    AnswerBar(given, onAnswer = { answer -> if (answer != given) answering.answer(details.occurrence, answer) })
 }
 
 /** Decline and Maybe as words beside Accept. The bar marks the [answer] already given. */

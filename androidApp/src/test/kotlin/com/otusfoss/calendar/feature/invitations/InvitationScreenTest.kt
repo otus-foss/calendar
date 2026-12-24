@@ -10,6 +10,9 @@ import androidx.compose.ui.test.performClick
 import com.otusfoss.calendar.MainActivity
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventDetails
+import com.otusfoss.calendar.core.events.domain.SeriesScope
+import com.otusfoss.calendar.core.events.presentation.EventAnswering
+import com.otusfoss.calendar.core.events.presentation.components.EventAnswerSheet
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.showInTheme
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
@@ -46,6 +49,7 @@ class InvitationScreenTest {
     private val invitations = FakeInvitationRepository()
     private val work = TestScope(UnconfinedTestDispatcher())
     private val changes = ChangeToasts(ToastState(), work, MutableStateFlow(true))
+    private val answering = EventAnswering(invitations, changes)
     private var backs = 0
 
     @After
@@ -57,9 +61,10 @@ class InvitationScreenTest {
     ): FakeEventRepository {
         val events =
             FakeEventRepository(listOf(invitation.occurrence, SampleEvents.invoices), mapOf(key to invitation))
-        val sources = InvitationSources(invitations, events, FakeCalendarRepository(), changes)
+        val sources = InvitationSources(invitations, events, FakeCalendarRepository(), changes, answering)
         compose.showInTheme(theme) {
             InvitationScreen(key, sources, onOpenClash = {}, clashActions = { emptyList() }, onBack = { backs++ })
+            EventAnswerSheet(answering)
         }
         return events
     }
@@ -96,6 +101,19 @@ class InvitationScreenTest {
         tapPrimary("Accept")
 
         assertEquals(listOf(answer(Answer.Accepted)), invitations.answers)
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun aRepeatingInvitationStaysUntilTheUserSaysWhichEvents() {
+        show(invitation = planning.event.copy(occurrence = planning.event.occurrence.copy(repeats = true)))
+
+        tapPrimary("Accept")
+        assertEquals(0, backs)
+        tap("Only this event")
+
+        assertEquals(listOf(answer(Answer.Accepted)), invitations.answers)
+        assertEquals(listOf(SeriesScope.This), invitations.scopes)
         assertEquals(1, backs)
     }
 

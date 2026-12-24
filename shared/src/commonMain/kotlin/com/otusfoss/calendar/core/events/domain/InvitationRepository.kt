@@ -18,13 +18,16 @@ interface InvitationRepository {
     val pending: Flow<List<Invitation>>
 
     /**
-     * Answers for the whole series, or for [occurrence] alone once the series has an answer and this
-     * one has another, or a time of its own. The event is kept in [calendar], which must be of the same
-     * account. The organizer hears of it when the change is sent.
+     * Answers for [occurrence] alone or for all of its series, as [scope] says, which is never
+     * [SeriesScope.Following]. Without a [scope] it is for what the organizer asked about: the whole
+     * series, or [occurrence] alone once the series has an answer and this one has another, or a time
+     * of its own. The event is kept in [calendar], which must be of the same account. The organizer
+     * hears of it when the change is sent.
      */
     suspend fun answer(
         occurrence: OccurrenceKey,
         answer: Answer,
         calendar: CalendarKey,
+        scope: SeriesScope? = null,
     ): HeldChange
 }

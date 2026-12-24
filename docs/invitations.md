@@ -8,6 +8,14 @@
 - The answer goes to the event's own calendar when the user may write to it, else the account's
   default, else its first writable one. The chip offers the account's other writable calendars.
 - A swipe or a held row on the list answers with that same calendar. The toast's Undo takes it back.
+  For a series it answers all of it, or one date when the organizer asked about that date alone.
+- Everywhere else a repeating event first asks "Only this event" or "All events": on the invitation, in
+  the event page's bar, and in the menu of a held event. `EventAnswering` asks and sends.
+- "Only this event" also works while the series has no answer. The other dates then keep waiting. "All
+  events" also replaces the answers given for single dates.
+- "This and future events" is not offered, since it would split the organizer's series.
+- Stalwart tells the organizer about one date only when the change names the answer on that date. So the
+  app also sends an answer that equals the one of the series. The server does not store it.
 - The event page shows `InvitationOfEvent` for someone else's event the user may answer. The bar
   marks the answer given; another answer, or another calendar, changes it.
 - An answer finds the user by calendar address or email, also in an invitation to one date alone.

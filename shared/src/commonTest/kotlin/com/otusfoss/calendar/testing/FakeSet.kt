@@ -46,6 +46,7 @@ internal class FakeSet(
             val error = refuse(id) ?: updateError(event, changed, stored)
             if (error != null) notUpdated[id] = setError(error)
             if (error == null && stored != null) {
+                account.written[id] = changed
                 account.putEvent(stored, id)
                 updated += id
             }

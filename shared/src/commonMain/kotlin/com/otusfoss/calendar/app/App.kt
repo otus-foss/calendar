@@ -19,6 +19,7 @@ import com.otusfoss.calendar.app.pages.AppSidebar
 import com.otusfoss.calendar.app.pages.RefusedFormPage
 import com.otusfoss.calendar.core.events.data.EventMoves
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import com.otusfoss.calendar.core.events.presentation.components.EventAnswerSheet
 import com.otusfoss.calendar.core.events.presentation.components.EventDeletionSheets
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastHost
 import com.otusfoss.core.designsystem.shared.pages.components.BottomClearance
@@ -82,6 +83,7 @@ fun App(
                     }
                 }
                 EventDeletionSheets(states.deletion)
+                EventAnswerSheet(states.answering)
                 CalendarImports(states)
                 ToastHost(states.toasts, Modifier.align(Alignment.BottomCenter))
                 AppSidebar(sidebar, page.destination, context)

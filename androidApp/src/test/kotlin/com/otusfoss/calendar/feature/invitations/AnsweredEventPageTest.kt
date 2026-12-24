@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.feature.invitations
 
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -15,13 +16,14 @@ import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.InvitationRepository
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.SeriesScope
+import com.otusfoss.calendar.core.events.presentation.EventAnswering
+import com.otusfoss.calendar.core.events.presentation.components.EventAnswerSheet
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.people.domain.Attendee
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.showInTheme
 import com.otusfoss.calendar.core.sync.domain.HeldChange
 import com.otusfoss.calendar.feature.event.EventPageHost
-import com.otusfoss.calendar.feature.invitations.presentation.InvitationSources
 import com.otusfoss.calendar.feature.invitations.presentation.components.EventAnswerBar
 import com.otusfoss.calendar.sample.FakeHeldChange
 import com.otusfoss.calendar.sample.FakeInvitationRepository
@@ -49,6 +51,7 @@ class AnsweredEventPageTest {
     private val nina = Attendee(SamplePeople.nina, Answer.Accepted)
     private val me = Attendee(Person("alex@studio.test", "Alex"), Answer.Declined, me = true)
     private val details = EventDetails(event, people = listOf(mara, nina, me))
+    private val scopes = mutableListOf<SeriesScope?>()
 
     /** Keeps the answer on the event, as the device's copy does at once. */
     private fun EventPageHost.invitations(): InvitationRepository =
@@ -57,7 +60,9 @@ class AnsweredEventPageTest {
                 occurrence: OccurrenceKey,
                 answer: Answer,
                 calendar: CalendarKey,
+                scope: SeriesScope?,
             ): HeldChange {
+                scopes += scope
                 val answered = details.people.map { if (it.me) it.copy(answer = answer) else it }
                 events.change(key, details.copy(people = answered))
                 return FakeHeldChange { events.change(key, details) }
@@ -67,8 +72,9 @@ class AnsweredEventPageTest {
     private fun show(): EventPageHost {
         val host =
             EventPageHost(event, details = details) {
-                val sources = InvitationSources(invitations(), events, calendars, changes)
-                state.details?.let { EventAnswerBar(it, sources) }
+                val answering = remember { EventAnswering(invitations(), changes) }
+                state.details?.let { EventAnswerBar(it, answering) }
+                EventAnswerSheet(answering)
             }
         compose.showInTheme { host.Page() }
         return host
@@ -100,6 +106,9 @@ class AnsweredEventPageTest {
 
         compose.onNodeWithContentDescription("Accept").performClick()
         compose.mainClock.advanceTimeBy(FRAMES)
+        compose.onNode(hasText("Only this event") and hasClickAction()).performClick()
+        compose.mainClock.advanceTimeBy(FRAMES)
+        assertEquals(listOf(SeriesScope.This), scopes)
         compose.onNodeWithContentDescription("Accepted").assertIsDisplayed()
         compose.onNode(hasText("Undo") and hasClickAction()).performClick()
         compose.mainClock.advanceTimeBy(FRAMES)

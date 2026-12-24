@@ -49,12 +49,13 @@ internal fun answerBar(
 ): (@Composable () -> Unit)? {
     val access = details?.occurrence?.access
     if (access == null || access.edit || !access.answer) return null
-    val sources = rememberInvitationSources(context)
-    return { EventAnswerBar(details, sources) }
+    return { EventAnswerBar(details, context.states.answering) }
 }
 
 @Composable
 private fun rememberInvitationSources(context: PageContext): InvitationSources =
     remember(context) {
-        with(context.states.services) { InvitationSources(invitations, events, calendars, changes) }
+        with(context.states.services) {
+            InvitationSources(invitations, events, calendars, changes, context.states.answering)
+        }
     }
