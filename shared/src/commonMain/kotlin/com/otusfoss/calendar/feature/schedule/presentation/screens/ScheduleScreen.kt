@@ -27,6 +27,8 @@ import com.otusfoss.calendar.feature.schedule.presentation.components.restingRoo
 import com.otusfoss.core.designsystem.calendar.grid.components.pinchSteps
 import com.otusfoss.core.designsystem.calendar.month.components.DateStop
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
+import com.otusfoss.core.designsystem.shared.actionbar.components.barReach
+import com.otusfoss.core.designsystem.shared.actionbar.elements.BarFade
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
 import com.otusfoss.core.designsystem.shared.panels.components.PanelExpansion
 import com.otusfoss.core.designsystem.theme.tokens.core.Sizes
@@ -57,13 +59,14 @@ fun ScheduleScreen(
     ActionBarHost(
         bar = if (search?.open == true) search.bar(bar) else bar,
         modifier = modifier.fillMaxSize().belowControlPanel(),
+        fades = false,
     ) { padding ->
         val resting = restingRoom(ui, room, search)
         Column {
             SchedulePanel(ui, controls, dates, room, search, resting, actions.openNavigation)
             ViewOrResults(search?.results, padding, Modifier.weight(1f).fillMaxWidth()) {
                 val pinching = Modifier.pinchSteps(onSpread = controls::spread, onPinch = controls::pinch)
-                val barRoom = padding.calculateBottomPadding()
+                val barRoom = padding.barReach()
                 Box(Modifier.restingHeight(resting.missing, barRoom, room.expansion::yearShown).then(pinching)) {
                     ScheduleBody(ui, controls, actions, dates, padding)
                 }
@@ -86,6 +89,7 @@ private fun ViewOrResults(
     val kept = rememberSaveableStateHolder()
     Box(modifier) {
         if (results != null) results(padding) else kept.SaveableStateProvider("view") { view() }
+        BarFade(padding.calculateBottomPadding())
     }
 }
 
