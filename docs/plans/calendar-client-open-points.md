@@ -36,7 +36,7 @@ Each of these needs a yes or a no.
 Parts of Core that Mail uses were kept as they are:
 
 - The time picker's minutes do not wrap around. The search and edit symbols are two-tone.
-- Letters in setting rows and sheets stand further apart. Names in lists of people are regular, not semibold.
+- Names in lists of people are regular, not semibold.
 - The people in "To" are smaller. A toast is as wide as its text.
 - Accounts show their addresses as pills.
 - Rows of a page are 8 dp from the edge, as Mail's are. They are drawn at 16 dp.
