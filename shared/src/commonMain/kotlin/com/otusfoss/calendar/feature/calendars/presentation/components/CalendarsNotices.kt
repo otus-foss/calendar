@@ -8,7 +8,8 @@ import com.otusfoss.core.designsystem.resources.symbol_calendar_month
 import com.otusfoss.core.designsystem.resources.symbol_cloud_off
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.EmptyState
-import com.otusfoss.core.designsystem.shared.feedback.components.InfoStrip
+import com.otusfoss.core.designsystem.shared.rows.elements.RowButton
+import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 
 @Composable
 internal fun LoadingCalendars() =
@@ -44,7 +45,13 @@ internal fun UnreadAccounts(
     problem: SyncProblem,
     actions: CalendarsActions,
 ) = addresses.forEach { address ->
-    InfoStrip(Res.drawable.symbol_cloud_off, "Couldn't load calendars", address, wayOut(problem, actions))
+    val way = wayOut(problem, actions)
+    SettingRow(
+        "Couldn't load calendars",
+        onClick = null,
+        description = address,
+        icon = Res.drawable.symbol_cloud_off,
+    ) { RowButton(way.label, way.onClick) }
 }
 
 private fun reason(problem: SyncProblem): String =

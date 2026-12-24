@@ -58,6 +58,8 @@ fun CalendarsScreen(
         actions.onBack,
         footer = footer.takeIf { creatable.isNotEmpty() },
         action = import?.let { { ImportButton(it) } },
+        // What stands in for the list rests in the middle of the page.
+        scrolls = content is CalendarsContent.Listed,
     ) {
         when (content) {
             CalendarsContent.Reading -> Unit
