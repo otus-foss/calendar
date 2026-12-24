@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.drop
 @Composable
 fun SearchPanel.Room() {
     Column(Modifier.fillMaxSize()) {
-        PillRow(Modifier.padding(top = QuickViewTokens.moduleGap)) {
+        PillRow(Modifier.padding(top = QuickViewTokens.topGap)) {
             SearchFilter.entries.forEach { filter ->
                 SearchPill(filter, state) { picking.value = filter }
             }
@@ -46,7 +46,7 @@ fun SearchPanel.Room() {
  */
 @Composable
 internal fun searchRoomHeight(asked: Boolean): Dp {
-    if (!asked) return grownStopHeight(QuickViewTokens.moduleGap + Sizes.touchTarget)
+    if (!asked) return grownStopHeight(QuickViewTokens.topGap + Sizes.touchTarget)
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding() + ActionBarTokens.barInset
     val bar =

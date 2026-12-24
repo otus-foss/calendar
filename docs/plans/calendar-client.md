@@ -16,7 +16,7 @@ Everything here is decided. A picture name in `code` is a file in the design fol
 | Page | Opens from | Chevron | Pictures |
 | --- | --- | --- | --- |
 | Schedule, the first page | app start | opens the sidebar | `agenda`, `day`, `three-days`, `month-upcoming` |
-| Invitations | sidebar card | back to Schedule | `invitations`, `invitation-accepted` |
+| Invitations | sidebar row | back to Schedule | `invitations`, `invitation-accepted` |
 | Settings | gear in the sidebar | back to Schedule | `settings` |
 | Accounts, Appearance, Theme, Calendars, Calendar | Settings | back | `accounts`, `connect-account`, `calendars`, `calendar` |
 | Event | any event row or block | back | `event-details`, `event-details-overlap`, `invites-sent` |
@@ -134,7 +134,7 @@ returns to the view as it was. ✕ clears the text, then the filters, and puts t
 
 - A pending invitation is an event with the user among its people, not as the organizer, without an
   answer, that has not ended.
-- The sidebar card shows their number. The list has the organizer's avatar, the title, who and when,
+- The sidebar row shows their number. The list has the organizer's avatar, the title, who and when,
   and the date.
 - The invitation page picks the calendar in its chip, from the same account. It starts at the
   calendar the event is in, else the account's default, else the first that can be written to.
@@ -165,7 +165,7 @@ returns to the view as it was. ✕ clears the text, then the filters, and puts t
 
 ### Calendars and settings
 
-- **Sidebar** (`sidebar`, `sidebar-hidden`): account switcher, gear, Invitations card, calendars by
+- **Sidebar** (`sidebar`, `sidebar-hidden`): account switcher, gear, Invitations row, calendars by
   account. Tapping a calendar shows or hides it. Footer as in Mail.
 - **Calendars** lists them by account with a switch; a row opens the calendar's page with Name,
   Color, Show events. "New calendar" asks for a name, and for the account when there are several, and
@@ -211,8 +211,8 @@ main path. The sample clock stands at Wednesday, 14 October 2026, 13:40 in Zuric
 | View switch | 62 tall, padding 6; tabs 52×50, symbol 22, gap 2, label `detail`; selected semibold on `selectedFill`, else `text2` |
 | Form row | 62 tall, padding 4, label column 72 `body` `text2`, gap 8, hairline `bgLight` |
 | Detail row | 60 tall, label column 56 `detail` `text3`, gap 8 |
-| Sidebar calendar row | 36 tall, padding 12, gap 12, icon 20 in the calendar's color |
-| Sidebar card | 64 tall, corner 18, `bgRegular`, on its page `selectedFill`; count badge `accentDark` |
+| Sidebar row | 48 tall, padding 12, gap 14, icon 22; a calendar's is a disc or ring in its color |
+| Invitations row | a sidebar row with a count badge at its end, on its page `selectedFill` |
 
 ## Wave 1
 
