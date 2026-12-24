@@ -11,6 +11,7 @@ import com.otusfoss.calendar.core.people.presentation.avatar
 import com.otusfoss.calendar.feature.search.presentation.SearchState
 import com.otusfoss.calendar.feature.search.presentation.dayChoices
 import com.otusfoss.core.dateformat.firstDayOfWeek
+import com.otusfoss.core.designsystem.shared.contacts.components.ContactRow
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.dates.components.DateRangePicker
 import com.otusfoss.core.designsystem.shared.dates.components.DateShortcut
@@ -18,15 +19,13 @@ import com.otusfoss.core.designsystem.shared.folders.elements.FolderColorSwatch
 import com.otusfoss.core.designsystem.shared.overlays.components.ListSheet
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFootnote
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
-import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
-import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
+import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
 import com.otusfoss.core.designsystem.shared.selection.components.PickRow
 import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
 import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.core.designsystem.theme.tokens.core.Sizes
-import com.otusfoss.core.designsystem.theme.tokens.people.AvatarTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import kotlinx.datetime.LocalDate
 
@@ -67,17 +66,19 @@ private fun PeopleSheet(
                 onDismiss()
             }),
         onClear = { picked = emptyList() },
-        search = { PickerSearch(text, { text = it }, "Search people…") },
+        search = { PickerSearch(text, { text = it }, "Search people") },
     ) {
         if (matches.isEmpty()) SheetFootnote(if (people.isEmpty()) "No people yet" else "No matches")
         matches.forEach { person ->
             val on = person.email in picked
-            PickRow(
+            ContactRow(
                 person.label,
                 person.email.takeIf { it != person.label },
-                PickMark(on, multiple = true, style = PickStyle.Check),
+                person.avatar,
                 { picked = if (on) picked - person.email else picked + person.email },
-            ) { PersonAvatar(person.avatar, AvatarTokens.size) }
+                Modifier.sheetRowInset(),
+                picked = on,
+            )
         }
     }
 }
@@ -105,7 +106,7 @@ private fun CalendarsSheet(
     ) {
         if (state.offered.isEmpty()) SheetFootnote("No calendars")
         state.offered.forEach { account ->
-            SectionCaption(account.name, Modifier.sheetRowInset())
+            RowCaption(account.name, Modifier.sheetRowInset())
             account.calendars.forEach { calendar ->
                 val key = calendar.key.toString()
                 val on = key in picked
