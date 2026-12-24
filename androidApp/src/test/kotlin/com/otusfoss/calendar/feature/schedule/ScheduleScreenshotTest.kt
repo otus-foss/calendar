@@ -11,6 +11,7 @@ import com.otusfoss.calendar.core.settings.domain.ScheduleView
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
 import com.otusfoss.calendar.core.sync.domain.SyncStatus
 import com.otusfoss.calendar.sample.FakeEventRepository
+import com.otusfoss.calendar.sample.SampleEvents
 import com.otusfoss.calendar.screenshot
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import org.junit.Rule
@@ -52,6 +53,19 @@ class ScheduleScreenshotTest {
 
     @Test
     fun threeDays() = shot("schedule-three-days", ScheduleScene(ScheduleView.ThreeDays))
+
+    @Test
+    fun agendaDeclined() = shot("schedule-agenda-declined", declined(ScheduleView.Agenda))
+
+    @Test
+    fun agendaDeclinedLight() = shot("schedule-agenda-declined-light", declined(ScheduleView.Agenda), ThemeBase.Light)
+
+    @Test
+    fun dayDeclined() = shot("schedule-day-declined", declined(ScheduleView.Day))
+
+    @Test
+    fun threeDaysDeclinedLight() =
+        shot("schedule-three-days-declined-light", declined(ScheduleView.ThreeDays), ThemeBase.Light)
 
     @Test
     fun monthUpcoming() = shot("schedule-month-upcoming", ScheduleScene(ScheduleView.Month))
@@ -106,6 +120,8 @@ class ScheduleScreenshotTest {
 
     @Test
     fun rightToLeft() = shot("schedule-agenda-rtl", ScheduleScene(), direction = LayoutDirection.Rtl)
+
+    private fun declined(view: ScheduleView) = ScheduleScene(view, FakeEventRepository(SampleEvents.reviewDeclined))
 
     private fun hold() {
         compose.onNodeWithText("Exhibition walkthrough").performTouchInput { longClick() }

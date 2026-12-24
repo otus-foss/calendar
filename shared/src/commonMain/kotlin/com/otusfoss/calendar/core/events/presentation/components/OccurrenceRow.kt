@@ -36,6 +36,7 @@ internal fun OccurrenceRow(
             onClick = onOpen,
             place = event.place?.takeIf { it.isNotBlank() },
             proposed = event.awaitsAnswer,
+            declined = event.declined,
             onLongClick = onHold,
         )
     }

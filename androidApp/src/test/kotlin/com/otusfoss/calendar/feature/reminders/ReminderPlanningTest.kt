@@ -105,6 +105,14 @@ class ReminderPlanningTest {
     }
 
     @Test
+    fun aDeclinedTimeOfASeriesDoesNotRemind() {
+        phone.have(review.copy(declined = true))
+        phone.clock.moveTo(14, "13:45")
+        phone.check()
+        assertEquals(emptyList<String>(), phone.titles())
+    }
+
+    @Test
     fun anEventWithoutAReminderDoesNotRemind() {
         phone.remind(review, emptyList())
         phone.have(review)

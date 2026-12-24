@@ -76,7 +76,7 @@ private fun Occurrence.block(
     id: String,
     ui: ScheduleUi,
 ): GridBlock {
-    // The grid's card adds "proposed" itself.
+    // The grid's card adds "proposed" and "declined" itself.
     val spoken = listOf(shownTitle, formatTimes(time), "${ui.calendarNames[calendar].orEmpty()} calendar")
     return GridBlock(
         id = id,
@@ -88,6 +88,7 @@ private fun Occurrence.block(
         description = spoken.joinToString(),
         wholeDay = time.allDay,
         proposed = awaitsAnswer,
+        declined = declined,
     )
 }
 

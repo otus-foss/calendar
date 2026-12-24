@@ -72,7 +72,7 @@ class StoredEventSearch(
             candidate.event
                 .occurrences(from, to, zone)
                 .mapNotNull { reading(candidate.key, candidate.event, it, calendar) }
-                .filter { !it.hidden && (always || terms.matches(it.occurrence.event.searchable())) }
+                .filter { !it.hidden && !it.skipped && (always || terms.matches(it.occurrence.event.searchable())) }
                 .map { it.occurrence() }
         }
         val days = query.days

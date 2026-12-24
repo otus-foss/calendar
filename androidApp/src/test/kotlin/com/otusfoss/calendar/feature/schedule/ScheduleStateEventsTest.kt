@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Which events show, how far they are loaded, and where a new one starts. */
@@ -119,6 +120,19 @@ class ScheduleStateEventsTest {
                     .map { schedule.ui.calendarNames[it.calendar] }
 
             assertEquals(listOf("Personal", "Work", "Gallery"), calendars)
+        }
+
+    @Test
+    fun aDeclinedEventGivesItsDayNoDot() =
+        runTest {
+            val schedule = ScheduleFixture(this)
+            schedule.events.events.value = SampleEvents.all.map { it.copy(declined = true) }
+
+            assertTrue(
+                schedule.ui.days
+                    .calendarsOn(october(14))
+                    .isEmpty(),
+            )
         }
 
     @Test

@@ -10,8 +10,8 @@ Nothing reminds until the pieces in [Connecting](#connecting) are in place.
 
 `EventRepository.reminders` lists what is due or comes due in the next seven days:
 
-- Events of shown calendars. The repository already leaves out declined and called-off ones, and an
-  event that still awaits an answer is skipped.
+- Events of shown calendars. The repository already leaves out declined and called-off ones. An event
+  that still awaits an answer is skipped, and so is a declined time of a series, which the views show.
 - Events that are not over. An event that takes no time counts as 15 minutes long.
 - One notification per event and start time across accounts. Copies of an event share its `uid`; where a
   server gives none, each key is an event of its own.
