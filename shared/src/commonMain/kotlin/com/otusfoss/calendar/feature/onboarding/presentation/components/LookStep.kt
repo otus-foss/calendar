@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.feature.onboarding.presentation.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -7,7 +8,7 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.calendar.schedule.components.SchedulePhoneScreen
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingStepBody
-import com.otusfoss.core.designsystem.shared.pages.components.PageSection
+import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
 import com.otusfoss.core.designsystem.shared.settings.components.ThemePhonePreview
 import com.otusfoss.core.designsystem.shared.settings.components.rememberPhoneExpansion
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
@@ -28,9 +29,9 @@ internal fun ColumnScope.LookStep(
         footer = { ActionButton("Continue", onNext, Modifier.fillMaxWidth(), primary = true) },
     ) {
         ThemePhonePreview(theme.choice.palette, phone) { SchedulePhoneScreen(phone) }
-        PageSection("Themes") { ThemePicker(theme.choice, theme::select, columns = THEME_COLUMNS) }
+        Column {
+            RowCaption("Themes")
+            ThemePicker(theme.choice, theme::select)
+        }
     }
 }
-
-/** Three theme cards a row, so the shipped themes take two rows and the step needs no scrolling. */
-private const val THEME_COLUMNS = 3
