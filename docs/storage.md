@@ -43,6 +43,7 @@ so every object is kept by account too.
 | --- | --- | --- |
 | `changes` | The waiting changes, by login | at once (`commit`) |
 | `event_names` | The device id of each event made here, by login, account, and server id | at once (`commit`) |
+| `mail_invitations` | The invitations that are only in a mail, and the `uid`s that were in a calendar, by login and account | at once (`commit`) |
 | `people` | Each login's contacts and directory entries, for the people search | soon after (`apply`) |
 | `refusals` | What kind of change was refused, while the user has not been told | at once (`commit`) |
 | `refused_forms` | What was typed for a refused event, until the user has dealt with it | at once (`commit`) |
@@ -118,7 +119,8 @@ Logins run side by side. For each login:
 3. For each account, in one request: `Calendar/get`, `ParticipantIdentity/get`, and
    `CalendarEvent/changes` from the saved state with the changed events.
 4. Apply each page of changes together with its new state in one cache write.
-5. Mark the login synced when its own account was read.
+5. Look for invitations in the mails of the login's own account (see below).
+6. Mark the login synced when its own account was read.
 
 An account is read in full when:
 
@@ -140,6 +142,24 @@ that it keeps what it saw, removes nothing, and saves no state.
 
 An account shared or unshared since the last run shows in the same run: the server's answer says
 that the session changed, and the login is read once more.
+
+### Invitations in mail
+
+`MailReading` finds the [invitations that are only in a mail](invitations.md#invitations-that-are-only-in-a-mail).
+It runs for the login's own account, when that has mail and `urn:ietf:params:jmap:calendars:parse`.
+
+- The request of step 3 also has `Email/changes` from the saved state, with `Email/get` for the new
+  mails. A round without new mail costs nothing more.
+- Without a saved state, it has `Email/query` instead: the newest 250 mails with a file that arrived in
+  the last 90 days. The same is read when more mails changed than fit in one page of 256, or when the
+  server cannot say what changed.
+- `Email/get` names the id, the mailboxes, From, the time it arrived, and the blob id, type, and size
+  of each file. It never asks for the subject, the preview, or the text.
+- Only a new mail with a calendar file, or a move of a mail that is kept, needs further requests:
+  `Mailbox/get` for the roles and `CalendarEvent/parse` for the file. A file over 256 KB is left to Mail.
+- At most 500 mails are kept for an account. Those whose events ended go.
+- A login that may not read mail, or a server that fails, changes nothing for the calendars, and no
+  problem shows. A file the server cannot read is passed over.
 
 ## The change queue
 

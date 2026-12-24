@@ -96,6 +96,8 @@ Others follow from how the app works:
   Cancelled ones and series declined altogether are hidden.
 - The list and its number cover every account, whichever one the sidebar shows.
 - An invitation that has ended leaves the list within a minute.
+- An invitation that is only in a mail, as from a stranger, is in the list and on no day. Its answer is
+  for all of its dates, without the question. It counts only when its sender is the organizer.
 - Next free time is the closest free slot between 08:00 and 18:00, up to two weeks ahead.
 - "Also at this time" lists what keeps the user busy, and invitations that await an answer.
 - Whole-day events and timed ones do not count as a clash. In Availability the user's own whole-day
@@ -221,6 +223,19 @@ features. These are smaller:
   unless its settings say otherwise, so the updates of a meeting that changes often can arrive late.
 - After a burst of fast taps on the views and swipes, an event once opened by itself. It could not be
   repeated.
+- An invitation that is only in a mail can come back after its event was deleted when this device never
+  saw the event: when it was answered and deleted elsewhere between two syncs, and after a new install or
+  the update that brings this. The first read then lists every coming event of the last 90 days that was
+  deleted while its mail stayed. Declining takes it off for good.
+- An event that this device made, and that is deleted elsewhere before the next sync, stays on the device.
+  Stalwart leaves out of its changes what was both created and deleted since the state the device has.
+- The app stops asking the server every 30 seconds when one activity takes the place of another, as when
+  `am start` clears the task. The old one's `onStop` comes after the new one's `onStart` and marks the app
+  as hidden, until it leaves the screen and comes back.
+- For an unanswered series that is only in a mail, a later mail about one of its dates is not worked in.
+- Of the mails that came before the first sync, only the newest 250 with a file from the last 90 days are
+  looked at. A calendar file whose type is not `text/calendar` or `application/ics` is not found.
+- When someone sends an invitation in the organizer's name, such as an assistant, it is in Mail only.
 - When a whole series is deleted, someone who was invited to a single date keeps that date in their
   calendar. Stalwart sends them the cancellation by mail, but does not apply it to a copy of one date.
 
