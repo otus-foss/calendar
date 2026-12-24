@@ -23,8 +23,8 @@ class CalendarSidebarState(
     val captioned: Boolean = listed.size > 1
 
     /**
-     * The number on the Invitations card, null for none. It counts every account, chosen or not, as
-     * the page behind the card lists them all.
+     * The number beside Invitations, null for none. It counts every account, chosen or not, as
+     * the page behind it lists them all.
      */
-    fun invitationBadge(pending: List<Invitation>): String? = pending.size.takeIf { it > 0 }?.toString()
+    fun invitationCount(pending: List<Invitation>): String? = pending.size.takeIf { it > 0 }?.toString()
 }

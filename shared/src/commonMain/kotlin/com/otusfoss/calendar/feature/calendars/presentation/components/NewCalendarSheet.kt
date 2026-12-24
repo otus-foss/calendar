@@ -18,7 +18,7 @@ import com.otusfoss.calendar.core.calendars.presentation.components.AccountPickS
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetFieldInset
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 
 private val PickedAccount =
@@ -47,7 +47,7 @@ internal fun NewCalendarSheet(
         }
     SheetFrame("New calendar", onDismiss, done = create) {
         Column(Modifier.padding(bottom = SheetTokens.inset)) {
-            InputField("Name", name, { name = it }, Modifier.sheetInset(), startsFocused = true)
+            InputField("Name", name, { name = it }, Modifier.sheetFieldInset(), startsFocused = true)
             if (accounts.size > 1) AccountPickRow(account.name, onClick = { picking = true })
         }
         if (picking) AccountPickSheet(accounts, account.key, { picked = it }, onDismiss = { picking = false })

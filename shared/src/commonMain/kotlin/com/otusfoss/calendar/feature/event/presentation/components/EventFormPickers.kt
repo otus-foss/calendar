@@ -27,8 +27,8 @@ internal fun EventFormPickers(
         FormPick.Calendar -> CalendarPicker(state, form, close)
         FormPick.FirstDay -> FirstDayPicker(state, form, close)
         FormPick.LastDay -> DayPicker("Ends on", state.today, form.last, close) { state.edit { endingOn(it) } }
-        FormPick.From -> ClockPicker("Starts at", "Set start time", form.from, close) { state.edit { startingAt(it) } }
-        FormPick.To -> ClockPicker("Ends at", "Set end time", form.to, close) { state.edit { endingAt(it) } }
+        FormPick.From -> ClockPicker("Starts at", form.from, close) { state.edit { startingAt(it) } }
+        FormPick.To -> ClockPicker("Ends at", form.to, close) { state.edit { endingAt(it) } }
         FormPick.Repeat -> RepeatSheet(form.repeat, form.first, { state.edit { copy(repeat = it) } }, close)
         FormPick.Reminder -> ReminderSheet(form.reminders, { state.edit { withReminders(it) } }, close)
     }
@@ -77,12 +77,11 @@ private fun DayPicker(
 @Composable
 private fun ClockPicker(
     title: String,
-    confirm: String,
     time: LocalTime,
     close: () -> Unit,
     onPick: (LocalTime) -> Unit,
 ) {
-    TimeWheelPicker(title, time, WHOLE_DAY, confirm, close) {
+    TimeWheelPicker(title, time, WHOLE_DAY, "Done", close) {
         onPick(it)
         close()
     }

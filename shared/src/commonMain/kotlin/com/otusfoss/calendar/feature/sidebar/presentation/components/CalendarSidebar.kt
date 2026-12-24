@@ -16,15 +16,15 @@ import com.otusfoss.calendar.feature.sidebar.domain.InstalledBuild
 import com.otusfoss.calendar.feature.sidebar.presentation.CalendarSidebarState
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_mail
+import com.otusfoss.core.designsystem.shared.controls.elements.CountBadge
 import com.otusfoss.core.designsystem.shared.people.components.ChipAvatar
-import com.otusfoss.core.designsystem.shared.rows.components.RowDensity
-import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
 import com.otusfoss.core.designsystem.shared.sidebar.components.Sidebar
-import com.otusfoss.core.designsystem.shared.sidebar.components.SidebarCardEntry
 import com.otusfoss.core.designsystem.shared.sidebar.components.SidebarFooter
 import com.otusfoss.core.designsystem.shared.sidebar.components.SidebarHeader
 import com.otusfoss.core.designsystem.shared.sidebar.components.SidebarState
 import com.otusfoss.core.designsystem.shared.sidebar.elements.SidebarCalendarEntry
+import com.otusfoss.core.designsystem.shared.sidebar.elements.SidebarCaption
+import com.otusfoss.core.designsystem.shared.sidebar.elements.SidebarEntry
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 
@@ -49,7 +49,7 @@ data class SidebarActions(
 )
 
 /**
- * The sidebar: the account switcher and Settings, the Invitations card, and the calendars, each
+ * The sidebar: the account switcher and Settings, the Invitations, and the calendars, each
  * shown or hidden by a tap. With one account there is nothing to switch and no account caption.
  */
 @Composable
@@ -75,14 +75,12 @@ fun CalendarSidebar(
         },
         footer = { content.build?.let { SidebarFooter(it.channel.name, it.version) } },
     ) {
-        SidebarCardEntry(
+        SidebarEntry(
             "Invitations",
             Res.drawable.symbol_mail,
             selected = content.invitationsOpen,
             onClick = actions.onInvitations,
-            badge = state.invitationBadge(content.pending),
-            density = RowDensity.Regular,
-        )
+        ) { state.invitationCount(content.pending)?.let { CountBadge(it) } }
         state.listed.forEach { AccountCalendars(it, state.captioned, actions.onShownChange) }
     }
     if (picking) {
@@ -96,7 +94,7 @@ private fun AccountCalendars(
     captioned: Boolean,
     onShownChange: (CalendarKey, Boolean) -> Unit,
 ) {
-    if (captioned) SectionCaption(account.name) else Spacer(Modifier.height(Spacing.l))
+    if (captioned) SidebarCaption(account.name) else Spacer(Modifier.height(Spacing.l))
     account.calendars.forEach { calendar ->
         SidebarCalendarEntry(
             calendar.name,
