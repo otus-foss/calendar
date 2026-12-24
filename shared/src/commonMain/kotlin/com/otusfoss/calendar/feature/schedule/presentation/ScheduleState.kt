@@ -78,7 +78,7 @@ class ScheduleState(
 
     val ui: ScheduleUi
         get() {
-            val days = ScheduleDays(window.loaded, account())
+            val days = ScheduleDays(window.loaded, account(), settings.showsDeclined)
             val listed = selection.listsDay || selected != today
             return ScheduleUi(
                 view = view,

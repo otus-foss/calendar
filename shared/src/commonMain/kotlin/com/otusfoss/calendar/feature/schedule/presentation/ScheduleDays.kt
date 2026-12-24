@@ -43,16 +43,21 @@ internal class LoadedDays(
 private fun Occurrence.daysIn(range: LocalDateRange): LocalDateRange =
     maxOf(time.days.start, range.start)..minOf(time.days.endInclusive, range.endInclusive)
 
-/** The loaded events the Schedule's views read, of the account [scope] or of all. */
+/**
+ * The loaded events the Schedule's views read, of the account [scope] or of all. The ones the user
+ * declined are among them only if [showsDeclined].
+ */
 class ScheduleDays internal constructor(
     private val loaded: List<LoadedDays>,
     private val scope: AccountKey?,
+    private val showsDeclined: Boolean,
 ) {
     /** The events that touch [day], whole days first; null until that day is loaded. */
     fun on(day: LocalDate): List<Occurrence>? =
         loaded
             .firstNotNullOfOrNull { it.on(day) }
             ?.filter { scope == null || it.calendar.account == scope }
+            ?.filter { showsDeclined || !it.declined }
 
     /** One event per calendar that has one on [day], in the day's order, for the dots. A declined one gives none. */
     fun calendarsOn(day: LocalDate): List<Occurrence> =

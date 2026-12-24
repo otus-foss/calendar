@@ -30,9 +30,9 @@ private val SHORTEST_STAY = 15.minutes
 
 /**
  * The reminders of events that are not over which are due, or come due within [PLANNED_AHEAD],
- * soonest first. The repository leaves out hidden calendars and declined and called-off events. One
- * that still awaits an answer does not remind either, nor does a declined time of a series. An event
- * in several accounts reminds once for each start.
+ * soonest first. The repository leaves out hidden calendars and called-off events. One that the user
+ * declined, or that still awaits an answer, does not remind either. An event in several accounts
+ * reminds once for each start.
  */
 suspend fun EventRepository.reminders(clock: DeviceClock): List<Reminder> {
     val now = clock.clock.now()

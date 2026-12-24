@@ -40,6 +40,7 @@ private fun Map<String, String>.toSettings(): CalendarSettings {
                 NONE -> null
                 else -> Duration.parseIsoStringOrNull(saved) ?: defaults.reminder
             },
+        showsDeclined = get(SHOWS_DECLINED)?.toBooleanStrictOrNull() ?: defaults.showsDeclined,
         earlierDefaults = get(EARLIER_DEFAULTS)?.decodedOrNull(SavedCalendars).orEmpty().map { it?.key },
     )
 }
@@ -48,6 +49,7 @@ private fun CalendarSettings.toValues(): Map<String, String> =
     buildMap {
         put(VIEW, view.name)
         put(REMINDER, reminder?.toIsoString() ?: NONE)
+        put(SHOWS_DECLINED, showsDeclined.toString())
         defaultCalendar?.let { put(DEFAULT_CALENDAR, JmapJson.encodeToString(SavedCalendar.serializer(), it.saved())) }
         if (earlierDefaults.isNotEmpty()) {
             put(EARLIER_DEFAULTS, JmapJson.encodeToString(SavedCalendars, earlierDefaults.map { it?.saved() }))
@@ -71,5 +73,6 @@ private val SavedCalendars = ListSerializer(SavedCalendar.serializer().nullable)
 private const val VIEW = "view"
 private const val DEFAULT_CALENDAR = "defaultCalendar"
 private const val REMINDER = "reminder"
+private const val SHOWS_DECLINED = "showsDeclined"
 private const val EARLIER_DEFAULTS = "earlierDefaults"
 private const val NONE = "none"

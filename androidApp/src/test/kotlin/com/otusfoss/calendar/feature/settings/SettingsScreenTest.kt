@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.feature.settings
 
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -32,6 +33,7 @@ class SettingsScreenTest {
 
     private var picked: CalendarKey? = null
     private var reminder: List<Duration>? = null
+    private var showsDeclined: Boolean? = null
 
     private val logins =
         listOf("studio", "home").map { ConnectedAccount(it, it, "alex@$it.test", "https://cal.$it.test") }
@@ -68,6 +70,15 @@ class SettingsScreenTest {
         compose.waitForIdle()
 
         assertEquals(listOf(1.hours), reminder)
+    }
+
+    @Test
+    fun declinedEventsAreTurnedOff() {
+        show(content)
+
+        compose.onNodeWithText("Show declined events").assertIsOn().performClick()
+
+        assertEquals(false, showsDeclined)
     }
 
     @Test
@@ -124,6 +135,7 @@ class SettingsScreenTest {
                 onBack = {},
                 onAccounts = {},
                 onCalendars = {},
+                onShowDeclined = { showsDeclined = it },
                 onDefaultCalendar = { picked = it },
                 onReminder = { reminder = it },
                 onAppearance = {},

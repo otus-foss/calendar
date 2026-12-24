@@ -18,6 +18,7 @@ import com.otusfoss.calendar.feature.settings.presentation.calendarsSummary
 import com.otusfoss.core.accounts.domain.ConnectedAccount
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_account_circle
+import com.otusfoss.core.designsystem.resources.symbol_block
 import com.otusfoss.core.designsystem.resources.symbol_calendar_month
 import com.otusfoss.core.designsystem.resources.symbol_event
 import com.otusfoss.core.designsystem.resources.symbol_notifications
@@ -25,6 +26,7 @@ import com.otusfoss.core.designsystem.resources.symbol_palette
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.settings.components.SettingPageRow
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
+import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRow
 import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
 import kotlin.time.Duration
 
@@ -42,6 +44,7 @@ data class SettingsActions(
     val onBack: () -> Unit,
     val onAccounts: () -> Unit,
     val onCalendars: () -> Unit,
+    val onShowDeclined: (Boolean) -> Unit,
     val onDefaultCalendar: (CalendarKey) -> Unit,
     val onReminder: (List<Duration>) -> Unit,
     val onAppearance: () -> Unit,
@@ -65,6 +68,12 @@ fun CalendarSettingsScreen(
                 actions.onCalendars,
                 description = calendarsSummary(content.accounts),
                 icon = Res.drawable.symbol_calendar_month,
+            )
+            SettingToggleRow(
+                "Show declined events",
+                content.settings.showsDeclined,
+                actions.onShowDeclined,
+                icon = Res.drawable.symbol_block,
             )
             DefaultCalendarRow(content, actions.onDefaultCalendar)
             ReminderRow(content, actions.onReminder)
