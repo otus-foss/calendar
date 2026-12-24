@@ -8,6 +8,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -30,6 +31,9 @@ internal class EventServer {
 
     /** The patch of each change of an event that it took, the oldest first. */
     val patches = CopyOnWriteArrayList<JsonObject>()
+
+    /** The host and the title of each new event that it took, the oldest first. */
+    val newEvents = CopyOnWriteArrayList<Pair<String, String>>()
 
     @Volatile var refuses = false
 
@@ -59,23 +63,28 @@ internal class EventServer {
     val engine =
         MockEngine { request ->
             if (offline) throw IOException("No network")
-            val body = if (request.method == HttpMethod.Get) SESSION else answer((request.body as TextContent).text)
+            val host = request.url.host
+            val body = if (request.method == HttpMethod.Get) SESSION else answer(host, request.body as TextContent)
             respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         }
 
-    private fun answer(body: String): String =
+    private fun answer(
+        host: String,
+        body: TextContent,
+    ): String =
         Json
-            .parseToJsonElement(body)
+            .parseToJsonElement(body.text)
             .jsonObject
             .getValue("methodCalls")
             .jsonArray
             .joinToString(",", prefix = """{"methodResponses": [""", postfix = "]}") { call ->
                 val (name, arguments, id) = call.jsonArray
-                val answered = answer(name.jsonPrimitive.content, arguments.jsonObject)
+                val answered = answer(host, name.jsonPrimitive.content, arguments.jsonObject)
                 """[$name, $answered, $id]"""
             }
 
     private fun answer(
+        host: String,
         method: String,
         arguments: JsonObject,
     ): String {
@@ -86,7 +95,7 @@ internal class EventServer {
                 "CalendarEvent/get" -> """"state": "$state", "list": [${asked(arguments)}], "notFound": []"""
                 "CalendarEvent/query" -> query(arguments)
                 "CalendarEvent/changes" -> changes(arguments)
-                "CalendarEvent/set" -> set(arguments)
+                "CalendarEvent/set" -> set(host, arguments)
                 else -> """"state": "0", "list": [], "notFound": []"""
             }
         return """{"accountId": ${arguments.getValue("accountId")}, $fields}"""
@@ -115,11 +124,22 @@ internal class EventServer {
     }
 
     /** Takes every change, or none while [refuses]. */
-    private fun set(arguments: JsonObject): String {
+    private fun set(
+        host: String,
+        arguments: JsonObject,
+    ): String {
         val created = arguments["create"]?.jsonObject?.keys.orEmpty()
         val updates = arguments["update"]?.jsonObject.orEmpty()
         val updated = updates.keys
-        if (!refuses) patches += updates.values.map { it.jsonObject }
+        if (!refuses) {
+            patches += updates.values.map { it.jsonObject }
+            newEvents +=
+                arguments["create"]
+                    ?.jsonObject
+                    ?.values
+                    .orEmpty()
+                    .map { host to it.title() }
+        }
         val refused = JsonObject(mapOf("type" to JsonPrimitive("forbidden")))
         val answer =
             buildJsonObject {
@@ -137,6 +157,11 @@ internal class EventServer {
         return answer.toString().removeSurrounding("{", "}")
     }
 }
+
+private fun JsonElement.title() =
+    jsonObject
+        .getValue("title")
+        .jsonPrimitive.content
 
 private const val CALENDARS = "urn:ietf:params:jmap:calendars"
 

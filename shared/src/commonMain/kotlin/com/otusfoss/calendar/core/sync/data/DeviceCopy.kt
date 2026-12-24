@@ -41,6 +41,7 @@ internal class DeviceCopy(
         DeviceStore(stores(WaitingChangeStore.name, WaitingChangeStore.commit), WaitingChangeStore)
     private val nameStore = DeviceStore(stores(EventNameStore.name, EventNameStore.commit), EventNameStore)
     private val unheardStore = DeviceStore(stores(UnheardStore.name, UnheardStore.commit), UnheardStore)
+    private val formStore = DeviceStore(stores(RefusedFormStore.name, RefusedFormStore.commit), RefusedFormStore)
     private val lock = Mutex()
 
     /** The last state whose names, refusals, and waiting changes all reached the device's stores. */
@@ -112,10 +113,11 @@ internal class DeviceCopy(
                 .flatMap { (loginId, accounts) -> accounts.map { (id, mine) -> AccountKey(loginId, id) to mine } }
                 .toMap()
         val unheard = withContext(io) { unheardStore.read() }
+        val forms = withContext(io) { formStore.read() }.values.toList()
         // This is the app's next start, so what was held goes out with the next sync.
         val released = waiting.map { it.copy(held = false) }
         val empty = CopyState(read = true, loginsUnread = saved == null)
-        var state = empty.copy(names = names, waiting = released, unheard = unheard)
+        var state = empty.copy(names = names, waiting = released, unheard = unheard, refusedForms = forms)
         saved.orEmpty().forEach { state = state.withKept(it, cache.kept(it.id, work)) }
         return state
     }
@@ -146,6 +148,7 @@ internal class DeviceCopy(
                 nameStore.follow(stored.names, next.names) { it.byLogin() } &&
                     // Before the queue, so a refused change is never gone without a word about it.
                     unheardStore.follow(stored.unheard, next.unheard) { it } &&
+                    formStore.follow(stored.refusedForms, next.refusedForms) { all -> all.associateBy { it.id } } &&
                     waitingStore.follow(stored.waiting, next.waiting) { all -> all.groupBy { it.loginId } }
             if (all) stored = next
             all

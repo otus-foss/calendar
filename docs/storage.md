@@ -45,6 +45,7 @@ so every object is kept by account too.
 | `event_names` | The device id of each event made here, by login, account, and server id | at once (`commit`) |
 | `people` | Each login's contacts and directory entries, for the people search | soon after (`apply`) |
 | `refusals` | What kind of change was refused, while the user has not been told | at once (`commit`) |
+| `refused_forms` | What was typed for a refused event, until the user has dealt with it | at once (`commit`) |
 
 An event made on this device gets a `device:` id. The server later gives it another, and the name
 store keeps the first one as its key, also after the cache is lost. A JMAP id holds no colon, so
@@ -63,7 +64,7 @@ copy is more than five minutes old, and removing the login removes its entries. 
 `SealedCalendarCache` seals every object's JSON and every named value with Core's `TextCipher`,
 tied to its login, account, kind, and id, so a row copied over another does not open. Login ids,
 account ids, kinds, and object ids stay readable, because the database finds rows by them. The
-two device stores must be `SealedMapStore`s: a waiting change carries event text.
+device stores must be `SealedMapStore`s: a waiting change and a refused form carry event text.
 
 A text that does not open reads as missing. A missing event state means the next sync reads that
 account in full. So that no event stays missing, an account loses its state when one of its event
@@ -184,6 +185,11 @@ A new calendar shows at once but takes no events until the server has it.
 A change refused with nobody waiting for it, such as during a sync, is in
 `DeviceCalendars.refusals`. `ChangeToasts` collects it while the app is on screen. The kind is read
 from what the change does, so a refusal is counted once with what depended on it.
+
+The event form is the exception. Its text goes with the change (`WaitingChange.form`), and a refusal
+moves it to `DeviceCalendars.refusedForms`, whoever waits for the change. `EventSaving` offers it
+again with a toast, also after a restart, until the user opens the form or puts the toast away.
+Removing the login drops its forms.
 
 ### The default calendar
 

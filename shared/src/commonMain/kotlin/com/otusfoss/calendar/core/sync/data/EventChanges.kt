@@ -23,12 +23,15 @@ class EventChanges internal constructor(
 ) {
     private val added = mutableListOf<WaitingChange>()
 
-    /** The changes for the queue, the last one with what undoes the creates before it. */
-    internal fun queued(): List<WaitingChange> {
+    /**
+     * The changes for the queue. The last one goes with any that is refused, so it has what undoes the
+     * creates before it, and the [form] they were made in.
+     */
+    internal fun queued(form: List<String>): List<WaitingChange> {
         val last = added.lastOrNull() ?: return added
         val earlier = added.dropLast(1)
         val deletes = earlier.filter { it.action is ChangeAction.Create }.map { it.deletion() }
-        return earlier + last.copy(onRefusal = deletes)
+        return earlier + last.copy(onRefusal = deletes, form = form)
     }
 
     /**

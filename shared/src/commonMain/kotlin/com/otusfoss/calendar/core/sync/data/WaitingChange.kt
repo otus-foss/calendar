@@ -72,6 +72,8 @@ internal data class WaitingChange(
     val sent: Boolean = false,
     /** What to queue if this is refused: the deletes of the events the same save made before it. */
     val onRefusal: List<WaitingChange> = emptyList(),
+    /** The form that made this, as text to offer again if it is refused; empty when none did. */
+    val form: List<String> = emptyList(),
 ) {
     val account: AccountKey get() = AccountKey(loginId, accountId)
 

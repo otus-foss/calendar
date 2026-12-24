@@ -5,6 +5,7 @@ import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.sync.domain.RefusedChange
+import com.otusfoss.calendar.core.sync.domain.RefusedForm
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
 import com.otusfoss.calendar.core.sync.domain.SyncStatus
 import com.otusfoss.core.jmap.calendars.CalendarEvent
@@ -61,6 +62,8 @@ internal data class CopyState(
     val awaited: Set<String> = emptySet(),
     /** Refusals nobody was told, by the change's id. They are saved, so none is lost. */
     val unheard: Map<String, RefusedChange> = emptyMap(),
+    /** The forms of refused changes, which say more than [unheard]. They are saved too. */
+    val refusedForms: List<RefusedForm> = emptyList(),
     val running: Boolean = false,
     val problem: SyncProblem? = null,
 ) {

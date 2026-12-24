@@ -19,4 +19,6 @@ data class EventDraft(
     val reminders: List<Duration> = emptyList(),
     /** The people invited, without the user. */
     val people: List<Person> = emptyList(),
+    /** The form it was typed in, as text to offer again if the event cannot be saved; empty without one. */
+    val form: List<String> = emptyList(),
 )

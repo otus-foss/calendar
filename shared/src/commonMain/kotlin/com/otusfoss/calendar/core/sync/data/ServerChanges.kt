@@ -82,7 +82,12 @@ internal fun CopyState.withoutLogin(loginId: String): CopyState {
     val news = (gone - mine - awaited).associateWith { RefusedChange.SaveEvent }
     return without(gone)
         .withAccounts(loginId, emptyList())
-        .copy(logins = logins - loginId, refused = refused + gone, unheard = unheard + news)
+        .copy(
+            logins = logins - loginId,
+            refused = refused + gone,
+            unheard = unheard + news,
+            refusedForms = refusedForms.filterNot { it.loginId == loginId },
+        )
 }
 
 /** Takes each new event in [put] that a waiting create made for that create. */

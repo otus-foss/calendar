@@ -41,6 +41,7 @@ class DeviceCalendars(
     internal val queue = ChangeQueue(copy, sender)
 
     val events = StoredEvents(copy, queue)
+    internal val refusedForms = StoredRefusedForms(copy)
     val sync: CalendarSync = JmapCalendarSync(connections, cache, copy, guard, orders, sender, work)
 
     /**

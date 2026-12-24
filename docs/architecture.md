@@ -99,9 +99,10 @@ became a series asks which of its events a change is for, and a change that nobo
 series. When a series is ended elsewhere, only its first date stays. A change or deletion of another date, picked before
 that, leaves the one that stays alone, and the form makes the date again as a new event, without its guests.
 
-The form closes before its save is answered. A refused save shows a toast that stays. The screen that saved may be
-gone by then, so its action only says which form it wants, and `App` shows it, with what was typed, over whichever
-page is open. Back returns to that page as it was (`RefusedForm` in `app/pages/EventFormPage.kt`).
+The form closes before its save is answered. A refused save shows a toast that stays. What was typed is on
+the device by then, so the toast is back after a restart (see [storage](storage.md)). The screen that saved may be
+gone, so the toast's action only says which form it wants, and `App` shows it, with what was typed, over whichever
+page is open. Back returns to that page as it was (`RefusedFormPage` in `app/pages/EventFormPage.kt`).
 
 Code that runs without a screen, such as an alarm or a worker, reaches the app through
 `CalendarServices` as well. See [reminders](reminders.md).

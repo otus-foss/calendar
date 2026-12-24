@@ -24,7 +24,7 @@ internal class ChangeQueue(
 
     private suspend fun add(make: (CopyState) -> List<WaitingChange>): List<WaitingChange> {
         var added = emptyList<WaitingChange>()
-        copy.update(unstored = { it.copy(refused = it.refused + added.map { change -> change.id }) }) { state ->
+        copy.update(unstored = { it.turningDown(added) }) { state ->
             added = make(state)
             // Whoever gets these back hears what becomes of them.
             state.copy(awaited = state.awaited + added.map { it.id }).adding(added)

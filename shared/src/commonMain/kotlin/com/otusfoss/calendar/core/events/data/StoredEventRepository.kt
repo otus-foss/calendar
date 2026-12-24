@@ -82,8 +82,10 @@ class StoredEventRepository(
         withContext(work) {
             var accepted = true
             // The block runs while the queue is locked, so what it reads is what it changes.
-            val result = devices.events.save { accepted = write(current(), draft, scope, moves) }
-            if (accepted) result else ChangeResult.Refused
+            val result = devices.events.save(draft.form) { accepted = write(current(), draft, scope, moves) }
+            if (accepted) return@withContext result
+            devices.refusedForms.keep(draft.calendar.account.loginId, draft.form)
+            ChangeResult.Refused
         }
 
     override suspend fun delete(
