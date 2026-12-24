@@ -5,6 +5,7 @@ import com.otusfoss.calendar.core.cache.CacheStorageException
 import com.otusfoss.calendar.core.cache.CacheWrite
 import com.otusfoss.calendar.core.cache.CachedObject
 import com.otusfoss.calendar.core.cache.CalendarCache
+import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.core.jmap.JmapJson
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import kotlinx.serialization.builtins.ListSerializer
@@ -13,15 +14,22 @@ import kotlinx.serialization.json.JsonObject
 internal fun CacheWrite.putAccounts(accounts: List<StoredAccount>) =
     putValue(ACCOUNTS, JmapJson.encodeToString(AccountList, accounts))
 
+/**
+ * Makes [now] the calendars of [account], which [before] still has as they were. Access that was
+ * given or taken away changes no event, so the event state goes in the same write and the next sync
+ * reads the account in full.
+ */
 internal fun CacheWrite.replaceCalendars(
-    accountId: String,
-    calendars: List<JsonObject>,
+    account: AccountKey,
+    before: CopyState,
+    now: List<JsonObject>,
 ) {
-    clear(CacheKind.Calendar, accountId)
-    calendars.forEach { calendar ->
+    clear(CacheKind.Calendar, account.accountId)
+    now.forEach { calendar ->
         val id = calendar.text("id") ?: return@forEach
-        put(CacheKind.Calendar, CachedObject(accountId, id, calendar.toString()))
+        put(CacheKind.Calendar, CachedObject(account.accountId, id, calendar.toString()))
     }
+    if (before.changesAccess(account, now)) putValue(eventStateName(account.accountId), null)
 }
 
 internal fun CacheWrite.putEvents(

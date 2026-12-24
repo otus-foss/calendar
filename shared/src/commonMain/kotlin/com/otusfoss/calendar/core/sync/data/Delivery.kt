@@ -6,10 +6,13 @@ import com.otusfoss.core.jmap.SetError
 
 /** What became of one change that was sent. */
 internal sealed interface Delivery {
-    /** The server answered. [cache] and [copy] record what it has now, which replaces the change. */
+    /**
+     * The server answered. [cache] and [copy] record what it has now, which replaces the change.
+     * [cache] gets the copy as it was before.
+     */
     class Answered(
         val accepted: Boolean,
-        val cache: CacheWrite.() -> Unit = {},
+        val cache: CacheWrite.(CopyState) -> Unit = {},
         val copy: CopyState.() -> CopyState = { this },
     ) : Delivery
 
@@ -24,7 +27,7 @@ internal sealed interface Delivery {
 }
 
 internal fun accepted(
-    cache: CacheWrite.() -> Unit = {},
+    cache: CacheWrite.(CopyState) -> Unit = {},
     copy: CopyState.() -> CopyState,
 ): Delivery = Delivery.Answered(true, cache, copy)
 

@@ -9,7 +9,10 @@ sealed interface Repeat {
 
     data object Daily : Repeat
 
-    /** Every week on [days], which always hold the day the event starts on. */
+    /**
+     * Every week on [days]. A new rule holds the day the event starts on. A date that was moved off
+     * its series' weekdays is on none of them.
+     */
     data class Weekly(
         val days: Set<DayOfWeek>,
     ) : Repeat

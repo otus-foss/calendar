@@ -14,7 +14,8 @@ class SettingsState(
     private val changes: ChangeToasts,
 ) {
     /** Puts new events into [calendar]. A change the server refuses is taken back and named. */
-    fun makeDefault(calendar: CalendarKey) = changes.submit(Refusal.SaveCalendar, defaultCalendar.pick(calendar))
+    fun makeDefault(calendar: CalendarKey) =
+        changes.submit(Refusal.SaveCalendar, change = defaultCalendar.pick(calendar))
 
     /** Starts new events with the first of [reminders], or with none. */
     fun setReminder(reminders: List<Duration>) = settings.change { it.copy(reminder = reminders.firstOrNull()) }

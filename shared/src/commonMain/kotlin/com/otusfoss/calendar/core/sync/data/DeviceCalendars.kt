@@ -70,6 +70,9 @@ class DeviceCalendars(
         copy.state.value.waiting
             .isNotEmpty()
 
+    /** How many changes of [loginId] never reached its server, which removing it would lose. */
+    suspend fun waitingCount(loginId: String): Int = copy.read().waiting.count { it.loginId == loginId }
+
     /**
      * Runs [block] with the calls for [account], for work that needs its server and so cannot wait
      * in the queue. Removing the login ends it. Null then, and when the login does not reach the account.

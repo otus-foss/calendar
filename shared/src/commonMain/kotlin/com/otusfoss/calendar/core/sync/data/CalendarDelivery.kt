@@ -48,10 +48,12 @@ private suspend fun CalendarAccountCalls.createNew(
     val (set, read) = setCalendars(create = action.properties)
     val error = set.notCreated[CREATION]
     val id = set.createdId(CREATION)
+    // Without the list, the new calendar joins the ones the account had.
+    val had = copy.read().calendarsOf(change.account)
     return when {
         error != null -> refused(error)
         id == null -> Delivery.Unclear
-        else -> change.made(id, readBack(read) ?: listOf(created(action.properties, set)))
+        else -> change.made(id, readBack(read) ?: (had + created(action.properties, set)))
     }
 }
 
@@ -65,7 +67,7 @@ private fun WaitingChange.made(
     now: List<JsonObject>,
 ): Delivery =
     accepted(
-        cache = { replaceCalendars(accountId, now) },
+        cache = { before -> replaceCalendars(account, before, now) },
         copy = { withCalendars(account, now).renaming(this@made, serverId) },
     )
 
@@ -96,6 +98,6 @@ private fun WaitingChange.shows(
 ): Delivery =
     Delivery.Answered(
         accepted,
-        cache = { replaceCalendars(accountId, now) },
+        cache = { before -> replaceCalendars(account, before, now) },
         copy = { withCalendars(account, now) },
     )
