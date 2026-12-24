@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.calendars.domain.calendars
 import com.otusfoss.calendar.core.people.presentation.avatar
 import com.otusfoss.calendar.feature.search.presentation.SearchState
@@ -16,6 +17,7 @@ import com.otusfoss.core.designsystem.shared.dates.components.DateShortcut
 import com.otusfoss.core.designsystem.shared.folders.elements.FolderColorSwatch
 import com.otusfoss.core.designsystem.shared.overlays.components.ListSheet
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFootnote
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
 import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
@@ -103,7 +105,7 @@ private fun CalendarsSheet(
     ) {
         if (state.offered.isEmpty()) SheetFootnote("No calendars")
         state.offered.forEach { account ->
-            SectionCaption(account.name)
+            SectionCaption(account.name, Modifier.sheetRowInset())
             account.calendars.forEach { calendar ->
                 val key = calendar.key.toString()
                 val on = key in picked
