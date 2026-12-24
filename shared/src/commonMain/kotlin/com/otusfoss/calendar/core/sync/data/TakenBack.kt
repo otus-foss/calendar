@@ -40,3 +40,10 @@ internal fun CopyState.deletesAfter(ids: Set<String>): List<WaitingChange> {
     val unmade = refused.filter { it.action is ChangeAction.Create }.mapTo(HashSet()) { it.ref }
     return refused.flatMap { it.onRefusal }.filterNot { it.ref in unmade }
 }
+
+/**
+ * With what the save of the change [id] made left alone if it is refused. For when nobody can say
+ * whether the server took it, since what it made may be all that is left.
+ */
+internal fun CopyState.keepingMade(id: String): CopyState =
+    copy(waiting = waiting.map { if (it.id == id) it.copy(onRefusal = emptyList()) else it })

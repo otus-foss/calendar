@@ -195,7 +195,7 @@ the removal of one.
 | Wrong or unreadable password | Stays until a later run | `SignIn` |
 | HTTP 403 | Stays until a later run | `Server` |
 | `serverUnavailable`, HTTP 408, 429, 502 to 504, `rateLimit` | Stays; retried | `Server` |
-| `serverFail`, `serverPartialFail`, HTTP 500, too large an answer | Passed over; dropped after three tries. A try counts only while the login's own server takes other requests. Two in a row end the login's run | `Server` |
+| `serverFail`, `serverPartialFail`, HTTP 500, too large an answer | Passed over; dropped after three tries, unless the server took it after all. A try counts only while the login's own server takes other requests. Two in a row end the login's run | `Server` |
 | Any other method error, `SetError`, HTTP 4xx, or `accountReadOnly` | Dropped; `Refused` | `Server` for a read |
 | `notFound` for a destroy | Counts as saved | |
 | `notFound` for an update | Dropped; the event is removed | |
@@ -209,7 +209,9 @@ changes of the others.
 Some saves make an event to replace part of another: "this and future events" adds a series and then
 ends the old one, and a move to another account adds a copy and then deletes the original. When the
 last change of such a save is refused, what the others made is deleted again, and its people are
-told if making it told them. Removing a login deletes nothing this way.
+told if making it told them. Nothing is deleted this way where nobody can say whether the last change
+was done: when a login is removed, when the account is out of reach for good, and when an event is gone
+whose change got no answer.
 
 An event made and deleted before the server has it is not sent at all: once the delete may go,
 it is dropped with the create and what is between them, so its people hear nothing. A create that
@@ -217,10 +219,15 @@ went out without an answer is first looked up by its `uid`; if the server has it
 
 When the answer to a request is lost, or the app closes between send and answer:
 
-- a patch is sent again, which changes nothing more;
-- a destroy is sent again, and `notFound` counts as done;
+- an event is read before its patch or its destroy goes out again. When it already is as the change
+  wants it, the change is done and not sent twice. For the end of a split series, the link to the new
+  series says so, whatever others changed since;
 - an event create is first looked up by its `uid`, so it is not made twice;
-- a calendar create is first looked up by its name among calendars the account did not have.
+- a calendar create is first looked up by its name among calendars the account did not have;
+- a patch of a calendar is sent again, which changes nothing more.
+
+If that reading fails, the change waits, also after three tries. A server may refuse a patch that it took
+before: one that removes the last override of a series has no place to go the second time.
 
 Other failures:
 

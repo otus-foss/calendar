@@ -33,6 +33,9 @@ internal fun accepted(
 
 internal fun refused(): Delivery = Delivery.Answered(false)
 
+/** Refuses [change] of an account that is out of reach for good, where nobody can say what it did. */
+internal fun outOfReach(change: WaitingChange): Delivery = Delivery.Answered(false, copy = { keepingMade(change.id) })
+
 internal fun refused(error: SetError): Delivery = if (isTemporarySetError(error.type)) Delivery.Later else refused()
 
 /** What a failed request means for the change that was in it. */

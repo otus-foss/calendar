@@ -159,4 +159,62 @@ class EventMoveTest {
                     ?.uid,
             )
         }
+
+    /** Moves an event to Nina, where the answer to the delete of the original is lost. */
+    private suspend fun DeviceCalendars.moveWithoutAnswer(event: String) {
+        device.alex.losesAnswer = { "CalendarEvent/set" in it }
+        assertEquals(ChangeResult.Waiting, events.save { move(alexEvent(event), NINA_HOME) })
+        device.alex.losesAnswer = { false }
+    }
+
+    private fun ninasTitles() =
+        device.nina.accounts
+            .getValue("a")
+            .titles()
+
+    @Test
+    fun aMoveWhoseLastAnswerWasLostStaysOnceTheOldAccountTakesNoMoreChanges() =
+        runTest {
+            val lunch = server.putEvent(event("Lunch"))
+            val calendars = start(device)
+            calendars.sync.refresh()
+            calendars.moveWithoutAnswer(lunch)
+            server.readOnly = true
+
+            calendars.sync.refresh()
+            assertEquals(false, calendars.sendWaiting())
+
+            assertEquals(emptyList(), server.titles())
+            assertEquals(listOf("Lunch"), ninasTitles())
+        }
+
+    @Test
+    fun aMoveWhoseLastAnswerWasLostStaysOnceTheOldAccountIsGone() =
+        runTest {
+            val lunch = server.putEvent(event("Lunch"))
+            val calendars = start(device)
+            calendars.sync.refresh()
+            calendars.moveWithoutAnswer(lunch)
+            device.alex.accounts.remove("a")
+
+            calendars.sync.refresh()
+            assertEquals(false, calendars.sendWaiting())
+
+            assertEquals(listOf("Lunch"), ninasTitles())
+        }
+
+    @Test
+    fun aDeleteTheServerNeverGotGoesOutAgain() =
+        runTest {
+            val lunch = server.putEvent(event("Lunch"))
+            val calendars = start(device)
+            calendars.sync.refresh()
+            calendars.moveWithoutAnswer(lunch)
+            server.putEvent(event("Lunch"), lunch)
+
+            calendars.sync.refresh()
+
+            assertEquals(emptyList(), server.titles())
+            assertEquals(listOf("Lunch"), ninasTitles())
+        }
 }
