@@ -66,7 +66,10 @@ fun ImportSheet(
                 .padding(bottom = SheetTokens.inset),
         ) {
             Column(Modifier.sheetRowInset()) {
-                files.forEach { planned -> FileRow(planned, account) { choosing = planned } }
+                files.forEach { planned ->
+                    // Where a file goes can only be chosen once the account is.
+                    FileRow(planned, account) { if (account == null) pickingAccount = true else choosing = planned }
+                }
             }
             if (accounts.size > 1 || account == null) AccountPickRow(account?.name) { pickingAccount = true }
         }
@@ -88,7 +91,7 @@ private fun FileRow(
     onClick: () -> Unit,
 ) = SettingRow(
     planned.file.name,
-    onClick.takeIf { account != null && planned.fresh.isNotEmpty() },
+    onClick.takeIf { planned.fresh.isNotEmpty() },
     description = planned.detail,
 ) { ValueButton(planned.target.label(account)) }
 

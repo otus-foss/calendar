@@ -116,7 +116,8 @@ class ImportSheetTest {
         compose.waitForIdle()
         assertNull(imported)
 
-        choose("Account", "Studio")
+        // Its row waits for the account too, so it asks for one.
+        choose("Family", "Studio")
         compose.onNodeWithText("Import").performClick()
         compose.waitForIdle()
         assertEquals(studio.key, imported?.first)

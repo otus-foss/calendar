@@ -6,7 +6,8 @@ in the files with a place for it: a new calendar, an existing one, or "Don't imp
 `feature/imports`.
 
 The import stays with the account the sheet opened for. When a sync takes that account or a picked calendar
-away while the sheet is open, its row says "None" and Import waits for another choice.
+away while the sheet is open, its row says "None" and Import waits for another choice. Without an account, a file's
+row opens the choice of account too.
 
 ## How a file is read
 
