@@ -56,6 +56,8 @@ all three. Pages slide, keep their state, and survive rotation and process death
 - **Sideways swipes** on the page move by one day, three days, or one month. On the week strip they
   move by a week and keep the weekday; on the open month grid by a month, and on the year by a year,
   both without changing the selected day.
+  The month's name in the pill turns the same way, and so it does for the arrows and Today. The year
+  beside it stays still until it changes.
 - **The panel's stops** (Agenda, Day, 3 days): week strip, month, whole year. Tapping the date in the
   pill goes week → month → year → week, and dragging the panel moves between them. Tapping a day
   selects it and closes the panel. Tapping a month in the year opens that month. The open panel ends
