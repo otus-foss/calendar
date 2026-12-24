@@ -2,6 +2,7 @@ package com.otusfoss.calendar.feature.event
 
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.otusfoss.calendar.MainActivity
 import com.otusfoss.calendar.pressBack
@@ -69,6 +70,15 @@ class EventFormScreenshotTest {
         prints()
         tap("Repeat, Never")
         compose.screenshot("repeat")
+    }
+
+    @Test
+    fun repeatOnWeekdays() {
+        prints()
+        tap("Repeat, Never")
+        compose.onNodeWithText("Every week").performClick()
+        compose.waitForIdle()
+        compose.screenshot("repeat-weekly")
     }
 
     @Test

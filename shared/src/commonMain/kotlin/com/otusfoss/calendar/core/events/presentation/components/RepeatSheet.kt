@@ -3,7 +3,6 @@ package com.otusfoss.calendar.core.events.presentation.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,7 +12,6 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.presentation.formatRepeat
 import com.otusfoss.calendar.core.events.presentation.formatRepeatLine
@@ -25,7 +23,6 @@ import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
 import com.otusfoss.core.designsystem.shared.selection.components.SaveOnDone
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
-import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import kotlinx.datetime.DayOfWeek
@@ -100,7 +97,6 @@ private fun WeeklyDays(
 private fun Caption(text: String) {
     Text(
         text,
-        Modifier.padding(horizontal = Spacing.xs),
         color = OtusColors.text2,
         fontSize = SheetTokens.detailSize,
     )
