@@ -214,9 +214,7 @@ class EventFormState(
         }
         // A form that makes an event can open before the calendars, and outlive the one it had.
         val writable = choices.calendars.map { it.key }
-        if (key == null ||
-            gone
-        ) {
+        if (key == null || gone) {
             draft = draft?.let { it.inOneOf(writable, sources.defaultCalendar(known, it.form.calendar)) }
         }
     }
