@@ -100,7 +100,7 @@ internal class EventEdit(
         event: EventKey,
         now: CalendarEvent,
     ): MovedOccurrence? {
-        val there = now.occurrenceAt(draft.time.start, reading.zone) ?: return null
+        val there = now.occurrenceAt(draft.time.start, occurrence.recurrenceId, reading.zone) ?: return null
         val to = OccurrenceKey(event, there.recurrenceId?.let(::recurrenceText))
         return MovedOccurrence(to, now.json.localStart())
     }

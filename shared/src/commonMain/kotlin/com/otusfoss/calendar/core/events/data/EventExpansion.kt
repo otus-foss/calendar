@@ -48,11 +48,18 @@ internal fun CalendarEvent.endedWithout(key: OccurrenceKey): Boolean {
     return !isRecurring && LocalDateTime.Formats.ISO.parseOrNull(id) != json.localStart()
 }
 
-/** The occurrence that starts at [start] on a clock in [zone]; null when none does. */
+/**
+ * The occurrence that starts at [start] on a clock in [zone]; null when none does. Of several it is the
+ * one [id] names, since a date can be moved onto another.
+ */
 internal fun CalendarEvent.occurrenceAt(
     start: LocalDateTime,
+    id: LocalDateTime?,
     zone: TimeZone,
-): EventOccurrence? = around(start.date, zone).firstOrNull { it.start == start }
+): EventOccurrence? {
+    val there = around(start.date, zone).filter { it.start == start }
+    return there.firstOrNull { it.recurrenceId == id } ?: there.firstOrNull()
+}
 
 private fun CalendarEvent.around(
     day: LocalDate,
