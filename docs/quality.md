@@ -32,6 +32,9 @@ Use `:shared:testAndroidHostTest --tests '<fully qualified class>'` for shared t
 | `checkTests` | Shared's host tests and the app's unit tests, screenshot tests included |
 | `checkAll` | all three |
 
+Robolectric starts `TestOtusCalendarApplication` in place of the app's own. It ends the app's
+background work with each test, so none of it fails in the next one.
+
 ## Screenshot tests
 
 Each screen has a Roborazzi screenshot test in `androidApp/src/test`, drawn with Robolectric's
