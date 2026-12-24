@@ -22,7 +22,7 @@ internal fun availabilityColumns(
     known: Map<Person, Availability>,
     names: Names,
 ): List<AvailabilityColumn> {
-    val mine = own.filter { day in it.time.days }.map { it.block() }
+    val mine = own.filter { day in it.time.days && !it.declined }.map { it.block() }
     val theirs =
         people.map { person ->
             val times = (known[person] as? Availability.Known)?.times.orEmpty()

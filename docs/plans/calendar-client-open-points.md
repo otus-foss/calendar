@@ -89,10 +89,11 @@ Others follow from how the app works:
 
 ### Invitations and people
 
-- An answer counts for the whole series. Once the series has one, a date that moved, or that was answered
-  by itself, takes the answer alone. To decline any other date of an accepted series, the app would have
-  to ask "Only this event" or "All events", as Delete does.
-- A pending invitation does not block your time. Declined and cancelled events are hidden.
+- An answer to a series asks "Only this event" or "All events", as Delete does. A swipe on the
+  Invitations list does not ask: it answers the whole series. Once the series has an answer, a date that
+  moved, or that was answered by itself, takes the swipe alone.
+- A pending invitation does not block your time. Declined and cancelled events are hidden, except for a
+  declined time of a series, which stays dim.
 - The list and its number cover every account, whichever one the sidebar shows.
 - An invitation that has ended leaves the list within a minute.
 - Next free time is the closest free slot between 08:00 and 18:00, up to two weeks ahead.
@@ -205,7 +206,7 @@ features. These are smaller:
   make the series a second time.
 - A change to one date is refused when another device has just taken back that date's last change.
 - Some calendar apps ask again about a date when only its place changes. Once the user accepts such a date,
-  nothing tells it from the others, so declining it then declines the whole series.
+  nothing tells it from the others, so a swipe on the Invitations list then declines the whole series.
 - An answer to one date can be lost in the organizer's calendar when their app had not seen it yet.
   That takes the first change to any date of that series, a change to the place or the guests of the
   answered date, or "This and future events". Other changes keep the answer.

@@ -48,6 +48,9 @@ object SampleEvents {
             fillers(SampleCalendars.gallery, 2, 6, 9, 12, 21) +
             fillers(SampleCalendars.personal, 9, 18, 28)
 
+    /** The same, where the user declined this week's poster review by itself. */
+    val reviewDeclined: List<Occurrence> = all.map { if (it == posterReview) it.copy(declined = true) else it }
+
     fun day(day: Int) = LocalDate(2026, 10, day)
 
     fun event(

@@ -76,7 +76,10 @@ all three. Pages slide, keep their state, and survive rotation and process death
 ### Which events show
 
 - Those of shown calendars, of the account chosen in the sidebar's switcher or of all.
-- Declined and called-off events are hidden, and the page of a called-off one closes. A **pending
+- Declined and called-off events are hidden, and the page of a called-off one closes. When the user
+  declines **one time of a series**, it stays in the Agenda, the grids and the lists under the month,
+  dim and on slanted lines, so they can still accept it. It gives no dot, does not remind, does not
+  count as busy, and the search leaves it out. A **pending
   invitation** shows as proposed: a dashed block in the grids, a hollow bar in rows. It does not count
   as busy, and a tap opens the invitation for that date.
 - An event without a title reads "Untitled event".

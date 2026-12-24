@@ -39,8 +39,13 @@ internal class EventReading(
     /** Whether its organizer cancelled it. A server keeps it with the guests, and only marks it. */
     val calledOff: Boolean get() = event.isCancelled
 
-    /** Whether no view shows it: called off, a draft, or declined by the user. */
-    val hidden: Boolean get() = calledOff || event.isDraft || participation.declined
+    /** Whether the user declined this one time, and not the series it belongs to. */
+    val skipped: Boolean by lazy {
+        participation.declined && with(Participation(stored, calendar.addresses)) { invited && !declined }
+    }
+
+    /** Whether no view shows it: called off, a draft, or declined with all of its event. */
+    val hidden: Boolean get() = calledOff || event.isDraft || (participation.declined && !skipped)
 
     val inShownCalendar: Boolean get() = calendar.shownAs.shown
 
@@ -57,8 +62,9 @@ internal class EventReading(
             place = event.place,
             color = calendar.shownAs.color,
             repeats = stored.isRecurring,
-            busy = !awaits && event.freeBusyStatus != "free",
+            busy = !awaits && !skipped && event.freeBusyStatus != "free",
             awaitsAnswer = awaits,
+            declined = skipped,
             access = EventAccess(edit = rights.editEvents && own, answer = participation.invited && rights.answer),
             uid = event.uid,
         )

@@ -54,8 +54,9 @@ class ScheduleDays internal constructor(
             .firstNotNullOfOrNull { it.on(day) }
             ?.filter { scope == null || it.calendar.account == scope }
 
-    /** One event per calendar that has one on [day], in the day's order, for the dots. */
-    fun calendarsOn(day: LocalDate): List<Occurrence> = on(day).orEmpty().distinctBy { it.calendar }
+    /** One event per calendar that has one on [day], in the day's order, for the dots. A declined one gives none. */
+    fun calendarsOn(day: LocalDate): List<Occurrence> =
+        on(day).orEmpty().filterNot { it.declined }.distinctBy { it.calendar }
 
     /** Every loaded day. */
     val days: Sequence<LocalDate> get() = loaded.asSequence().flatMap { it.range }.distinct()
