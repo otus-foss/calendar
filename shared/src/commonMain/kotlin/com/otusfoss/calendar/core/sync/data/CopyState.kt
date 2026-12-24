@@ -20,7 +20,10 @@ internal data class StoredLogin(
     val name: String,
     val synced: Boolean = false,
     val unread: Boolean = false,
-)
+) {
+    /** Whether the device has all of it, so what is not here is not at its server either. */
+    val isRead: Boolean get() = synced && !unread
+}
 
 /** One JMAP account that holds calendars. [own] is the login's own, the others are shared with it. */
 @Serializable

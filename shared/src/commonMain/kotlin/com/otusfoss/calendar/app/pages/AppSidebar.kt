@@ -10,6 +10,7 @@ import com.otusfoss.calendar.app.CalendarStates
 import com.otusfoss.calendar.app.PageContext
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
+import com.otusfoss.calendar.core.calendars.domain.withCalendars
 import com.otusfoss.calendar.feature.calendars.presentation.CalendarsState
 import com.otusfoss.calendar.feature.sidebar.presentation.components.CalendarSidebar
 import com.otusfoss.calendar.feature.sidebar.presentation.components.SidebarActions
@@ -35,7 +36,7 @@ internal fun AppSidebar(
         .collectAsState()
     val pending by states.services.invitations.pending
         .collectAsState(emptyList())
-    val accounts = loaded.orEmpty()
+    val accounts = loaded.orEmpty().withCalendars
     val calendars = CalendarsState(states.services.calendars, states.services.changes)
     val open = { page: CalendarPage ->
         context.navigation.go(page)
@@ -62,7 +63,7 @@ internal fun AppSidebar(
     )
 }
 
-/** A login can lose one of its accounts; the pages then show every account again. */
+/** A login can lose one of its accounts, or the last calendar in it; the pages then show every account again. */
 @Composable
 private fun ForgetRemovedChoice(states: CalendarStates) {
     val chosen = states.chosenAccount ?: return

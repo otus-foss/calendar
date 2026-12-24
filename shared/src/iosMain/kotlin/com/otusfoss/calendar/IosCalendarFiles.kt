@@ -38,13 +38,15 @@ internal class IosCalendarFiles : CalendarFilePicker {
         picking = null
         return withContext(Dispatchers.IO) { urls.map(::readFile) }
     }
-
-    private fun topScreen(): UIViewController? =
-        generateSequence(UIApplication.sharedApplication.keyWindow?.rootViewController) { it.presentedViewController }
-            .lastOrNull()
 }
 
-private class PickerDelegate :
+/** The screen a picker opens over. */
+internal fun topScreen(): UIViewController? =
+    generateSequence(UIApplication.sharedApplication.keyWindow?.rootViewController) { it.presentedViewController }
+        .lastOrNull()
+
+/** Waits for what the user picks in a document picker, which is nothing when they cancel. */
+internal class PickerDelegate :
     NSObject(),
     UIDocumentPickerDelegateProtocol {
     val picked = CompletableDeferred<List<NSURL>>()

@@ -275,12 +275,19 @@ For reference. None of these holds anything up.
 - Contacts are read again after 5 minutes, a search finds up to 20 people, and answers about free time
   are kept for a minute.
 
-### Importing
+### Importing and exporting
 
 - The messages the approved list did not name: "No events in …" for an empty calendar, "Everything is already
   here", "This server can't read calendar files", and "Connect an account to import calendars".
 - A calendar with nothing new in it starts as "Don't import".
 - New calendars get the colors that are used least. The color in a file is not read.
+- Import and Export are words in the bar of the Calendars page, and the page without calendars offers the
+  import in its middle. The frames draw neither.
+- Servers are told not to write to the guests of an exported event. After an import, a server may then not send
+  later changes of that event either.
+- An export also holds declined and cancelled events and drafts. The toast counts a series once.
+- An export fails when an account was never read completely, instead of leaving events out.
+- Google and Apple may not show an exported meeting link or a second place, as they do not read these properties.
 
 ### Search, settings, and reminders
 

@@ -11,6 +11,7 @@ import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.core.calendars.domain.calendars
 import com.otusfoss.calendar.core.calendars.domain.defaultCalendar
 import com.otusfoss.calendar.core.calendars.domain.find
+import com.otusfoss.calendar.core.calendars.domain.withCalendars
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.EventDraft
 import com.otusfoss.calendar.core.events.domain.EventRepository
@@ -138,7 +139,7 @@ class EventFormState(
                 .orEmpty()
                 .filter { account == null || it.key == account }
                 .map { found -> found.copy(calendars = found.calendars.filter { it.access.editEvents }) }
-                .filter { it.calendars.isNotEmpty() }
+                .withCalendars
         }
 
     /** An existing event waits for its stored values, so a save never drops who is invited. */

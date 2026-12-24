@@ -13,7 +13,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.otusfoss.calendar.MainActivity
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
-import com.otusfoss.calendar.core.calendars.domain.CalendarAccess
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.showInTheme
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
@@ -37,7 +36,6 @@ class CalendarsScreenTest {
     private var opened: CalendarKey? = null
     private var shownChange: Pair<CalendarKey, Boolean>? = null
     private var created: Pair<AccountKey, String>? = null
-    private var imports = 0
 
     private val listed = CalendarsContent.Listed(SampleCalendars.accounts)
 
@@ -58,18 +56,6 @@ class CalendarsScreenTest {
 
         compose.onNodeWithText("Work").performClick()
         assertEquals(SampleCalendars.work.key, opened)
-    }
-
-    @Test
-    fun theHeadersButtonImportsWhereACalendarTakesEvents() {
-        show(listed)
-        compose.onNodeWithContentDescription("Import from a file").performClick()
-        assertEquals(1, imports)
-
-        val readOnly = SampleCalendars.gallery.copy(access = CalendarAccess())
-        val shared = SampleCalendars.accounts.first().copy(calendars = listOf(readOnly), mayCreateCalendar = false)
-        show(CalendarsContent.Listed(listOf(shared)))
-        compose.onNodeWithContentDescription("Import from a file").assertDoesNotExist()
     }
 
     @Test
@@ -130,6 +116,17 @@ class CalendarsScreenTest {
 
         compose.onNodeWithContentDescription("New calendar").performClick()
         compose.onNodeWithText("Account").assertDoesNotExist()
+    }
+
+    @Test
+    fun anAccountWithoutCalendarsHasNoSectionButTakesANewOne() {
+        val (studio, home) = SampleCalendars.accounts
+        show(CalendarsContent.Listed(listOf(studio, home.copy(calendars = emptyList()))), chosen = home.key)
+        compose.onNodeWithText("Studio").assertDoesNotExist()
+        compose.onNodeWithText("Home").assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("New calendar").performClick()
+        compose.onNodeWithText("Home").assertExists()
     }
 
     @Test
@@ -228,6 +225,7 @@ class CalendarsScreenTest {
             onCreate = { account, name -> created = account to name },
             onRetry = {},
             onAccounts = {},
-            onImport = { imports++ },
+            onImport = {},
+            onExport = {},
         )
 }

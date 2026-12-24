@@ -66,6 +66,21 @@ class DeviceCalendars(
      */
     suspend fun isAllRead(): Boolean = copy.read().allRead
 
+    /**
+     * What the device keeps, once everything of [accounts] was read. Null while some of it may be
+     * missing, such as during a first sync.
+     */
+    internal suspend fun wholeCopyOf(accounts: Set<AccountKey>): CopyState? {
+        val state = copy.read()
+        val whole =
+            accounts.all { account ->
+                // The events of an account have a saved state only after they were read in full.
+                state.logins[account.loginId]?.isRead == true &&
+                    cache.readValue(account.loginId, eventStateName(account.accountId)) != null
+            }
+        return state.takeIf { whole }
+    }
+
     /** Whether a change waits to reach its server, also one still held for Undo. */
     val hasWaiting: Boolean get() =
         copy.state.value.waiting

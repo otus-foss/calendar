@@ -40,6 +40,9 @@ open class OtusCalendarApplication :
     /** Picks and reads the files to import. */
     internal val calendarFiles by lazy { AndroidCalendarFiles(this) }
 
+    /** Saves the calendars the user exports. */
+    internal val calendarSaver by lazy { AndroidCalendarSaver(this) }
+
     internal val logins by lazy { AndroidLoginStore(this) }
 
     val services: CalendarServices by lazy { createServices() }
@@ -57,6 +60,7 @@ open class OtusCalendarApplication :
                 ),
             reminderDevice = ReminderDevice(reminderNotifications, AndroidReminderAlarms(this)),
             filePicker = calendarFiles,
+            fileSaver = calendarSaver,
             wakeSend = { SendChangesWorker.wake(this) },
         )
 

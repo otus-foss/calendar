@@ -25,9 +25,17 @@ internal fun NoLogins(onAccounts: () -> Unit) =
         onAction = onAccounts,
     )
 
+/** The accounts hold no calendar. [onImport] brings the first ones from a file; null where none can. */
 @Composable
-internal fun NoCalendars() =
-    EmptyState("No calendars yet", "Calendars on your server show up here.", Res.drawable.symbol_calendar_month)
+internal fun NoCalendars(onImport: (() -> Unit)?) {
+    val title = "No calendars yet"
+    val symbol = Res.drawable.symbol_calendar_month
+    if (onImport == null) {
+        EmptyState(title, "Calendars on your server show up here.", symbol)
+    } else {
+        EmptyState(title, "Bring yours from Google, Apple, or Outlook.", symbol, "Import calendars", onImport)
+    }
+}
 
 @Composable
 internal fun UnreadableCalendars(

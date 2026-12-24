@@ -20,20 +20,22 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+/** A started app on [device] that has synced once, and its repository. */
+internal suspend fun TestScope.synced(device: TestDevice): StoredCalendarRepository {
+    val calendars = start(device)
+    calendars.sync.refresh()
+    return StoredCalendarRepository(calendars, backgroundScope)
+}
+
+internal suspend fun StoredCalendarRepository.accounts(
+    until: (List<CalendarAccount>) -> Boolean = { true },
+): List<CalendarAccount> = accounts.first { it != null && until(it) }.orEmpty()
+
 class StoredCalendarRepositoryTest {
     private val device = TestDevice()
     private val server = device.alex.accounts.getValue("a")
 
-    /** A started app that has synced once, and its repository. */
-    private suspend fun TestScope.synced(): StoredCalendarRepository {
-        val calendars = start(device)
-        calendars.sync.refresh()
-        return StoredCalendarRepository(calendars, backgroundScope)
-    }
-
-    private suspend fun StoredCalendarRepository.accounts(
-        until: (List<CalendarAccount>) -> Boolean = { true },
-    ): List<CalendarAccount> = accounts.first { it != null && until(it) }.orEmpty()
+    private suspend fun TestScope.synced(): StoredCalendarRepository = synced(device)
 
     private suspend fun StoredCalendarRepository.calendar(
         key: CalendarKey,

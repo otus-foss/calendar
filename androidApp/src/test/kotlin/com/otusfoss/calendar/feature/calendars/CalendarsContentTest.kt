@@ -7,6 +7,7 @@ import com.otusfoss.calendar.feature.calendars.presentation.calendarsContent
 import com.otusfoss.calendar.sample.SampleCalendars
 import com.otusfoss.core.accounts.domain.ConnectedAccount
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CalendarsContentTest {
@@ -25,8 +26,23 @@ class CalendarsContentTest {
         assertEquals(CalendarsContent.NoLogins, calendarsContent(emptyList(), emptyList(), done))
         assertEquals(CalendarsContent.Loading, calendarsContent(emptyList(), logins, SyncStatus(running = true)))
         assertEquals(CalendarsContent.Loading, calendarsContent(emptyList(), logins, SyncStatus()))
-        assertEquals(CalendarsContent.Empty, calendarsContent(emptyList(), logins, done))
+        assertEquals(CalendarsContent.Empty(), calendarsContent(emptyList(), logins, done))
         assertEquals(CalendarsContent.Unreadable(SyncProblem.Offline), calendarsContent(emptyList(), logins, offline))
+    }
+
+    @Test
+    fun anAccountWithoutCalendarsCanStillGetTheFirstOne() {
+        val (studio, home) = SampleCalendars.accounts.map { it.copy(calendars = emptyList()) }
+
+        val content = calendarsContent(listOf(studio, home), logins, done)
+
+        assertEquals(CalendarsContent.Empty(listOf(studio, home)), content)
+        assertEquals(listOf(studio, home), content.creatable)
+        assertTrue(content.importable)
+        assertEquals(
+            CalendarsContent.Unreadable(SyncProblem.Offline),
+            calendarsContent(listOf(studio), logins, offline),
+        )
     }
 
     @Test

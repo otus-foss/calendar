@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.otusfoss.calendar.core.calendars.domain.calendars
+import com.otusfoss.calendar.core.calendars.presentation.components.CalendarsTickSheet
 import com.otusfoss.calendar.core.people.presentation.avatar
 import com.otusfoss.calendar.feature.search.presentation.SearchState
 import com.otusfoss.calendar.feature.search.presentation.dayChoices
@@ -15,17 +15,10 @@ import com.otusfoss.core.designsystem.shared.contacts.components.ContactRow
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.dates.components.DateRangePicker
 import com.otusfoss.core.designsystem.shared.dates.components.DateShortcut
-import com.otusfoss.core.designsystem.shared.folders.elements.FolderColorSwatch
 import com.otusfoss.core.designsystem.shared.overlays.components.ListSheet
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFootnote
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
-import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
-import com.otusfoss.core.designsystem.shared.selection.components.PickMark
-import com.otusfoss.core.designsystem.shared.selection.components.PickRow
-import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
 import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
-import com.otusfoss.core.designsystem.theme.colors.FolderColor
-import com.otusfoss.core.designsystem.theme.tokens.core.Sizes
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import kotlinx.datetime.LocalDate
 
@@ -87,39 +80,16 @@ private fun PeopleSheet(
 private fun CalendarsSheet(
     state: SearchState,
     onDismiss: () -> Unit,
-) {
-    var picked by rememberSaveable { mutableStateOf(state.query.calendars.map { it.toString() }) }
-    ListSheet(
-        SearchFilter.Calendars.title,
-        onDismiss,
-        done =
-            UiAction("Done", onClick = {
-                val chosen =
-                    state.offered.calendars
-                        .map { it.key }
-                        .filter { it.toString() in picked }
-                        .toSet()
-                state.narrow { copy(calendars = chosen) }
-                onDismiss()
-            }),
-        onClear = { picked = emptyList() },
-    ) {
-        if (state.offered.isEmpty()) SheetFootnote("No calendars")
-        state.offered.forEach { account ->
-            RowCaption(account.name, Modifier.sheetRowInset())
-            account.calendars.forEach { calendar ->
-                val key = calendar.key.toString()
-                val on = key in picked
-                PickRow(
-                    calendar.name,
-                    null,
-                    PickMark(on, multiple = true, style = PickStyle.Check),
-                    { picked = if (on) picked - key else picked + key },
-                ) { FolderColorSwatch(FolderColor.nearest(calendar.color), size = Sizes.calendarDot) }
-            }
-        }
-    }
-}
+) = CalendarsTickSheet(
+    SearchFilter.Calendars.title,
+    state.offered,
+    initial = state.query.calendars,
+    onDone = { chosen ->
+        state.narrow { copy(calendars = chosen.toSet()) }
+        onDismiss()
+    },
+    onDismiss = onDismiss,
+)
 
 /** Today, this week, this month, or a range of any days, in Core's range picker. */
 @Composable

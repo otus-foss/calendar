@@ -4,6 +4,7 @@ import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
+import com.otusfoss.calendar.core.calendars.domain.withCalendars
 import com.otusfoss.calendar.core.sync.data.ChangeAction
 import com.otusfoss.calendar.core.sync.data.CopyState
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
@@ -93,8 +94,7 @@ class StoredCalendarRepository(
 private fun CopyState.hasRemoved(account: AccountKey): Boolean {
     if (!read || loginsUnread) return false
     val login = logins[account.loginId]
-    val known = login == null || (login.synced && !login.unread)
-    return known && calendarAccounts().none { it.key == account }
+    return login?.isRead != false && calendarAccounts().withCalendars.none { it.key == account }
 }
 
 internal fun sameCalendars(

@@ -9,10 +9,13 @@ import kotlinx.coroutines.flow.StateFlow
  * shows in [accounts] at once, before its result is known; a refused one is taken back.
  */
 interface CalendarRepository {
-    /** Null until the device's copy has been read. A login without calendars has no account here. */
+    /** Null until the device's copy has been read. An account without calendars is here if the user can add one. */
     val accounts: StateFlow<List<CalendarAccount>?>
 
-    /** Whether [account] is gone for good, not just missing while the device could not read all it keeps. */
+    /**
+     * Whether [account] is gone for good or lost its last calendar, not just missing while the device
+     * could not read all it keeps.
+     */
     fun removed(account: AccountKey): Flow<Boolean>
 
     /** Shows or hides a calendar's events, on every device of the user. */
