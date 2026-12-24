@@ -68,6 +68,9 @@ class TestDevice(
     val alex = server("cal.test", "alex@cal.test")
     val nina = server("home.test", "nina@home.test")
 
+    /** Whether the device's storage is full, so its stores keep what they had. */
+    var full = false
+
     /** The device's sealed stores by name. */
     val stores = mutableMapOf<String, InMemoryStringMapStore>()
 
@@ -75,17 +78,24 @@ class TestDevice(
         scope: CoroutineScope,
         work: CoroutineContext = EmptyCoroutineContext,
         wake: () -> Unit = {},
-    ): DeviceCalendars {
-        val connections = JmapConnections(JmapClient(engine()), loginStore, EmptyCoroutineContext)
-        return DeviceCalendars(
-            connections,
+    ): DeviceCalendars =
+        DeviceCalendars(
+            JmapConnections(JmapClient(engine()), loginStore, EmptyCoroutineContext),
             cache,
-            stores = { name, _ -> stores.getOrPut(name) { InMemoryStringMapStore() } },
+            stores = { name, _ -> stores.getOrPut(name) { FillingStore() } },
             scope = scope,
             io = EmptyCoroutineContext,
             work = work,
             wake = wake,
         )
+
+    /** As Android's preferences, it says only through [commit] that nothing was stored. */
+    private inner class FillingStore : InMemoryStringMapStore() {
+        override fun write(values: Map<String, String>) {
+            if (!full) super.write(values)
+        }
+
+        override fun commit(values: Map<String, String>): Boolean = !full && super.commit(values)
     }
 
     private fun server(

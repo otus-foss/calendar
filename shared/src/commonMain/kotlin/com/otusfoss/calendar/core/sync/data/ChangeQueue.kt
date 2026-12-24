@@ -7,7 +7,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Saves changes to the queue, which shows them at once, and sends them. A change is saved before it
- * shows, so it survives the app closing right after.
+ * shows, so it survives the app closing right after. One the device could not save counts as refused.
  */
 internal class ChangeQueue(
     private val copy: DeviceCopy,
@@ -24,7 +24,7 @@ internal class ChangeQueue(
 
     private suspend fun add(make: (CopyState) -> List<WaitingChange>): List<WaitingChange> {
         var added = emptyList<WaitingChange>()
-        copy.update { state ->
+        copy.update(unstored = { it.copy(refused = it.refused + added.map { change -> change.id }) }) { state ->
             added = make(state)
             // Whoever gets these back hears what becomes of them.
             state.copy(awaited = state.awaited + added.map { it.id }).adding(added)

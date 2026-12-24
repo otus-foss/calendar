@@ -259,7 +259,10 @@ Other failures:
 - **A cache that cannot be erased** stops the removal (`LoginLifecycleException`).
 - **A broken database**: after a lasting failure the cache continues in memory until the next
   start, and sync reads everything again. A locked database fails only that operation.
-- **A disk that cannot save**: what came from the server still shows.
+- **A disk that cannot save**: what came from the server still shows. A change of the user counts as
+  refused and does not show, also with a connection, so the form comes back instead of an event that the
+  next start would not have. What the queue could not note, such as an Undo or a change the server took,
+  is saved with the next change of the state.
 
 A send that leaves something waiting for the network or the server, from a change or from a sync,
 calls the platform back, which queues a background job. `DeviceCalendars.sendWaiting` sends what
