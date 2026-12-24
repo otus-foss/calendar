@@ -5,9 +5,11 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.otusfoss.calendar.MainActivity
 import com.otusfoss.calendar.core.events.domain.EventAccess
 import com.otusfoss.calendar.core.events.domain.EventDetails
@@ -27,6 +29,7 @@ import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.datetime.DayOfWeek
@@ -213,6 +216,20 @@ class EventPageTest {
         text("Exhibition walkthrough").performClick()
 
         assertEquals(listOf(walkthrough), host.opened)
+    }
+
+    @Test
+    fun theMenuOfAnEventThatMovesAwayNeverDeletesTheNextOne() {
+        val moving = walkthrough.copy(key = walkthrough.key.copy(event = walkthrough.key.event.copy(id = "moving")))
+        val host =
+            show(EventPageHost(SampleEvents.clientCall, others = listOf(moving.copy(title = "Moving"), walkthrough)))
+        text("Moving").performTouchInput { longClick() }
+        text("Delete").assertIsDisplayed()
+
+        compose.runOnIdle { host.events.events.update { all -> all.filter { it.key != moving.key } } }
+
+        text("Delete").assertDoesNotExist()
+        text("Exhibition walkthrough").assertIsDisplayed()
     }
 
     @Test
