@@ -17,7 +17,7 @@ internal class SendRun {
     /** Logins this run is done with: their server does not answer or wants the user. */
     val stopped = mutableSetOf<String>()
 
-    /** How many changes the server took. */
+    /** How many changes the servers took, which tells whether another round can bring more. */
     var taken = 0
 
     /** Whether something waits that a later try may deliver. */
@@ -132,9 +132,8 @@ internal class ChangeSender(
         run: SendRun,
     ) {
         run.passed += change.id
-        // A failure counts only while the server takes other requests.
-        val counts = run.taken > 0 || takesRequests(change)
-        if (counts && triesLock.withLock { tries.reachedLimit(change.id) }) {
+        // A failure counts only while the server it went to takes other requests.
+        if (takesRequests(change) && triesLock.withLock { tries.reachedLimit(change.id) }) {
             record(session, change, Delivery.Answered(accepted = false))
         } else {
             run.retry = true

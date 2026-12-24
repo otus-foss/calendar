@@ -20,6 +20,9 @@ class FakeCalendarServer(
     val accounts = LinkedHashMap<String, FakeAccount>()
 
     var offline = false
+
+    /** Whether every request fails with HTTP 500, as behind a broken database. */
+    var broken = false
     var rejectsSignIn = false
     var sessionState = 0
 

@@ -101,6 +101,10 @@ class TestDevice(
                     if (server.offline) throw IOException("No network")
                     val json = headersOf(HttpHeaders.ContentType, "application/json")
                     when {
+                        server.broken -> {
+                            respond("", HttpStatusCode.InternalServerError)
+                        }
+
                         server.rejectsSignIn -> {
                             respond("", HttpStatusCode.Unauthorized)
                         }
