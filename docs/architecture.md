@@ -93,7 +93,10 @@ user's answer it shows the invitation page. After the answer it shows the event,
 answer bar takes the place of the edit bar. The event form stays open over a deleted event, and Save makes it again
 as a new one, without its guests; one time of a series that goes on comes back alone.
 
-When a series is ended elsewhere, only its first date stays. A deletion of another date, picked before
+Another device can change an event while a question or a form is open here. Saving puts only the user's own changes
+over the event as it is by then, so a guest taken off elsewhere stays off.
+
+When a series is ended elsewhere, only its first date stays. A change or deletion of another date, picked before
 that, leaves the one that stays alone.
 
 The form closes before its save is answered. A refused save shows a toast that stays. The screen that saved may be

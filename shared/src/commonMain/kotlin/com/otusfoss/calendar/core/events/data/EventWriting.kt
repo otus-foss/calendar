@@ -4,6 +4,7 @@ import com.otusfoss.calendar.core.events.domain.EventDraft
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.sync.data.EventChanges
+import com.otusfoss.core.jmap.calendars.CalendarEvent
 
 /**
  * Writes [draft] into the queue: a new event, or only what differs from the occurrence it changes.
@@ -34,7 +35,7 @@ private fun EventChanges.change(
     }
 }
 
-/** The edit [draft] asks for; null when the event is gone or does not allow it. */
+/** The edit [draft] asks for; null when the event or its date is gone, or does not allow it. */
 private fun EventSnapshot.editOf(
     draft: EventDraft,
     asked: OccurrenceKey,
@@ -45,10 +46,16 @@ private fun EventSnapshot.editOf(
     // The form may still hold the key an earlier edit replaced.
     val reading = follow(asked, moves.all.value)?.occurrence?.key?.let(::reading)
     val source = reading?.calendar?.takeIf { it.shownAs.access.editEvents }
-    if (reading == null || source == null) return null
+    if (reading == null || source == null || !reading.stored.fits(asked, scope)) return null
     val change = DraftChange(draft, reading.details(), reading.stored, source, target)
     return EventEdit(change, reading, scope).takeIf { it.allowed }
 }
+
+/** Whether [scope] still means what it did when [key] was read. */
+private fun CalendarEvent.fits(
+    key: OccurrenceKey,
+    scope: SeriesScope,
+): Boolean = scope == SeriesScope.All || !endedWithout(key)
 
 /**
  * Runs [write]; false when Core cannot do it, because the series counts by a rule it does not
