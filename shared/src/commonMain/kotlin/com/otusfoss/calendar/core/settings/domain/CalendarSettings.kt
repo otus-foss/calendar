@@ -15,6 +15,8 @@ data class CalendarSettings(
     val defaultCalendar: CalendarKey? = null,
     /** The reminder a new event starts with; null for none. */
     val reminder: Duration? = DEFAULT_REMINDER,
+    /** Whether the Schedule lists the events the user declined. */
+    val showsDeclined: Boolean = true,
     /**
      * While the server has not answered for [defaultCalendar]: the choices before it, the last
      * confirmed one first, to go back to. Empty once it has.

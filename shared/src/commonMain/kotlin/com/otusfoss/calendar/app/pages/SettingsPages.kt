@@ -29,6 +29,7 @@ internal fun SettingsPage(context: PageContext) {
             onBack = { navigation.back(CalendarPage.Settings) },
             onAccounts = { navigation.go(CalendarPage.Accounts) },
             onCalendars = { navigation.go(CalendarPage.Calendars) },
+            onShowDeclined = state::showDeclined,
             onDefaultCalendar = state::makeDefault,
             onReminder = state::setReminder,
             onAppearance = { navigation.go(CalendarPage.Appearance) },

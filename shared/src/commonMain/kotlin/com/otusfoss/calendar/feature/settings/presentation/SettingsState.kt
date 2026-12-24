@@ -19,4 +19,7 @@ class SettingsState(
 
     /** Starts new events with the first of [reminders], or with none. */
     fun setReminder(reminders: List<Duration>) = settings.change { it.copy(reminder = reminders.firstOrNull()) }
+
+    /** Lists declined events in the Schedule, or leaves them out. */
+    fun showDeclined(shows: Boolean) = settings.change { it.copy(showsDeclined = shows) }
 }

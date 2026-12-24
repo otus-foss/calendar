@@ -21,9 +21,9 @@ class StoredSettingsRepositoryTest {
         val repository = StoredSettingsRepository(store)
 
         repository.change { it.copy(view = ScheduleView.Month) }
-        repository.change { it.copy(defaultCalendar = ALEX_HOME, reminder = 2.hours) }
+        repository.change { it.copy(defaultCalendar = ALEX_HOME, reminder = 2.hours, showsDeclined = false) }
 
-        val expected = CalendarSettings(ScheduleView.Month, ALEX_HOME, 2.hours)
+        val expected = CalendarSettings(ScheduleView.Month, ALEX_HOME, 2.hours, showsDeclined = false)
         assertEquals(expected, repository.settings.value)
         assertEquals(expected, StoredSettingsRepository(store).settings.value)
     }
@@ -44,7 +44,7 @@ class StoredSettingsRepositoryTest {
 
     @Test
     fun aValueThatDoesNotReadCountsAsNotSet() {
-        store.write(mapOf("view" to "Year", "defaultCalendar" to "{", "reminder" to "soon"))
+        store.write(mapOf("view" to "Year", "defaultCalendar" to "{", "reminder" to "soon", "showsDeclined" to "maybe"))
 
         assertEquals(CalendarSettings(), StoredSettingsRepository(store).settings.value)
     }

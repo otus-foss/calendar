@@ -13,8 +13,8 @@ import kotlinx.datetime.LocalDateRange
 interface EventRepository {
     /**
      * Every occurrence that touches [days] in a calendar that is shown, in [OccurrenceOrder].
-     * Declined and called-off events are left out. Those that await an answer are not, nor is a single
-     * time of a series that the user declined, so that they can change their mind.
+     * Called-off events and series the user declined are left out. Those that await an answer are not, nor
+     * is anything else the user declined, so that they can change their mind.
      */
     fun occurrences(days: LocalDateRange): Flow<List<Occurrence>>
 

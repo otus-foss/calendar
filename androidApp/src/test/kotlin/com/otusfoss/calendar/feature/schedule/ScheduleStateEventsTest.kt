@@ -123,6 +123,19 @@ class ScheduleStateEventsTest {
         }
 
     @Test
+    fun declinedEventsLeaveTheScheduleWhileTheirSwitchIsOff() =
+        runTest {
+            val schedule = ScheduleFixture(this)
+            schedule.events.events.value = SampleEvents.reviewDeclined
+            val declined = SampleEvents.posterReview.title
+            assertEquals(true, schedule.titles(october(14))?.contains(declined))
+
+            schedule.settings.change { it.copy(showsDeclined = false) }
+
+            assertEquals(false, schedule.titles(october(14))?.contains(declined))
+        }
+
+    @Test
     fun aDeclinedEventGivesItsDayNoDot() =
         runTest {
             val schedule = ScheduleFixture(this)

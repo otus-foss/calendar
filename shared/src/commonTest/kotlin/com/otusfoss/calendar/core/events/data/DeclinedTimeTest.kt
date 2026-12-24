@@ -14,6 +14,17 @@ class DeclinedTimeTest {
     private val events = EventsDevice()
 
     @Test
+    fun aDeclinedEventThatDoesNotRepeatStaysAndDoesNotKeepTheUserBusy() =
+        runTest {
+            val declined = people(organizer("nina@home.test"), guest("alex@cal.test", "declined"))
+            events.server.putEvent(stored("Gallery opening", extra = arrayOf(declined)))
+            val opening = with(events) { synced() }.titled("Gallery opening")
+
+            assertEquals(true, opening.declined)
+            assertEquals(false, opening.busy)
+        }
+
+    @Test
     fun aDeclinedTimeOfASeriesStaysAndDoesNotKeepTheUserBusy() =
         runTest {
             val listed = classes(answer = "accepted", second = "declined").listed()
@@ -38,6 +49,12 @@ class DeclinedTimeTest {
 
             assertEquals(listOf(SECOND), listed.map { it.key.recurrenceId })
             assertEquals(listOf(false), listed.map { it.declined })
+        }
+
+    @Test
+    fun aSeriesDeclinedAltogetherDoesNotShow() =
+        runTest {
+            assertEquals(emptyList(), classes(answer = "declined", second = "declined").listed())
         }
 
     @Test

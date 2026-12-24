@@ -60,18 +60,12 @@ class EventReadingTest {
         }
 
     @Test
-    fun calledOffDraftAndDeclinedEventsAndHiddenCalendarsDoNotShow() =
+    fun calledOffAndDraftEventsAndHiddenCalendarsDoNotShow() =
         runTest {
             server.addCalendar("Hidden", "hidden", "isVisible" to flag(false))
             server.putEvent(stored("Kept"))
             server.putEvent(stored("Off", extra = arrayOf("status" to text("cancelled"))))
             server.putEvent(stored("Draft", extra = arrayOf("isDraft" to flag(true))))
-            server.putEvent(
-                stored(
-                    "Declined",
-                    extra = arrayOf(people(organizer("nina@home.test"), guest("alex@cal.test", "declined"))),
-                ),
-            )
             server.putEvent(
                 stored("Unseen", extra = arrayOf("calendarIds" to JsonObject(mapOf("hidden" to flag(true))))),
             )

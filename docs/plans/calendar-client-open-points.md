@@ -92,8 +92,8 @@ Others follow from how the app works:
 - An answer to a series asks "Only this event" or "All events", as Delete does. A swipe on the
   Invitations list does not ask: it answers the whole series. Once the series has an answer, a date that
   moved, or that was answered by itself, takes the swipe alone.
-- A pending invitation does not block your time. Declined and cancelled events are hidden, except for a
-  declined time of a series, which stays dim.
+- A pending invitation does not block your time. Declined events stay dim, unless Settings hides them.
+  Cancelled ones and series declined altogether are hidden.
 - The list and its number cover every account, whichever one the sidebar shows.
 - An invitation that has ended leaves the list within a minute.
 - Next free time is the closest free slot between 08:00 and 18:00, up to two weeks ahead.
