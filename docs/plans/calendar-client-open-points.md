@@ -30,7 +30,6 @@ Not drawn:
 
 | Where | What | Its job |
 | --- | --- | --- |
-| Open month | "+2" in the last row of a full day | Says that the day has more events than its bars show |
 | Event form | "Discard your changes?" | Leaving an event with changes |
 | Calendars, one account missing | "Open accounts" in place of "Try again" when a server refuses the sign-in | Trying again would not help |
 
