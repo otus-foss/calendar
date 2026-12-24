@@ -6,6 +6,10 @@ import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
+import com.otusfoss.core.accounts.data.JmapAccountRepository
+import com.otusfoss.core.accounts.domain.AccountRepository
+import com.otusfoss.core.accounts.domain.AccountService
+import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
@@ -88,6 +92,14 @@ class TestDevice(
             work = work,
             wake = wake,
         )
+
+    /** The accounts as the app signs in to and out of them, which [calendars] follow. */
+    fun accounts(calendars: DeviceCalendars): AccountRepository {
+        val client = JmapClient(engine())
+        val connections = JmapConnections(client, loginStore, EmptyCoroutineContext)
+        val service = AccountService("calendars", JmapCapability.CALENDARS, "Calendar")
+        return JmapAccountRepository(client, connections, loginStore, service, listOf(calendars), EmptyCoroutineContext)
+    }
 
     /** As Android's preferences, it says only through [commit] that nothing was stored. */
     private inner class FillingStore : InMemoryStringMapStore() {

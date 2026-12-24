@@ -87,17 +87,22 @@ class DeviceCalendars(
         scope.launch { sync.refresh() }
     }
 
-    /** Removes everything of the login; a change still waiting for it is lost. */
+    /**
+     * Ends what runs for the login and erases its cache, which a sync can fill again. What never
+     * reached the server stays until [removed], since the removal may still stop.
+     */
     override suspend fun removing(loginId: String) {
         try {
-            guard.close(loginId) {
-                cache.forget(loginId)
-                copy.update { it.withoutLogin(loginId) }
-            }
+            guard.close(loginId) { cache.forget(loginId) }
         } catch (error: CacheStorageException) {
             throw LoginLifecycleException(error)
         }
     }
 
     override suspend fun removeFailed(loginId: String) = guard.reopen(loginId)
+
+    /** Drops the rest of the login; a change still waiting for it is lost. */
+    override suspend fun removed(loginId: String) {
+        copy.update { it.withoutLogin(loginId) }
+    }
 }
