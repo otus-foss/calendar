@@ -10,7 +10,21 @@ import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 data class EventKey(
     val account: AccountKey,
     val id: String,
-)
+) {
+    /** Whether it is an invitation that is only in a mail, so no calendar holds the event yet. */
+    val onlyInMail: Boolean get() = id.startsWith(IN_MAIL)
+
+    companion object {
+        // A JMAP id holds no colon, so none looks like it.
+        private const val IN_MAIL = "invitation:"
+
+        /** The key of the invitation to the event [uid] while only a mail has it. */
+        fun ofInvitation(
+            account: AccountKey,
+            uid: String,
+        ) = EventKey(account, IN_MAIL + uid)
+    }
+}
 
 /**
  * One time an event takes place. [recurrenceId] names the occurrence of a series by its original

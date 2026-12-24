@@ -5,6 +5,7 @@ import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.storage.StoreSpec
 import com.otusfoss.calendar.core.storage.TextCodec
 import com.otusfoss.calendar.core.sync.domain.RefusedChange
+import com.otusfoss.core.jmap.calendars.ParticipationStatus
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -31,6 +32,8 @@ internal sealed interface ChangeAction {
         val knownIds: Set<String> = emptySet(),
         /** The series this is the later part of; null for any other event. */
         val split: SplitSource? = null,
+        /** The user's answer, when this is an invitation that was only in a mail; null for any other event. */
+        val answer: ParticipationStatus? = null,
     ) : ChangeAction
 
     @Serializable
@@ -81,6 +84,9 @@ internal data class WaitingChange(
 ) {
     val account: AccountKey get() = AccountKey(loginId, accountId)
 
+    /** Whether it answers an invitation that was only in a mail. */
+    val answersMail: Boolean get() = (action as? ChangeAction.Create)?.answer != null
+
     /** The key of the event this changes. */
     val eventKey: EventKey get() = EventKey(account, target)
 
@@ -121,7 +127,8 @@ internal fun List<WaitingChange>.nextFor(
 internal fun List<WaitingChange>.takenBack(create: WaitingChange): Set<String>? {
     val same = filter { it.ref == create.ref }
     val end = same.indexOfFirst { it.action == ChangeAction.Destroy }
-    if (end < 0) return null
+    // An organizer waits to hear the answer, also of a user who deletes the event right after.
+    if (end < 0 || create.answersMail) return null
     val chain = same.take(end + 1)
     val ids = chain.mapTo(HashSet()) { it.id }
     val others = mapTo(HashSet()) { it.id } - ids

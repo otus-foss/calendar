@@ -42,17 +42,26 @@ internal class DeviceCopy(
     private val nameStore = DeviceStore(stores(EventNameStore.name, EventNameStore.commit), EventNameStore)
     private val unheardStore = DeviceStore(stores(UnheardStore.name, UnheardStore.commit), UnheardStore)
     private val formStore = DeviceStore(stores(RefusedFormStore.name, RefusedFormStore.commit), RefusedFormStore)
+    private val mailStore =
+        DeviceStore(stores(MailInvitationStore.name, MailInvitationStore.commit), MailInvitationStore)
     private val lock = Mutex()
 
     /** The last state whose names, refusals, and waiting changes all reached the device's stores. */
     private var stored = CopyState()
+
+    /** The mailed invitations the device has stored. They come again, so a change never waits for them. */
+    private var storedMail = emptyMap<AccountKey, MailInvitations>()
     private val mutableState = MutableStateFlow(CopyState())
     private val mutableEvents = MutableStateFlow<Map<EventKey, CalendarEvent>?>(null)
+    private val mutableInvitations = MutableStateFlow<Map<EventKey, CalendarEvent>>(emptyMap())
     private val mutableCalendars = MutableStateFlow<Map<CalendarKey, JsonObject>?>(null)
     private val mutableStatus = MutableStateFlow(SyncStatus())
 
     val state: StateFlow<CopyState> = mutableState.asStateFlow()
     val events: StateFlow<Map<EventKey, CalendarEvent>?> = mutableEvents.asStateFlow()
+
+    /** The [mailedInvitations], which are not among [events]. */
+    val invitations: StateFlow<Map<EventKey, CalendarEvent>> = mutableInvitations.asStateFlow()
     val calendars: StateFlow<Map<CalendarKey, JsonObject>?> = mutableCalendars.asStateFlow()
     val status: StateFlow<SyncStatus> = mutableStatus.asStateFlow()
 
@@ -108,16 +117,15 @@ internal class DeviceCopy(
                 null
             }
         val waiting = withContext(io) { waitingStore.read() }.values.flatten()
-        val names =
-            withContext(io) { nameStore.read() }
-                .flatMap { (loginId, accounts) -> accounts.map { (id, mine) -> AccountKey(loginId, id) to mine } }
-                .toMap()
+        val names = withContext(io) { nameStore.read() }.byAccount()
+        val mail = withContext(io) { mailStore.read() }.byAccount()
         val unheard = withContext(io) { unheardStore.read() }
         val forms = withContext(io) { formStore.read() }.values.toList()
         // This is the app's next start, so what was held goes out with the next sync.
         val released = waiting.map { it.copy(held = false) }
         val empty = CopyState(read = true, loginsUnread = saved == null)
-        var state = empty.copy(names = names, waiting = released, unheard = unheard, refusedForms = forms)
+        var state =
+            empty.copy(names = names, mail = mail, waiting = released, unheard = unheard, refusedForms = forms)
         saved.orEmpty().forEach { state = state.withKept(it, cache.kept(it.id, work)) }
         return state
     }
@@ -135,6 +143,9 @@ internal class DeviceCopy(
             if (first || before.calendars !== next.calendars || before.waiting != next.waiting) {
                 mutableCalendars.value = next.shownCalendars()
             }
+            if (first || eventsChanged || before.mayAskOther(next)) {
+                mutableInvitations.value = withContext(work) { next.mailedInvitations() }
+            }
             mutableStatus.value = next.status
             mutableState.value = next
             next
@@ -151,9 +162,13 @@ internal class DeviceCopy(
                     formStore.follow(stored.refusedForms, next.refusedForms) { all -> all.associateBy { it.id } } &&
                     waitingStore.follow(stored.waiting, next.waiting) { all -> all.groupBy { it.loginId } }
             if (all) stored = next
+            if (mailStore.follow(storedMail, next.mail) { it.byLogin() }) storedMail = next.mail
             all
         }
 }
+
+/** Whether other invitations of the mails can show in [next], beside what a change of the events does. */
+private fun CopyState.mayAskOther(next: CopyState): Boolean = mail != next.mail || calendars !== next.calendars
 
 /** Stores [next] unless the store has it, as it still holds [before]. False when it could not. */
 private fun <T, K, V> DeviceStore<K, V>.follow(
@@ -162,7 +177,10 @@ private fun <T, K, V> DeviceStore<K, V>.follow(
     values: (T) -> Map<K, V>,
 ): Boolean = before == next || commit(values(next))
 
-private fun Map<AccountKey, Map<String, String>>.byLogin(): Map<String, Map<String, Map<String, String>>> =
+private fun <V> Map<String, Map<String, V>>.byAccount(): Map<AccountKey, V> =
+    flatMap { (loginId, accounts) -> accounts.map { (id, mine) -> AccountKey(loginId, id) to mine } }.toMap()
+
+private fun <V> Map<AccountKey, V>.byLogin(): Map<String, Map<String, V>> =
     entries
         .groupBy { it.key.loginId }
         .mapValues { (_, accounts) -> accounts.associate { it.key.accountId to it.value } }

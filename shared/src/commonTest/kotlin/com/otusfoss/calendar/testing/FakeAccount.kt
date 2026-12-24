@@ -26,14 +26,14 @@ class FakeAccount(
     /** Each event as a client last changed it, before the server shortens its dates. Guests and organizers hear this. */
     val written = mutableMapOf<String, JsonObject>()
 
-    /** The data state: how many changes of events there were. */
-    var state = 0
-        private set
+    /** The user's mail; null for an account without. */
+    var mail: FakeMail? = null
 
-    /** `/changes` cannot go back before this state, as after the server lost its history. */
-    var forgotten = 0
+    /** What changed when among the events. */
+    val history = FakeHistory { it in events }
+    val state: Int get() = history.state
+    var forgotten: Int by history::forgotten
 
-    private val log = mutableListOf<Entry>()
     private var made = 0
 
     fun newId(prefix: String) = "$prefix${++made}"
@@ -65,60 +65,18 @@ class FakeAccount(
     ): String {
         val created = id !in events
         events[id] = JsonObject(event + ("id" to JsonPrimitive(id)))
-        record(id, created)
+        history.record(id, created)
         return id
     }
 
     fun removeEvent(id: String) {
         events.remove(id)
-        record(id, created = false)
+        history.record(id, created = false)
     }
 
     /** The titles of the events the account holds. */
     fun titles(): List<String> = events.values.map { it.title() }
-
-    /** Ids changed since [since], at most [max], and the state they lead to. */
-    fun changesSince(
-        since: Int,
-        max: Int,
-    ): FakeChanges {
-        val later = log.filter { it.state > since }
-        val ids = later.map { it.id }.distinct().take(max)
-        val complete = ids.size == later.map { it.id }.distinct().size
-        val upTo = if (complete) state else later.takeWhile { it.id in ids }.last().state
-        val window = later.filter { it.state <= upTo }.groupBy { it.id }
-        val present = window.filterKeys { it in events }
-        return FakeChanges(
-            newState = upTo,
-            hasMore = !complete,
-            created = present.filterValues { it.first().created }.keys.toList(),
-            updated = present.filterValues { !it.first().created }.keys.toList(),
-            destroyed = window.keys.filterNot { it in events },
-        )
-    }
-
-    private fun record(
-        id: String,
-        created: Boolean,
-    ) {
-        state++
-        log += Entry(state, id, created)
-    }
-
-    private class Entry(
-        val state: Int,
-        val id: String,
-        val created: Boolean,
-    )
 }
-
-class FakeChanges(
-    val newState: Int,
-    val hasMore: Boolean,
-    val created: List<String>,
-    val updated: List<String>,
-    val destroyed: List<String>,
-)
 
 /** The `myRights` of a calendar, all of them or none but free-busy. */
 fun rights(mayRead: Boolean): JsonObject =

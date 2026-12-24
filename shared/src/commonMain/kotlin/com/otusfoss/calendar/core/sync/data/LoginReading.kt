@@ -3,6 +3,7 @@ package com.otusfoss.calendar.core.sync.data
 import com.otusfoss.calendar.core.cache.CalendarCache
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
+import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.jmap.JmapException
 
 /** Reads which accounts a login has, and what changed in each. */
@@ -12,6 +13,7 @@ internal class LoginReading(
     private val session: LoginGuard.LoginSession,
     private val cache: CalendarCache,
     private val copy: DeviceCopy,
+    private val clock: DeviceClock,
 ) {
     /** The problem an account ran into, or null. A problem of the whole login is thrown. */
     suspend fun read(): SyncProblem? {
@@ -22,8 +24,14 @@ internal class LoginReading(
         var ownRead = true
         accounts.forEach { account ->
             try {
-                AccountReading(AccountKey(loginId, account.id), calendars.account(account.id), session, cache, copy)
-                    .read(full)
+                AccountReading(
+                    AccountKey(loginId, account.id),
+                    calendars.account(account.id),
+                    session,
+                    cache,
+                    copy,
+                    clock,
+                ).read(full)
             } catch (error: JmapException) {
                 // Every further account would fail the same way.
                 if (error.problem() != SyncProblem.Server) throw error

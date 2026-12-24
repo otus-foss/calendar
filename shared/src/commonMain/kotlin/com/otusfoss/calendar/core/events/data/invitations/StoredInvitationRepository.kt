@@ -14,6 +14,8 @@ import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.sync.data.StoredEvents
+import com.otusfoss.calendar.core.sync.data.answer
+import com.otusfoss.calendar.core.sync.data.identityOf
 import com.otusfoss.calendar.core.sync.domain.HeldChange
 import com.otusfoss.calendar.core.sync.domain.ImpossibleChange
 import com.otusfoss.calendar.core.time.DeviceClock
@@ -43,7 +45,8 @@ import kotlin.time.Duration.Companion.minutes
 /**
  * The invitations among [events], in calendars the user has added and may answer in, as [calendars]
  * says. [details] reads one occurrence as its page shows it; `app` passes `EventRepository.event`.
- * The same event in two accounts is two invitations.
+ * The same event in two accounts is two invitations. One that is only in a mail so far is answered as
+ * a whole, since no calendar holds the event that one date's answer would go into.
  */
 class StoredInvitationRepository(
     private val events: StoredEvents,
@@ -56,10 +59,11 @@ class StoredInvitationRepository(
     override val pending: Flow<List<Invitation>> =
         combine(
             events.events.filterNotNull(),
+            events.invitations,
             events.calendars.filterNotNull(),
             calendars.accounts.filterNotNull(),
             everyMinute(),
-        ) { stored, raw, accounts, _ -> waiting(stored, answerable(accounts, raw)) }
+        ) { stored, mailed, raw, accounts, _ -> waiting(stored.entries + mailed.entries, answerable(accounts, raw)) }
             .flowOn(work)
             .distinctUntilChanged()
             .flatMapLatest(::described)
@@ -80,31 +84,41 @@ class StoredInvitationRepository(
                 .firstOrNull { it.key == event.account }
                 ?.addresses
                 .orEmpty()
+        val stored = events.events.filterNotNull().first()[event] ?: events.invitations.value[event]
         // An answer nobody takes would send nothing, and still read as saved.
-        val stored =
-            events.events
-                .filterNotNull()
-                .first()[event]
-                ?.takeIf { it.names(addresses) }
+        val mine = stored?.takeIf { it.names(addresses) }
+        return when {
+            mine == null -> ImpossibleChange
+            event.onlyInMail -> events.hold { answer(calendar, mine, addresses.map { identityOf(it) }, answer.status) }
+            else -> mine.answered(occurrence, scope, addresses, answer.status, calendar)
+        }
+    }
+
+    private suspend fun CalendarEvent.answered(
+        occurrence: OccurrenceKey,
+        scope: SeriesScope?,
+        addresses: List<String>,
+        status: ParticipationStatus,
+        calendar: CalendarKey,
+    ): HeldChange {
         val patch =
-            stored?.answered(occurrence.recurrenceId, scope, addresses, answer.status, clock.zone())
-                ?: return ImpossibleChange
+            answered(occurrence.recurrenceId, scope, addresses, status, clock.zone()) ?: return ImpossibleChange
         return events.hold {
-            if (calendar.id in stored.calendarIds) {
-                patch(event, patch, notify = true)
+            if (calendar.id in calendarIds) {
+                patch(occurrence.event, patch, notify = true)
             } else {
-                move(event, calendar, patch, notify = true)
+                move(occurrence.event, calendar, patch, notify = true)
             }
         }
     }
 
     private fun waiting(
-        stored: Map<EventKey, CalendarEvent>,
+        stored: Set<Map.Entry<EventKey, CalendarEvent>>,
         answerable: Map<CalendarKey, List<String>>,
     ): List<Waiting> {
         val now = clock.now()
         val zone = clock.zone()
-        return stored.entries
+        return stored
             .filter { it.value.namesPeople }
             .mapNotNull { (key, event) ->
                 val addresses =

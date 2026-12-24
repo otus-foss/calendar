@@ -89,7 +89,8 @@ What a held event offers is the same on every page: `eventActions(page)` gives a
 The first page's state, views and search slot are in [the Schedule](schedule.md).
 
 The event page closes when its event is deleted elsewhere while the page is open. While an event waits for the
-user's answer it shows the invitation page. After the answer it shows the event, and on someone else's event the
+user's answer it shows the invitation page, also for an [invitation that is only in a
+mail](invitations.md#invitations-that-are-only-in-a-mail). After the answer it shows the event, and on someone else's event the
 answer bar takes the place of the edit bar. The event form stays open over a deleted event, and Save makes it again
 as a new one, without its guests; one time of a series that goes on comes back alone.
 

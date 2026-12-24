@@ -12,6 +12,15 @@ import kotlinx.serialization.json.jsonPrimitive
 class FakeCalendarFiles {
     val uploads = mutableListOf<String>()
 
+    /** The events of files that came another way, such as in a mail. */
+    private val others = mutableListOf<List<JsonObject>>()
+
+    /** Adds a file that reads as [events], and returns its blob id. */
+    fun add(events: List<JsonObject>): String {
+        others += events
+        return "f${others.size - 1}"
+    }
+
     fun upload(text: String): String {
         uploads += text
         return """{"blobId": "b${uploads.size - 1}", "type": "text/calendar", "size": ${text.length}}"""
@@ -19,12 +28,17 @@ class FakeCalendarFiles {
 
     fun parse(arguments: JsonObject): JsonObject {
         val blobs = arguments.getValue("blobIds").jsonArray.map { it.jsonPrimitive.content }
-        val parsed = blobs.associateWith { blob -> events(uploads[blob.drop(1).toInt()]) }
+        val parsed = blobs.associateWith(::events)
         return JsonObject(mapOf("parsed" to JsonObject(parsed)))
     }
 
+    private fun events(blob: String): JsonElement {
+        val number = blob.drop(1).toInt()
+        return if (blob.startsWith("f")) JsonArray(others[number]) else read(uploads[number])
+    }
+
     /** One event per `UID`. It has a start only when the file gives one, as on Stalwart. */
-    private fun events(text: String): JsonElement =
+    private fun read(text: String): JsonElement =
         text
             .split("BEGIN:VEVENT")
             .drop(1)

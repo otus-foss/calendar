@@ -4,6 +4,7 @@ import com.otusfoss.calendar.core.cache.CalendarCache
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
 import com.otusfoss.calendar.core.sync.domain.SyncStatus
+import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.login.JmapLogin
@@ -31,6 +32,7 @@ internal class JmapCalendarSync(
     private val sender: ChangeSender,
     /** Where a run happens, since it reads answers and builds maps of thousands of events. */
     private val work: CoroutineContext,
+    private val clock: DeviceClock = DeviceClock(),
 ) : CalendarSync {
     override val status: StateFlow<SyncStatus> = copy.status
 
@@ -103,11 +105,11 @@ internal class JmapCalendarSync(
         session: LoginGuard.LoginSession,
     ): SyncProblem? {
         val calendars = connections.calendarsOf(login)
-        val problem = LoginReading(login.id, calendars, session, cache, copy).read()
+        val problem = LoginReading(login.id, calendars, session, cache, copy, clock).read()
         // An answer may have said that the session changed, so an account came or went.
         val now = connections.calendarsOf(login)
         if (now.accounts == calendars.accounts) return problem
-        return LoginReading(login.id, now, session, cache, copy).read()
+        return LoginReading(login.id, now, session, cache, copy, clock).read()
     }
 
     private suspend fun sendWhatWaitedForAnotherLogin(reached: List<String>) {

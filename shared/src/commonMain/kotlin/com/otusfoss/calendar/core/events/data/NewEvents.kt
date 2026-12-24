@@ -3,6 +3,7 @@ package com.otusfoss.calendar.core.events.data
 import com.otusfoss.calendar.core.events.domain.EventDraft
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.sync.data.EventChanges
+import com.otusfoss.calendar.core.sync.data.identityOf
 import com.otusfoss.core.jmap.calendars.ParticipantIdentity
 import com.otusfoss.core.jmap.calendars.newEvent
 import kotlinx.serialization.json.JsonElement

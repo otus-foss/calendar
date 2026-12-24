@@ -6,6 +6,7 @@ import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
+import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.accounts.data.JmapAccountRepository
 import com.otusfoss.core.accounts.domain.AccountRepository
 import com.otusfoss.core.accounts.domain.AccountService
@@ -43,7 +44,10 @@ val ALEX_HOME = CalendarKey(ALEX_ACCOUNT, "home")
 val NINA_HOME = CalendarKey(NINA_ACCOUNT, "home")
 
 /** One run of the app on [device], which the test's end stops. */
-fun TestScope.start(device: TestDevice): DeviceCalendars = device.start(backgroundScope)
+fun TestScope.start(
+    device: TestDevice,
+    clock: DeviceClock = DeviceClock(),
+): DeviceCalendars = device.start(backgroundScope, clock = clock)
 
 /** The key of an event the server named [id] in Alex's own account. */
 fun alexEvent(id: String) = EventKey(ALEX_ACCOUNT, id)
@@ -81,6 +85,7 @@ class TestDevice(
     fun start(
         scope: CoroutineScope,
         work: CoroutineContext = EmptyCoroutineContext,
+        clock: DeviceClock = DeviceClock(),
         wake: () -> Unit = {},
     ): DeviceCalendars =
         DeviceCalendars(
@@ -91,6 +96,7 @@ class TestDevice(
             io = EmptyCoroutineContext,
             work = work,
             wake = wake,
+            clock = clock,
         )
 
     /** The accounts as the app signs in to and out of them, which [calendars] follow. */

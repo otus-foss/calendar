@@ -5,6 +5,7 @@ import com.otusfoss.calendar.core.cache.CalendarCache
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
 import com.otusfoss.calendar.core.sync.domain.RefusedChange
+import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.LoginLifecycle
 import com.otusfoss.core.jmap.login.LoginLifecycleException
@@ -33,6 +34,7 @@ class DeviceCalendars(
     io: CoroutineContext = Dispatchers.IO,
     work: CoroutineContext = Dispatchers.Default,
     wake: () -> Unit = {},
+    clock: DeviceClock = DeviceClock(),
 ) : LoginLifecycle {
     internal val copy = DeviceCopy(cache, stores, connections::savedLogins, io, work)
     private val guard = LoginGuard()
@@ -42,7 +44,7 @@ class DeviceCalendars(
 
     val events = StoredEvents(copy, queue)
     internal val refusedForms = StoredRefusedForms(copy)
-    val sync: CalendarSync = JmapCalendarSync(connections, cache, copy, guard, orders, sender, work)
+    val sync: CalendarSync = JmapCalendarSync(connections, cache, copy, guard, orders, sender, work, clock)
 
     /**
      * What a server refused with no caller waiting for the result, such as during a sync. Each is

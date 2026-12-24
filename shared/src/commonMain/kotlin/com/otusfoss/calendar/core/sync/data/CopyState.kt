@@ -9,6 +9,8 @@ import com.otusfoss.calendar.core.sync.domain.RefusedForm
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
 import com.otusfoss.calendar.core.sync.domain.SyncStatus
 import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.ParticipantIdentity
+import com.otusfoss.core.jmap.calendars.bareAddress
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
@@ -39,6 +41,12 @@ internal data class StoredAccount(
     val userName: String = "",
 )
 
+/** Someone who takes part, or invites, under [address] and, when it is known, [name]. */
+internal fun identityOf(
+    address: String,
+    name: String = "",
+): ParticipantIdentity = ParticipantIdentity(id = "", name = name, calendarAddress = "mailto:" + address.bareAddress())
+
 /**
  * Everything the device knows: the server's objects as last read or confirmed, and the changes
  * that wait to reach it. It is immutable, so one publish swaps a change for the server's object.
@@ -58,6 +66,8 @@ internal data class CopyState(
     val names: Map<AccountKey, Map<String, String>> = emptyMap(),
     /** The device id each calendar named in this process had, by the key the server gave it. */
     val formerIds: Map<CalendarKey, String> = emptyMap(),
+    /** What the user's own mail asks, by account. */
+    val mail: Map<AccountKey, MailInvitations> = emptyMap(),
     val waiting: List<WaitingChange> = emptyList(),
     /** Changes of this process the server turned down, or that went with one it did. */
     val refused: Set<String> = emptySet(),

@@ -77,7 +77,7 @@ class FakeCalendarServer(
                                 put("maxCallsInRequest", JsonPrimitive(MAX_CALLS))
                             },
                         CALENDARS to JsonObject(emptyMap()),
-                    ) + fileReading(),
+                    ) + fileReading() + mailReading(accounts.values.firstOrNull { it.mail != null }),
                 ),
             )
             put("accounts", JsonObject(accounts.mapValues { (_, account) -> session(account) }))
@@ -95,8 +95,11 @@ class FakeCalendarServer(
             put("isPersonal", JsonPrimitive(account.own))
             put("isReadOnly", JsonPrimitive(account.readOnly))
             val allowed = JsonObject(mapOf("mayCreateCalendar" to JsonPrimitive(account.mayCreateCalendar)))
-            put("accountCapabilities", JsonObject(mapOf(CALENDARS to allowed) + fileReading()))
+            put("accountCapabilities", JsonObject(mapOf(CALENDARS to allowed) + fileReading() + mailReading(account)))
         }
+
+    private fun mailReading(account: FakeAccount?) =
+        account?.mail?.let { mapOf(MAIL to JsonObject(emptyMap())) }.orEmpty()
 
     private fun fileReading() = if (readsFiles) mapOf("$CALENDARS:parse" to JsonObject(emptyMap())) else emptyMap()
 
@@ -104,9 +107,11 @@ class FakeCalendarServer(
     suspend fun answer(body: String): String {
         val request = Json.parseToJsonElement(body).jsonObject
         val calls = request.getValue("methodCalls").jsonArray.map { it.jsonArray }
-        // As real servers do, whatever else a request uses.
-        check(JsonPrimitive(CALENDARS) in request.getValue("using").jsonArray) { "using lacks $CALENDARS" }
         val names = calls.map { it[0].jsonPrimitive.content }
+        // As real servers do, whatever else a request uses.
+        val needed = names.map { if (it.startsWith("Email/") || it.startsWith("Mailbox/")) MAIL else CALENDARS }
+        val using = request.getValue("using").jsonArray.map { it.jsonPrimitive.content }
+        check(using.containsAll(needed)) { "using lacks one of $needed" }
         beforeAnswer(names)
         requests += names
         val results = mutableMapOf<String, JsonObject>()
@@ -163,14 +168,27 @@ class FakeCalendarServer(
             "Calendar/get" -> method to get(account.calendars, "s0", arguments)
             "CalendarEvent/get" -> getEvents(account, arguments)
             "ParticipantIdentity/get" -> method to identities(account)
-            "CalendarEvent/changes" -> changes(account, arguments)
+            "CalendarEvent/changes" -> changes(method, account.history, arguments)
             "CalendarEvent/query" -> method to query(account, arguments)
             "CalendarEvent/parse" -> method to files.parse(arguments)
             "CalendarEvent/set" -> method to set(method, account, arguments).events()
             "Calendar/set" -> method to set(method, account, arguments).calendars()
-            else -> failure("unknownMethod")
+            else -> account.mail?.let { callMail(method, it, arguments) } ?: failure("unknownMethod")
         }
     }
+
+    private fun callMail(
+        method: String,
+        mail: FakeMail,
+        arguments: JsonObject,
+    ): Pair<String, JsonObject>? =
+        when (method) {
+            "Mailbox/get" -> method to get(mail.mailboxes, "s0", arguments)
+            "Email/get" -> method to get(mail.mails, "s${mail.history.state}", arguments)
+            "Email/changes" -> changes(method, mail.history, arguments)
+            "Email/query" -> method to mail.query(arguments)
+            else -> null
+        }
 
     private fun set(
         method: String,
@@ -225,7 +243,8 @@ class FakeCalendarServer(
         }
 
     private fun changes(
-        account: FakeAccount,
+        method: String,
+        history: FakeHistory,
         arguments: JsonObject,
     ): Pair<String, JsonObject> {
         val since =
@@ -235,9 +254,9 @@ class FakeCalendarServer(
                 .removePrefix("s")
                 .toIntOrNull()
         // Stalwart does not say `cannotCalculateChanges` for a state it does not know.
-        if (since == null || since < account.forgotten || since > account.state) return failure("invalidArguments")
-        val changes = account.changesSince(since, arguments["maxChanges"]?.jsonPrimitive?.intOrNull ?: objectLimit)
-        return "CalendarEvent/changes" to
+        if (since == null || since < history.forgotten || since > history.state) return failure("invalidArguments")
+        val changes = history.changesSince(since, arguments["maxChanges"]?.jsonPrimitive?.intOrNull ?: objectLimit)
+        return method to
             buildJsonObject {
                 put("oldState", JsonPrimitive("s$since"))
                 put("newState", JsonPrimitive("s${changes.newState}"))
@@ -274,6 +293,7 @@ class FakeCalendarServer(
     private companion object {
         const val CORE = "urn:ietf:params:jmap:core"
         const val CALENDARS = "urn:ietf:params:jmap:calendars"
+        const val MAIL = "urn:ietf:params:jmap:mail"
         const val MAX_CALLS = 16
     }
 }

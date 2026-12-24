@@ -20,7 +20,7 @@ internal suspend fun CalendarAccountCalls.outcomeOf(
     return try {
         val serverId = copy.read().serverId(change.account, change.target)
         when (val action = change.action) {
-            is ChangeAction.Create -> found(change, action)?.let { change.shows(it) }
+            is ChangeAction.Create -> found(change, copy.read())?.let { change.shows(it) }
             is ChangeAction.Update -> outcomeOf(change, action, eventNow(serverId).list.firstOrNull(), serverId)
             ChangeAction.Destroy -> if (eventNow(serverId).list.isEmpty()) change.gone(serverId, true) else null
             ChangeAction.MakeDefault -> null
@@ -49,5 +49,5 @@ internal suspend fun CalendarAccountCalls.eventNow(serverId: String): GetResult<
 /** The event a create that got no answer made after all. */
 private suspend fun CalendarAccountCalls.found(
     change: WaitingChange,
-    action: ChangeAction.Create,
-): CalendarEvent? = change.uid()?.let { uid -> eventsWithUid(uid).firstOrNull { it.id !in action.knownIds } }
+    state: CopyState,
+): CalendarEvent? = change.uid()?.let { uid -> eventsWithUid(uid).firstOrNull { state.isMadeBy(change, it) } }

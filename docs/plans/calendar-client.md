@@ -82,7 +82,7 @@ all three. Pages slide, keep their state, and survive rotation and process death
   events" in Settings, on by default, takes them away. A series the user declined altogether is hidden
   either way, or it would come back every week. A **pending invitation** shows as proposed: a dashed
   block in the grids, a hollow bar in rows. It does not count as busy, and a tap opens the invitation
-  for that date.
+  for that date. One that is only in a mail shows on no day.
 - An event without a title reads "Untitled event".
 - Times are shown in the device's zone, in 24 hours with a padded hour, "to" between start and end.
 
@@ -138,6 +138,9 @@ returns to the view as it was. ✕ clears the text, then the filters, and puts t
 
 - A pending invitation is an event with the user among its people, not as the organizer, without an
   answer, that has not ended.
+- The server adds an invitation to the calendar only when it knows the sender. One from a stranger is only
+  a mail. It is in the list and its count too, but on no day, until the user answers. See
+  [invitations](../invitations.md#invitations-that-are-only-in-a-mail).
 - The sidebar row shows their number. The list has the organizer's avatar, the title, who and when,
   and the date.
 - The invitation page picks the calendar in its chip, from the same account. It starts at the
@@ -461,8 +464,7 @@ Not drawn, or waiting for a decision:
 - Deleting a calendar, subscribing to one, sharing, and publishing.
 - CalDAV (Calendar #11), email to attendees (#6), auto-accept rules (#10), snoozing a reminder.
 - Everything that joins the two apps (#5) besides copying a sign-in: opening calendar files from a mail, answering an invitation in
-  Mail, going from an event to its mail, and mentioning an event in a mail. An invitation that arrives by
-  mail shows because the server adds it to the calendar.
+  Mail, going from an event to its mail, and mentioning an event in a mail.
 - OAuth. Sign-in uses an app password as in Mail.
 - Settings for density, first day of the week, working hours, and default length. The week starts by
   the device's region.

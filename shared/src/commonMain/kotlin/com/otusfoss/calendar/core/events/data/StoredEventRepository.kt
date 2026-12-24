@@ -66,7 +66,7 @@ class StoredEventRepository(
     ): Flow<List<Occurrence>> =
         snapshots
             .map { snapshot ->
-                val left = except?.let { eventIdentity(snapshot.events[it]?.uid, it) }
+                val left = except?.let { eventIdentity(snapshot.stored(it)?.uid, it) }
                 snapshot
                     .shown(time.days)
                     .map { it.occurrence() }
@@ -102,6 +102,7 @@ class StoredEventRepository(
         EventSnapshot(
             devices.events.events.value
                 .orEmpty(),
+            devices.events.invitations.value,
             devices.copy.state.value
                 .eventCalendars(),
             clock.zone(),

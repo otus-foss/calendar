@@ -22,6 +22,12 @@ class StoredEvents internal constructor(
     /** Null until the device's copy has been read. */
     val events: StateFlow<Map<EventKey, CalendarEvent>?> = copy.events
 
+    /**
+     * The invitations that are only in a mail, each in the calendar its answer goes to unless the user
+     * picks another. They are not among [events], since they are on no day before they are answered.
+     */
+    val invitations: StateFlow<Map<EventKey, CalendarEvent>> = copy.invitations
+
     /** The `Calendar` objects the events are in, with waiting changes. Null until read. */
     val calendars: StateFlow<Map<CalendarKey, JsonObject>?> = copy.calendars
 
