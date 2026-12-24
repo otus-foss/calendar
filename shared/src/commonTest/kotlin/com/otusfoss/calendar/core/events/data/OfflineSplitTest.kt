@@ -272,30 +272,6 @@ class OfflineSplitTest {
             assertEquals(listOf("Standup 2026-10-14T09:30", "Retro 2026-10-21T09:30"), shown())
         }
 
-    @Test
-    fun deletingTheFutureTakesADateThatWasChangedElsewhere() =
-        runTest {
-            offline()
-            repository.delete(repository.listed()[1].key, SeriesScope.Following).send()
-            server.changeDate("s", THIRD, later)
-
-            reconnect()
-
-            assertEquals(listOf("Standup 2026-10-14T09:30"), shown())
-        }
-
-    @Test
-    fun deletingTheFutureBringsNothingBackThatEndedEarlier() =
-        runTest {
-            offline()
-            repository.delete(repository.listed()[2].key, SeriesScope.Following).send()
-            server.putEvent(stored("Standup", extra = arrayOf(rule("weekly", "count" to number(1)))), "s")
-
-            reconnect()
-
-            assertEquals(listOf("Standup 2026-10-14T09:30"), shown())
-        }
-
     private companion object {
         const val SET = "CalendarEvent/set"
         const val SECOND = "2026-10-21T09:30:00"

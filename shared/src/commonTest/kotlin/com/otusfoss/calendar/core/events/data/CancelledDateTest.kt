@@ -43,6 +43,10 @@ class CancelledDateTest {
         changes: JsonObject,
     ) {
         server.changeDate("s", date, changes)
+        reconnect()
+    }
+
+    private suspend fun reconnect() {
         alex.offline = false
         events.calendars.sync.refresh()
         assertEquals(false, events.calendars.sendWaiting())
@@ -169,6 +173,29 @@ class CancelledDateTest {
         }
 
     private fun titled(title: String) = JsonObject(mapOf("title" to text(title)))
+
+    @Test
+    fun deletingTheFutureTakesADateThatWasChangedElsewhere() =
+        runTest {
+            offline()
+            repository.delete(repository.listed()[1].key, SeriesScope.Following).send()
+
+            elsewhere(THIRD, JsonObject(mapOf("start" to text("2026-10-28T11:00:00"))))
+
+            assertEquals(listOf("2026-10-14T09:30"), repository.listed().map { "${it.time.start}" })
+        }
+
+    @Test
+    fun deletingTheFutureBringsNothingBackThatEndedEarlier() =
+        runTest {
+            offline()
+            repository.delete(repository.listed()[2].key, SeriesScope.Following).send()
+            server.putEvent(stored("Standup", extra = arrayOf(rule("weekly", "count" to number(1)))), "s")
+
+            reconnect()
+
+            assertEquals(listOf("2026-10-14T09:30"), repository.listed().map { "${it.time.start}" })
+        }
 
     private companion object {
         const val DATES = "recurrenceOverrides"
