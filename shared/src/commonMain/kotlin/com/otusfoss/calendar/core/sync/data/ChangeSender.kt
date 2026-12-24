@@ -86,6 +86,11 @@ internal class ChangeSender(
                     run.stop(loginId, retry = false)
                 }
 
+                Delivery.Unread -> {
+                    run.passed += change.id
+                    run.retry = true
+                }
+
                 Delivery.Unclear -> {
                     passOver(session, change, run)
                     unclear++
@@ -101,7 +106,7 @@ internal class ChangeSender(
             val account = connections.callsFor(change.account)
             when {
                 account == null -> outOfReach(change)
-                change.kind == ObjectKind.Event -> account.deliverEvent(change, copy)
+                change.kind == ObjectKind.Event -> account.deliverEvent(change, copy, connections::callsFor)
                 else -> account.deliverCalendar(change, copy)
             }
         } catch (error: JmapException) {

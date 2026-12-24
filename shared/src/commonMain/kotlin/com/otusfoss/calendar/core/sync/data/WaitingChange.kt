@@ -29,6 +29,8 @@ internal sealed interface ChangeAction {
         val properties: JsonObject,
         /** The calendars the account had when this first went out, which a new one is not among. */
         val knownIds: Set<String> = emptySet(),
+        /** The series this is the later part of; null for any other event. */
+        val split: SplitSource? = null,
     ) : ChangeAction
 
     @Serializable
@@ -40,6 +42,8 @@ internal sealed interface ChangeAction {
          * since. Null when it does not concern them.
          */
         val datesBefore: JsonObject? = null,
+        /** The first occurrence it takes out, when it ends a series. */
+        val endsBefore: String? = null,
     ) : ChangeAction
 
     @Serializable
@@ -81,6 +85,9 @@ internal data class WaitingChange(
     val eventKey: EventKey get() = EventKey(account, target)
 
     val ref: ObjectRef get() = ObjectRef(account, kind, target)
+
+    /** The objects whose earlier changes go first: its own, and the series it is split from. */
+    val follows: List<ObjectRef> get() = listOfNotNull(ref, (action as? ChangeAction.Create)?.split?.ref)
 }
 
 /** One object of one account; changes to it go out in the order they were made. */
@@ -91,8 +98,8 @@ internal data class ObjectRef(
 )
 
 /**
- * The next change of [loginId] that may go: the first one of its object, not held, not [passed]
- * over in this run, and with nothing to wait for.
+ * The next change of [loginId] that may go: the first one of what it [follows][WaitingChange.follows],
+ * not held, not [passed] over in this run, and with nothing to wait for.
  */
 internal fun List<WaitingChange>.nextFor(
     loginId: String,
@@ -101,7 +108,7 @@ internal fun List<WaitingChange>.nextFor(
     val waiting = mapTo(HashSet()) { it.id }
     val busy = HashSet<ObjectRef>()
     return firstOrNull { change ->
-        val first = busy.add(change.ref)
+        val first = change.follows.count(busy::add) == change.follows.size
         first && change.loginId == loginId && !change.held && change.id !in passed && change.needs !in waiting
     }
 }

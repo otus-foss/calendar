@@ -1,25 +1,44 @@
 package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.cache.CacheKind
+import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import kotlinx.serialization.json.JsonObject
 
-/** Sends a change of an event, unless the server took it before and only the answer was lost. */
+/**
+ * Sends a change of an event, unless the server took it before and only the answer was lost. [reach]
+ * gives the calls for another account.
+ */
 internal suspend fun CalendarAccountCalls.deliverEvent(
     change: WaitingChange,
     copy: DeviceCopy,
-): Delivery = outcomeOf(change, copy) ?: send(change, copy)
+    reach: suspend (AccountKey) -> CalendarAccountCalls?,
+): Delivery = outcomeOf(change, copy) ?: send(change, copy, reach)
 
 private suspend fun CalendarAccountCalls.send(
     change: WaitingChange,
     copy: DeviceCopy,
+    reach: suspend (AccountKey) -> CalendarAccountCalls?,
 ): Delivery {
     val serverId = copy.read().serverId(change.account, change.target)
     return when (val action = change.action) {
-        is ChangeAction.Create -> unmade(change, copy) ?: create(change, action, copy)
-        is ChangeAction.Update -> update(change, serverId, action, copy)
-        ChangeAction.Destroy -> destroy(change, serverId, copy)
-        ChangeAction.MakeDefault -> refused()
+        is ChangeAction.Create -> {
+            unmade(change, copy)
+                ?: action.split?.let { createSplit(change, action, it, copy, reach) }
+                ?: create(change, action.properties, copy)
+        }
+
+        is ChangeAction.Update -> {
+            update(change, serverId, action, copy)
+        }
+
+        ChangeAction.Destroy -> {
+            destroy(change, serverId, copy)
+        }
+
+        ChangeAction.MakeDefault -> {
+            refused()
+        }
     }
 }
 
@@ -35,13 +54,15 @@ private suspend fun unmade(
     return accepted { without(ids) }
 }
 
-private suspend fun CalendarAccountCalls.create(
+/** With [state], only while no event of the account changed since then. */
+internal suspend fun CalendarAccountCalls.create(
     change: WaitingChange,
-    action: ChangeAction.Create,
+    properties: JsonObject,
     copy: DeviceCopy,
+    state: String? = null,
 ): Delivery {
     copy.update { it.markingSent(change.id) }
-    val (set, _) = setEvents(create = action.properties, notify = change.notify)
+    val (set, _) = setEvents(create = properties, notify = change.notify, ifInState = state)
     val error = set.notCreated[CREATION]
     val id = set.createdId(CREATION)
     return when {
@@ -57,7 +78,7 @@ private suspend fun CalendarAccountCalls.create(
         else -> {
             change.shows(
                 readBack { events(listOf(id)).firstOrNull() }
-                    ?: CalendarEvent(JsonObject(action.properties + set.created.getValue(CREATION))),
+                    ?: CalendarEvent(JsonObject(properties + set.created.getValue(CREATION))),
             )
         }
     }
@@ -70,10 +91,10 @@ private suspend fun CalendarAccountCalls.update(
     action: ChangeAction.Update,
     copy: DeviceCopy,
 ): Delivery {
-    if (action.datesBefore == null) return patch(change, serverId, action.patch, copy)
+    if (action.datesBefore == null && action.endsBefore == null) return patch(change, serverId, action.patch, copy)
     val answer = eventNow(serverId)
     val now = answer.list.firstOrNull()
-    val patch = now?.let { action.onto(it.json) }
+    val patch = now?.let { action.comparedWith(it) }
     return when {
         now == null -> change.gone(serverId, accepted = false)
         patch == null -> change.shows(now, accepted = false)

@@ -179,8 +179,25 @@ compared:
 The patch then goes out with `ifInState`. When another change came in between, it waits for the next run.
 Other patches carry no state: what they set replaces what others set.
 
-A split does not look for dates that others changed after its start: the new series is made from what the
-device knew.
+### Splits of a series that others changed
+
+"This and future events" remembers which occurrence it starts at and what the user changed
+(`SplitSource`). The new series goes out after the earlier changes of the old one. Right before that, the
+old series is read and split again:
+
+- a date that somebody cancelled stays cancelled, and one that somebody changed keeps that in the new
+  series, except for what the split itself changed;
+- the split is refused, before any guest hears of it, when the old series is gone or no longer has that
+  occurrence, or when its account is. So is one that makes a cancelled date an event of its own;
+- while the old series cannot be read, the split waits, however often that fails. The login's other changes
+  go on.
+
+In one account, the new series goes out with `ifInState`. The patch that ends the old series, also the one
+of "delete this and future events", takes out every date the series has by then. Such a deletion is
+refused when the series no longer has the occurrence.
+
+What others change after the new series was made, and before the old one ends, does not reach the new one.
+That is the time between two requests, or longer if the connection is lost right there.
 
 A new calendar shows at once but takes no events until the server has it.
 

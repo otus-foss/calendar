@@ -4,6 +4,8 @@ import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.sync.data.EventChanges
+import com.otusfoss.calendar.core.sync.data.SplitSource
+import com.otusfoss.calendar.core.sync.data.asNewSeries
 import com.otusfoss.calendar.core.sync.data.patched
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.edited
@@ -71,12 +73,14 @@ internal class EventEdit(
         val split = stored.splitAt(id, changes, Uuid.random().toString())
         val rest = split.following ?: return whole(asked(split.patch))
         // The server sends a new event only to guests who have no answer yet.
-        val unanswered = if (change.notifySplit) rest.edited { askAgain() } else rest
+        val asksAgain = change.notifySplit
         // The split gave it a uid of its own already.
-        val next = CalendarEvent(unanswered.json.patched(JsonObject(change.reissued(unanswered) - "uid")))
+        val own = JsonObject(change.reissued(rest) - "uid")
+        val next = rest.asNewSeries(asksAgain, own)
+        val at = recurrenceText(id)
         // The old series is cut last: if the new one is refused, nothing is lost. It stays in its calendar.
-        val added = create(draft.calendar, next.json, change.notifySplit)
-        patch(reading.key, split.patch, change.notifySplit)
+        val added = create(draft.calendar, next.json, asksAgain, SplitSource(reading.key, at, changes, own))
+        patch(reading.key, split.patch, asksAgain, endsBefore = at)
         return placed(added, next)
     }
 

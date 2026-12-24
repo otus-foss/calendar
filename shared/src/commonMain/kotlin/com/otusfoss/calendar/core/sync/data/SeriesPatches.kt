@@ -58,9 +58,9 @@ private class Entry(
     }
 }
 
-private fun JsonObject.dates(): JsonObject = this[DATES] as? JsonObject ?: JsonObject(emptyMap())
+internal fun JsonObject.dates(): JsonObject = this[DATES] as? JsonObject ?: JsonObject(emptyMap())
 
-private fun isCancelled(date: JsonElement?): Boolean = (date as? JsonObject)?.get("excluded") == JsonPrimitive(true)
+internal fun isCancelled(date: JsonElement?): Boolean = (date as? JsonObject)?.get("excluded") == JsonPrimitive(true)
 
 /** The entries of this patch, where one that sets every date is split into its dates. */
 private fun JsonObject.byDate(): List<Entry> =

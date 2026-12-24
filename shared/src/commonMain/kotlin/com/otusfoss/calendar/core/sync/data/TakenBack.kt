@@ -35,7 +35,7 @@ internal fun CopyState.takingBack(ids: Set<String>): CopyState {
 private fun ChangeAction.Update.with(
     patch: JsonObject,
     event: JsonObject,
-): ChangeAction = if (patch == this.patch) this else ChangeAction.Update(patch, event.datesBefore(patch))
+): ChangeAction = if (patch == this.patch) this else copy(patch = patch, datesBefore = event.datesBefore(patch))
 
 /**
  * The deletes that the refusal of [ids] calls for. None for an event whose create is among them,
