@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.core.json.types.patchTokens
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -63,3 +64,18 @@ private fun JsonObject.patchedAt(
         else -> JsonObject(this + (name to value))
     }
 }
+
+/** Whether this event already is as [patch] would leave it. */
+internal fun JsonObject.holds(patch: JsonObject): Boolean {
+    // Only the patch that split a series links it to the new one, whatever others changed since.
+    val link = patch.filterKeys { patchTokens(it).first() == "relatedTo" }.ifEmpty { patch }
+    return patched(JsonObject(link)).untyped() == untyped()
+}
+
+/** Without any `@type`, since a server leaves out those that say nothing new. */
+internal fun JsonElement.untyped(): JsonElement =
+    when (this) {
+        is JsonObject -> JsonObject(filterKeys { it != "@type" }.mapValues { it.value.untyped() })
+        is JsonArray -> JsonArray(map { it.untyped() })
+        else -> this
+    }

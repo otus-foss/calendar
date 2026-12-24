@@ -20,6 +20,9 @@ class FakeCalendarServer(
     val accounts = LinkedHashMap<String, FakeAccount>()
 
     var offline = false
+
+    /** Whether every request fails with HTTP 500, as behind a broken database. */
+    var broken = false
     var rejectsSignIn = false
     var sessionState = 0
 
@@ -45,6 +48,9 @@ class FakeCalendarServer(
 
     /** A method error for a call instead of handling it. */
     var methodError: (String, JsonObject) -> String? = { _, _ -> null }
+
+    /** Whether a call answers `serverFail` although it was handled. */
+    var failsAfter: (String, JsonObject) -> Boolean = { _, _ -> false }
 
     /** A `SetError` for one object of a set, by its method name and id or creation id. */
     var setError: (String, String) -> String? = { _, _ -> null }
@@ -108,7 +114,9 @@ class FakeCalendarServer(
             calls.map { (name, arguments, id) ->
                 val method = name.jsonPrimitive.content
                 val callId = id.jsonPrimitive.content
-                val (responseName, response) = call(method, resolved(arguments.jsonObject, results))
+                val asked = resolved(arguments.jsonObject, results)
+                val answer = call(method, asked)
+                val (responseName, response) = if (failsAfter(method, asked)) failure("serverFail") else answer
                 results[callId] = response
                 JsonArray(listOf(JsonPrimitive(responseName), response, JsonPrimitive(callId)))
             }
@@ -143,6 +151,13 @@ class FakeCalendarServer(
             methodError(method, arguments)
                 ?: "accountNotFound".takeIf { account == null }
                 ?: "accountReadOnly".takeIf { account?.readOnly == true && method.endsWith("/set") }
+                ?: "stateMismatch".takeIf {
+                    arguments["ifInState"] !in
+                        setOf(
+                            null,
+                            JsonPrimitive("s${account?.state}"),
+                        )
+                }
         if (error != null || account == null) return failure(error.orEmpty())
         return when (method) {
             "Calendar/get" -> method to get(account.calendars, "s0", arguments)

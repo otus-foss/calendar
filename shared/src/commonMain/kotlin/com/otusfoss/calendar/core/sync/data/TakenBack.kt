@@ -24,12 +24,18 @@ internal fun CopyState.takingBack(ids: Set<String>): CopyState {
             shown[key] = event.patched(patch)
             // A change with nothing left to say is not sent.
             if (patch.isNotEmpty() || action.patch.isEmpty()) {
-                fitted += change.copy(action = ChangeAction.Update(patch))
+                fitted += change.copy(action = action.with(patch, event))
             }
         }
     }
     return rest.copy(waiting = fitted)
 }
+
+/** This with [patch], which was made to fit [event]. */
+private fun ChangeAction.Update.with(
+    patch: JsonObject,
+    event: JsonObject,
+): ChangeAction = if (patch == this.patch) this else ChangeAction.Update(patch, event.datesBefore(patch))
 
 /**
  * The deletes that the refusal of [ids] calls for. None for an event whose create is among them,
@@ -40,3 +46,10 @@ internal fun CopyState.deletesAfter(ids: Set<String>): List<WaitingChange> {
     val unmade = refused.filter { it.action is ChangeAction.Create }.mapTo(HashSet()) { it.ref }
     return refused.flatMap { it.onRefusal }.filterNot { it.ref in unmade }
 }
+
+/**
+ * With what the save of the change [id] made left alone if it is refused. For when nobody can say
+ * whether the server took it, since what it made may be all that is left.
+ */
+internal fun CopyState.keepingMade(id: String): CopyState =
+    copy(waiting = waiting.map { if (it.id == id) it.copy(onRefusal = emptyList()) else it })

@@ -56,12 +56,12 @@ internal fun CopyState.naming(
     return without(setOf(create.id)).copy(names = names + (account to mine))
 }
 
-/** Marks the create [id] as gone out, noting what its account already had, which it cannot be. */
+/** Marks the change [id] as gone out. A create notes what its account already had, which it cannot be. */
 internal fun CopyState.markingSent(id: String): CopyState =
     copy(waiting = waiting.map { if (it.id == id && !it.sent) markedSent(it) else it })
 
 private fun CopyState.markedSent(change: WaitingChange): WaitingChange {
-    val create = change.action as? ChangeAction.Create ?: return change
+    val create = change.action as? ChangeAction.Create ?: return change.copy(sent = true)
     val had =
         when (change.kind) {
             ObjectKind.Event -> {

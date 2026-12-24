@@ -40,8 +40,11 @@ internal fun isTemporarySetError(type: String): Boolean = type == "rateLimit"
 
 private fun methodQueueFailure(type: String): QueueFailure =
     when (type) {
-        "serverUnavailable" -> QueueFailure.RetryLater
+        // With `stateMismatch`, others changed the account since the change was compared with it.
+        "serverUnavailable", "stateMismatch" -> QueueFailure.RetryLater
+
         "serverFail", "serverPartialFail" -> QueueFailure.Unclear
+
         else -> QueueFailure.Refused
     }
 

@@ -31,7 +31,7 @@ internal class FakeSet(
 
     fun events(): JsonObject {
         creations.forEach { (creation, value) ->
-            val event = value.jsonObject.asStored()
+            val event = value.jsonObject.asStored()?.withoutTypes()
             val error = refuse(creation) ?: createError(event)
             if (error != null) notCreated[creation] = JsonObject(setError(error) + taken(event))
             if (error == null && event != null) {
@@ -42,7 +42,7 @@ internal class FakeSet(
         updates.forEach { (id, patch) ->
             val event = account.events[id]
             val changed = event?.takeIf { it.takes(patch.jsonObject) }?.patched(patch.jsonObject)
-            val stored = changed?.asStored()
+            val stored = changed?.asStored()?.withoutTypes()
             val error = refuse(id) ?: updateError(event, changed, stored)
             if (error != null) notUpdated[id] = setError(error)
             if (error == null && stored != null) {

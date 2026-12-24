@@ -17,7 +17,7 @@ internal class SendRun {
     /** Logins this run is done with: their server does not answer or wants the user. */
     val stopped = mutableSetOf<String>()
 
-    /** How many changes the server took. */
+    /** How many changes the servers took, which tells whether another round can bring more. */
     var taken = 0
 
     /** Whether something waits that a later try may deliver. */
@@ -74,8 +74,7 @@ internal class ChangeSender(
             val change = copy.read().waiting.nextFor(loginId, run.passed) ?: break
             when (val delivery = attempt(change)) {
                 is Delivery.Answered -> {
-                    record(session, change, delivery)
-                    if (delivery.accepted) run.taken++
+                    record(session, change, delivery, run)
                     unclear = 0
                 }
 
@@ -101,7 +100,7 @@ internal class ChangeSender(
         try {
             val account = connections.callsFor(change.account)
             when {
-                account == null -> refused()
+                account == null -> outOfReach(change)
                 change.kind == ObjectKind.Event -> account.deliverEvent(change, copy)
                 else -> account.deliverCalendar(change, copy)
             }
@@ -115,7 +114,9 @@ internal class ChangeSender(
         session: LoginGuard.LoginSession,
         change: WaitingChange,
         answer: Delivery.Answered,
+        run: SendRun,
     ) = session.commit {
+        if (answer.accepted) run.taken++
         val before = copy.read()
         cache.save(change.loginId) { answer.cache(this, before) }
         val done = setOf(change.id)
@@ -125,21 +126,30 @@ internal class ChangeSender(
         }
     }
 
-    /** Leaves [change] for a later run, and drops it once it failed too often on a working server. */
+    /** Leaves [change] for a later run. Once it failed too often on a working server, it is dropped. */
     private suspend fun passOver(
         session: LoginGuard.LoginSession,
         change: WaitingChange,
         run: SendRun,
     ) {
         run.passed += change.id
-        // A failure counts only while the server takes other requests.
-        val counts = run.taken > 0 || takesRequests(change)
-        if (counts && triesLock.withLock { tries.reachedLimit(change.id) }) {
-            record(session, change, Delivery.Answered(accepted = false))
-        } else {
-            run.retry = true
-        }
+        // A failure counts only while the server it went to takes other requests.
+        val last = takesRequests(change) && triesLock.withLock { tries.reachedLimit(change.id) }
+        val outcome = if (last) outcomeOf(change) else Delivery.Later
+        if (outcome is Delivery.Answered) record(session, change, outcome, run) else run.retry = true
     }
+
+    /** What the tries of [change] led to: refused unless the server took one of them after all. */
+    private suspend fun outcomeOf(change: WaitingChange): Delivery =
+        try {
+            // It may have gone out for the first time just now.
+            val tried = copy.read().waiting.firstOrNull { it.id == change.id && it.kind == ObjectKind.Event }
+            tried?.let { connections.callsFor(it.account)?.outcomeOf(it, copy) } ?: refused()
+        } catch (expected: JmapException) {
+            Delivery.Later
+        } catch (expected: LoginStoreException) {
+            Delivery.Later
+        }
 
     private suspend fun takesRequests(change: WaitingChange): Boolean =
         try {

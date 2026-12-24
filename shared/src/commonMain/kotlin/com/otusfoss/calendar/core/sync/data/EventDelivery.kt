@@ -4,25 +4,24 @@ import com.otusfoss.calendar.core.cache.CacheKind
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import kotlinx.serialization.json.JsonObject
 
-/** Sends a change of an event. */
+/** Sends a change of an event, unless the server took it before and only the answer was lost. */
 internal suspend fun CalendarAccountCalls.deliverEvent(
+    change: WaitingChange,
+    copy: DeviceCopy,
+): Delivery = outcomeOf(change, copy) ?: send(change, copy)
+
+private suspend fun CalendarAccountCalls.send(
     change: WaitingChange,
     copy: DeviceCopy,
 ): Delivery {
     val serverId = copy.read().serverId(change.account, change.target)
     return when (val action = change.action) {
-        is ChangeAction.Create -> create(change, action, copy)
-        is ChangeAction.Update -> update(change, serverId, action.patch)
-        ChangeAction.Destroy -> destroy(change, serverId)
+        is ChangeAction.Create -> unmade(change, copy) ?: create(change, action, copy)
+        is ChangeAction.Update -> update(change, serverId, action, copy)
+        ChangeAction.Destroy -> destroy(change, serverId, copy)
         ChangeAction.MakeDefault -> refused()
     }
 }
-
-private suspend fun CalendarAccountCalls.create(
-    change: WaitingChange,
-    action: ChangeAction.Create,
-    copy: DeviceCopy,
-): Delivery = found(change, action)?.let { change.shows(it) } ?: unmade(change, copy) ?: createNew(change, action, copy)
 
 /**
  * A create the server does not have, which a destroy that may go takes back: both are dropped with
@@ -36,16 +35,7 @@ private suspend fun unmade(
     return accepted { without(ids) }
 }
 
-/** The event a create that got no answer made after all. */
-private suspend fun CalendarAccountCalls.found(
-    change: WaitingChange,
-    action: ChangeAction.Create,
-): CalendarEvent? =
-    change.uid()?.takeIf { change.sent }?.let { uid ->
-        eventsWithUid(uid).firstOrNull { it.id !in action.knownIds }
-    }
-
-private suspend fun CalendarAccountCalls.createNew(
+private suspend fun CalendarAccountCalls.create(
     change: WaitingChange,
     action: ChangeAction.Create,
     copy: DeviceCopy,
@@ -73,18 +63,41 @@ private suspend fun CalendarAccountCalls.createNew(
     }
 }
 
+/** Sends a patch. One that concerns the dates of a series is first compared with what they are now. */
 private suspend fun CalendarAccountCalls.update(
     change: WaitingChange,
     serverId: String,
-    patch: JsonObject,
+    action: ChangeAction.Update,
+    copy: DeviceCopy,
 ): Delivery {
-    val (set, read) = setEvents(update = mapOf(serverId to patch), notify = change.notify)
+    if (action.datesBefore == null) return patch(change, serverId, action.patch, copy)
+    val answer = eventNow(serverId)
+    val now = answer.list.firstOrNull()
+    val patch = now?.let { action.onto(it.json) }
+    return when {
+        now == null -> change.gone(serverId, accepted = false)
+        patch == null -> change.shows(now, accepted = false)
+        now.json.holds(patch) -> change.shows(now)
+        else -> patch(change, serverId, patch, copy, answer.state)
+    }
+}
+
+/** With [state], only while no event of the account changed since then. */
+private suspend fun CalendarAccountCalls.patch(
+    change: WaitingChange,
+    serverId: String,
+    patch: JsonObject,
+    copy: DeviceCopy,
+    state: String? = null,
+): Delivery {
+    copy.update { it.markingSent(change.id) }
+    val (set, read) = setEvents(update = mapOf(serverId to patch), notify = change.notify, ifInState = state)
     val error = set.notUpdated[serverId]
     val now = if (error == null) readBack(read) else null
     return when {
         error?.type == NOT_FOUND -> change.gone(serverId, accepted = false)
         error != null -> refused(error)
-        now == null -> accepted { accepting(change) }
+        now == null -> accepted { accepting(change.copy(action = ChangeAction.Update(patch))) }
         else -> now.firstOrNull()?.let { change.shows(it) } ?: change.gone(serverId, accepted = true)
     }
 }
@@ -92,7 +105,9 @@ private suspend fun CalendarAccountCalls.update(
 private suspend fun CalendarAccountCalls.destroy(
     change: WaitingChange,
     serverId: String,
+    copy: DeviceCopy,
 ): Delivery {
+    copy.update { it.markingSent(change.id) }
     val (set, _) = setEvents(destroy = serverId, notify = change.notify)
     val error = set.notDestroyed[serverId]
     // Already gone is what the change asked for.
@@ -100,10 +115,14 @@ private suspend fun CalendarAccountCalls.destroy(
 }
 
 /** The server has [event], under the id it gave it when this created it. */
-private fun WaitingChange.shows(event: CalendarEvent): Delivery {
+internal fun WaitingChange.shows(
+    event: CalendarEvent,
+    accepted: Boolean = true,
+): Delivery {
     val serverId = event.id ?: return Delivery.Unclear
     val create = takeIf { action is ChangeAction.Create }
-    return accepted(
+    return Delivery.Answered(
+        accepted,
         cache = { putEvents(accountId, listOf(event)) },
         copy = {
             val named = create?.let { naming(account, serverId, it) } ?: this
@@ -112,13 +131,20 @@ private fun WaitingChange.shows(event: CalendarEvent): Delivery {
     )
 }
 
-/** The server no longer has the event, so the device drops it too. */
-private fun WaitingChange.gone(
+/**
+ * The server no longer has the event, so the device drops it too. With [keepsMade], a refusal leaves
+ * alone what the same save made.
+ */
+internal fun WaitingChange.gone(
     serverId: String,
     accepted: Boolean,
+    keepsMade: Boolean = false,
 ): Delivery =
     Delivery.Answered(
         accepted,
         cache = { remove(CacheKind.Event, accountId, listOf(serverId)) },
-        copy = { withEvents(account, emptyList(), listOf(serverId)) },
+        copy = {
+            val without = withEvents(account, emptyList(), listOf(serverId))
+            if (keepsMade) without.keepingMade(id) else without
+        },
     )

@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.testing
 
 import com.otusfoss.calendar.core.sync.data.patched
+import com.otusfoss.calendar.core.sync.data.untyped
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.recurrence.occurrences
 import com.otusfoss.core.json.types.overlappingPatchPath
@@ -41,6 +42,20 @@ internal fun JsonObject.asStored(): JsonObject? {
             .filter { (date, changes) -> changes.isNotEmpty() || !series.repeatsOn(date) }
     return JsonObject(if (kept.isEmpty()) series else series + (OVERRIDES to JsonObject(kept)))
 }
+
+/** This event without the types that Stalwart does not give back: those of a rule and of a link. */
+internal fun JsonObject.withoutTypes(): JsonObject =
+    JsonObject(
+        mapValues { (name, value) ->
+            if (name in
+                setOf("recurrenceRule", "relatedTo")
+            ) {
+                value.untyped()
+            } else {
+                value
+            }
+        },
+    )
 
 private fun JsonObject.changesOn(
     date: String,
