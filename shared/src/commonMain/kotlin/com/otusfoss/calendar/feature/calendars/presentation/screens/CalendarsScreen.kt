@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.UserCalendar
+import com.otusfoss.calendar.core.calendars.domain.startingWith
 import com.otusfoss.calendar.feature.calendars.presentation.CalendarsActions
 import com.otusfoss.calendar.feature.calendars.presentation.CalendarsContent
 import com.otusfoss.calendar.feature.calendars.presentation.components.LoadingCalendars
@@ -48,18 +49,19 @@ fun CalendarsScreen(
     chosen: AccountKey? = null,
 ) {
     var creating by rememberSaveable { mutableStateOf(false) }
-    val creatable = (content as? CalendarsContent.Listed)?.creatable.orEmpty()
+    val listed = content as? CalendarsContent.Listed
+    val creatable = listed?.creatable.orEmpty()
     val footer: (@Composable ColumnScope.() -> Unit) = { NewCalendarBar { creating = true } }
     val import =
         actions.onImport
-            ?.takeIf { (content as? CalendarsContent.Listed)?.importable == true }
+            ?.takeIf { listed?.importable == true }
     Subpage(
         "Calendars",
         actions.onBack,
         footer = footer.takeIf { creatable.isNotEmpty() },
         action = import?.let { { ImportButton(it) } },
         // What stands in for the list rests in the middle of the page.
-        scrolls = content is CalendarsContent.Listed,
+        scrolls = listed != null,
     ) {
         when (content) {
             CalendarsContent.Reading -> Unit
@@ -71,7 +73,8 @@ fun CalendarsScreen(
         }
     }
     if (creating && creatable.isNotEmpty()) {
-        NewCalendarSheet(creatable, chosen, actions.onCreate, onDismiss = { creating = false })
+        val initial = creatable.startingWith(chosen, listed?.accounts.orEmpty())
+        NewCalendarSheet(creatable, initial, actions.onCreate, onDismiss = { creating = false })
     }
 }
 

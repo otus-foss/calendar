@@ -14,26 +14,26 @@ import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
 
 /**
- * A sheet's row with the account it works on. It is alone in its column, so no hairline parts it from
- * what is above.
+ * A sheet's row with the account it works on, or none once that is gone. It is alone in its column,
+ * so no hairline parts it from what is above.
  */
 @Composable
 internal fun AccountPickRow(
-    name: String,
+    name: String?,
     onClick: () -> Unit,
-) = Column(Modifier.sheetRowInset()) { SettingRow("Account", onClick) { ValueButton(name) } }
+) = Column(Modifier.sheetRowInset()) { SettingRow("Account", onClick) { ValueButton(name ?: "None") } }
 
 @Composable
 internal fun AccountPickSheet(
     accounts: List<CalendarAccount>,
-    picked: AccountKey,
+    picked: AccountKey?,
     onPick: (AccountKey) -> Unit,
     onDismiss: () -> Unit,
 ) = ChoiceSheet(
     "Account",
     ChoiceOptions(accounts.map { it.key }, picked),
     row = { key -> ChoiceRow(accounts.first { it.key == key }.name) },
-    onSelect = onPick,
+    onSelect = { key -> key?.let(onPick) },
     onDismiss = onDismiss,
     saveOnDone = SaveOnDone(),
 )

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,6 +20,7 @@ import com.otusfoss.calendar.feature.imports.domain.ImportTarget
 import com.otusfoss.calendar.feature.imports.domain.PlannedFile
 import com.otusfoss.calendar.feature.imports.domain.importTargets
 import com.otusfoss.calendar.feature.imports.domain.plannedImport
+import com.otusfoss.calendar.feature.imports.domain.ready
 import com.otusfoss.calendar.feature.imports.presentation.ImportActions
 import com.otusfoss.calendar.feature.imports.presentation.ImportDraft
 import com.otusfoss.calendar.feature.imports.presentation.detail
@@ -37,7 +39,8 @@ import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 
 /**
  * Says what each file of [draft] holds and where it goes. With several [accounts], which all take
- * events, a row picks the one to import into, starting with [initial] when it is among them.
+ * events, a row picks the one to import into, starting with [initial], else the first. When that one
+ * or a calendar the user picked is gone, the import waits for another choice.
  */
 @Composable
 fun ImportSheet(
@@ -46,14 +49,15 @@ fun ImportSheet(
     initial: AccountKey?,
     actions: ImportActions,
 ) {
-    val wanted = draft.account ?: initial
-    val account = accounts.firstOrNull { it.key == wanted } ?: accounts.first()
-    val known = remember(draft, account.key) { actions.knownUids(account.key) }
+    val wanted = draft.account ?: initial ?: accounts.first().key
+    LaunchedEffect(draft) { draft.account = wanted }
+    val account = accounts.firstOrNull { it.key == wanted }
+    val known = remember(draft, wanted) { actions.knownUids(wanted) }
     val files = plannedImport(draft.files, account, known, draft.targets)
     var choosing by remember(draft) { mutableStateOf<PlannedFile?>(null) }
     var pickingAccount by remember(draft) { mutableStateOf(false) }
     val import =
-        UiAction("Import", enabled = files.any { it.imports }) { actions.onImport(account.key, files) }
+        UiAction("Import", enabled = files.ready) { actions.onImport(wanted, files) }
     SheetFrame("Import calendars", actions.onDismiss, done = import) {
         Column(
             Modifier
@@ -64,13 +68,14 @@ fun ImportSheet(
             Column(Modifier.sheetRowInset()) {
                 files.forEach { planned -> FileRow(planned, account) { choosing = planned } }
             }
-            if (accounts.size > 1) AccountPickRow(account.name) { pickingAccount = true }
+            if (accounts.size > 1 || account == null) AccountPickRow(account?.name) { pickingAccount = true }
         }
-        choosing?.let { planned ->
+        val planned = choosing
+        if (planned != null && account != null) {
             TargetSheet(planned, account, { draft.targets[planned.file] = it }, onDismiss = { choosing = null })
         }
         if (pickingAccount) {
-            AccountPickSheet(accounts, account.key, { draft.account = it }, onDismiss = { pickingAccount = false })
+            AccountPickSheet(accounts, account?.key, { draft.account = it }, onDismiss = { pickingAccount = false })
         }
     }
 }
@@ -79,11 +84,11 @@ fun ImportSheet(
 @Composable
 private fun FileRow(
     planned: PlannedFile,
-    account: CalendarAccount,
+    account: CalendarAccount?,
     onClick: () -> Unit,
 ) = SettingRow(
     planned.file.name,
-    onClick.takeIf { planned.fresh.isNotEmpty() },
+    onClick.takeIf { account != null && planned.fresh.isNotEmpty() },
     description = planned.detail,
 ) { ValueButton(planned.target.label(account)) }
 
@@ -97,7 +102,7 @@ private fun TargetSheet(
     planned.file.name,
     ChoiceOptions(account.importTargets + ImportTarget.Nowhere, planned.target),
     row = { target -> ChoiceRow(target.label(account), swatch = target.swatch(account)) },
-    onSelect = onPick,
+    onSelect = { target -> if (target != ImportTarget.Unset) onPick(target) },
     onDismiss = onDismiss,
     saveOnDone = SaveOnDone(),
 )

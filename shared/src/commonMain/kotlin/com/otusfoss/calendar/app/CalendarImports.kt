@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.otusfoss.calendar.core.calendars.domain.startingWith
 import com.otusfoss.calendar.core.calendars.domain.takesImports
 import com.otusfoss.calendar.feature.imports.presentation.ImportActions
 import com.otusfoss.calendar.feature.imports.presentation.components.ImportSheet
@@ -29,7 +30,7 @@ internal fun CalendarImports(states: CalendarStates) {
     ImportSheet(
         draft,
         accounts,
-        initial = states.chosenAccount,
+        initial = accounts.startingWith(states.chosenAccount, all.orEmpty()),
         ImportActions(imports::knownUids, imports::import, imports::dismiss),
     )
 }

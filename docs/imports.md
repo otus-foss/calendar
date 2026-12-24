@@ -5,6 +5,9 @@ Calendar also opens `.ics` files from other apps. Both lead to the same sheet, w
 in the files with a place for it: a new calendar, an existing one, or "Don't import". The code is in
 `feature/imports`.
 
+The import stays with the account the sheet opened for. When a sync takes that account or a picked calendar
+away while the sheet is open, its row says "None" and Import waits for another choice.
+
 ## How a file is read
 
 - `readCalendarFile` splits a file on the device into its events, by `UID`. This gives the sheet its names

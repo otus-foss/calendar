@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.feature.imports.presentation
 
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
+import com.otusfoss.calendar.core.calendars.domain.find
 import com.otusfoss.calendar.core.events.presentation.counted
 import com.otusfoss.calendar.core.events.presentation.grouped
 import com.otusfoss.calendar.feature.imports.domain.ImportResult
@@ -29,9 +30,12 @@ internal val PlannedFile.detail: String
             "${alreadyHere.grouped()} already here".takeIf { alreadyHere > 0 },
         ).joinToString("\n")
 
-internal fun ImportTarget.label(account: CalendarAccount): String =
+internal fun ImportTarget.label(account: CalendarAccount?): String =
     when (this) {
         ImportTarget.NewCalendar -> "New calendar"
-        is ImportTarget.Existing -> account.calendars.first { it.key == calendar }.name
+        is ImportTarget.Existing -> listOfNotNull(account).find(calendar)?.name ?: UNSET
         ImportTarget.Nowhere -> "Don't import"
+        ImportTarget.Unset -> UNSET
     }
+
+private const val UNSET = "None"
