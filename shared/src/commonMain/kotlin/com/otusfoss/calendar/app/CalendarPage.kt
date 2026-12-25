@@ -64,6 +64,21 @@ internal sealed interface CalendarPage {
         override val parent = Settings
     }
 
+    data object License : Fixed, AboutPage {
+        override val parent = Settings
+    }
+
+    data object OtherSoftware : Fixed, AboutPage {
+        override val parent = License
+    }
+
+    /** The license of the software called [name], one of those Calendar contains. */
+    data class SoftwareLicense(
+        val name: String,
+    ) : AboutPage {
+        override val parent: CalendarPage get() = OtherSoftware
+    }
+
     /** One calendar's name, color, and visibility. */
     data class Calendar(
         val key: CalendarKey,
@@ -95,7 +110,19 @@ internal sealed interface CalendarPage {
          * because the first page object to load also loads this interface.
          */
         val fixed: List<Fixed> by lazy {
-            listOf(Schedule, Invitations, Settings, Accounts, Appearance, Theme, Calendars, Changelog, Contributors)
+            listOf(
+                Schedule,
+                Invitations,
+                Settings,
+                Accounts,
+                Appearance,
+                Theme,
+                Calendars,
+                Changelog,
+                Contributors,
+                License,
+                OtherSoftware,
+            )
         }
     }
 }

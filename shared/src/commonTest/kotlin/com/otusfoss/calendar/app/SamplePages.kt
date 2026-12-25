@@ -20,6 +20,7 @@ internal val samplePages: List<CalendarPage> =
     CalendarPage.fixed +
         listOf(
             CalendarPage.Calendar(calendarKey),
+            CalendarPage.SoftwareLicense("OkHttp"),
             CalendarPage.Event(occurrenceKey),
             CalendarPage.Event(recurringKey, parent = CalendarPage.Invitations),
             CalendarPage.EventForm(EventFormTarget.New()),

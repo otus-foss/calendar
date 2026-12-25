@@ -35,6 +35,7 @@ internal fun SettingsPage(context: PageContext) {
             onAppearance = { navigation.go(CalendarPage.Appearance) },
             onChangelog = { navigation.go(CalendarPage.Changelog) },
             onContributors = { navigation.go(CalendarPage.Contributors) },
+            onLicense = { navigation.go(CalendarPage.License) },
         ),
     )
 }

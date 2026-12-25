@@ -17,6 +17,9 @@ internal fun AboutPageContent(
     when (page) {
         CalendarPage.Changelog -> ChangelogScreen(::changelogFile, onBack = back)
         CalendarPage.Contributors -> ContributorsScreen(context.states.services.contributors, onBack = back)
+        CalendarPage.License -> LicensePage(context, back)
+        CalendarPage.OtherSoftware -> OtherSoftwarePage(context, back)
+        is CalendarPage.SoftwareLicense -> SoftwareLicensePage(page, back)
     }
 }
 

@@ -142,6 +142,12 @@ once per run of the app, asks `api.github.com` for the contributors of the four 
 `avatars.githubusercontent.com` for their pictures. GitHub sees the device's IP address and the HTTP client's
 default headers, and no account. Calendar stores none of it and contacts neither host before the page opens.
 
+Settings > License shows the GNU GPL and the additional permission for app stores in full. Source code opens Calendar's
+repository in the browser, and Other software lists what others made that is in the installed build, each with its
+license. That list is `composeResources/files/other_software.json` in `androidMain` and `iosMain`. After a dependency
+changes, run `./gradlew updateOtherSoftware` and commit both files; `qualityCheck` fails until then. See Core's
+[shared features](https://github.com/otus-foss/core/blob/main/docs/shared-features.md#other-software).
+
 ## Shared libraries
 
 The design system and the account, settings, avatar, date-format, storage, and JMAP libraries come

@@ -141,6 +141,7 @@ class SettingsScreenTest {
                 onAppearance = {},
                 onChangelog = {},
                 onContributors = {},
+                onLicense = {},
             )
         compose.showInTheme(theme) {
             if (large) {

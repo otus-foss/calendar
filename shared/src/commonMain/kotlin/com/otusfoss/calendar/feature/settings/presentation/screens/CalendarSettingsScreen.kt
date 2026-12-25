@@ -26,6 +26,7 @@ import com.otusfoss.core.designsystem.resources.symbol_group
 import com.otusfoss.core.designsystem.resources.symbol_newspaper
 import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.designsystem.resources.symbol_palette
+import com.otusfoss.core.designsystem.resources.symbol_workspace_premium
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.settings.components.SettingPageRow
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
@@ -34,6 +35,8 @@ import com.otusfoss.core.designsystem.shared.settings.components.settingGroupGap
 import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
 import com.otusfoss.core.settings.presentation.screens.CHANGELOG_TITLE
 import com.otusfoss.core.settings.presentation.screens.CONTRIBUTORS_TITLE
+import com.otusfoss.core.settings.presentation.screens.LICENSE_SUMMARY
+import com.otusfoss.core.settings.presentation.screens.LICENSE_TITLE
 import kotlin.time.Duration
 
 /** What Settings shows. [logins] and [accounts] are null until they are read. */
@@ -56,6 +59,7 @@ data class SettingsActions(
     val onAppearance: () -> Unit,
     val onChangelog: () -> Unit,
     val onContributors: () -> Unit,
+    val onLicense: () -> Unit,
 )
 
 @Composable
@@ -98,6 +102,12 @@ fun CalendarSettingsScreen(
                 icon = Res.drawable.symbol_newspaper,
             )
             SettingPageRow(CONTRIBUTORS_TITLE, actions.onContributors, icon = Res.drawable.symbol_group)
+            SettingPageRow(
+                LICENSE_TITLE,
+                actions.onLicense,
+                description = LICENSE_SUMMARY,
+                icon = Res.drawable.symbol_workspace_premium,
+            )
         }
     }
 }
