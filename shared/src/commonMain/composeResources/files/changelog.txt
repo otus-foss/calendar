@@ -1,3 +1,6 @@
+2026-12-25 feat(settings): add the license page
+2026-12-25 feat(settings): show who contributed to Otus
+2026-12-25 feat(settings): add the Changelog page
 2026-12-24 feat(calendar): turn the month's name sideways with the pages
 2026-12-24 feat(schedule): show events as lines and open the month on their names
 2026-12-24 feat(invitations): show and answer invitations that are only in a mail
