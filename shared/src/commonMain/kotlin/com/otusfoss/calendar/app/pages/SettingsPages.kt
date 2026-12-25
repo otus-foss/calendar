@@ -33,6 +33,7 @@ internal fun SettingsPage(context: PageContext) {
             onDefaultCalendar = state::makeDefault,
             onReminder = state::setReminder,
             onAppearance = { navigation.go(CalendarPage.Appearance) },
+            onChangelog = { navigation.go(CalendarPage.Changelog) },
         ),
     )
 }

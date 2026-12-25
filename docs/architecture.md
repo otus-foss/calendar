@@ -132,6 +132,11 @@ A default calendar picked in Settings is saved on the device and as its account'
 server, and goes back on both if the server refuses it, also when the refusal comes later (see
 [storage](storage.md#the-default-calendar)). The reminder stays on the device.
 
+Settings > Changelog lists every change in the installed build, from `composeResources/files/changelog.txt`. Core's
+`tools/app_changelog.py` writes that file; run `python3 ../core/tools/app_changelog.py` from Calendar's root to refresh
+it. Nightly builds do this themselves. See Core's
+[shared features](https://github.com/otus-foss/core/blob/main/docs/shared-features.md#changelog).
+
 ## Shared libraries
 
 The design system and the account, settings, avatar, date-format, storage, and JMAP libraries come

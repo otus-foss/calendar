@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.defaultCalendar
@@ -21,13 +22,16 @@ import com.otusfoss.core.designsystem.resources.symbol_account_circle
 import com.otusfoss.core.designsystem.resources.symbol_block
 import com.otusfoss.core.designsystem.resources.symbol_calendar_month
 import com.otusfoss.core.designsystem.resources.symbol_event
+import com.otusfoss.core.designsystem.resources.symbol_newspaper
 import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.designsystem.resources.symbol_palette
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.settings.components.SettingPageRow
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRow
+import com.otusfoss.core.designsystem.shared.settings.components.settingGroupGap
 import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
+import com.otusfoss.core.settings.presentation.screens.CHANGELOG_TITLE
 import kotlin.time.Duration
 
 /** What Settings shows. [logins] and [accounts] are null until they are read. */
@@ -48,6 +52,7 @@ data class SettingsActions(
     val onDefaultCalendar: (CalendarKey) -> Unit,
     val onReminder: (List<Duration>) -> Unit,
     val onAppearance: () -> Unit,
+    val onChangelog: () -> Unit,
 )
 
 @Composable
@@ -82,6 +87,12 @@ fun CalendarSettingsScreen(
                 actions.onAppearance,
                 description = "Theme, font, dates, and animations",
                 icon = Res.drawable.symbol_palette,
+            )
+            SettingPageRow(
+                CHANGELOG_TITLE,
+                actions.onChangelog,
+                Modifier.settingGroupGap(),
+                icon = Res.drawable.symbol_newspaper,
             )
         }
     }
