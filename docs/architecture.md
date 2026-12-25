@@ -137,6 +137,11 @@ Settings > Changelog lists every change in the installed build, from `composeRes
 it. Nightly builds do this themselves. See Core's
 [shared features](https://github.com/otus-foss/core/blob/main/docs/shared-features.md#changelog).
 
+Settings > Contributors is Core's `ContributorsScreen`: everyone who contributed to Otus on GitHub. Opening it,
+once per run of the app, asks `api.github.com` for the contributors of the four Otus repositories and
+`avatars.githubusercontent.com` for their pictures. GitHub sees the device's IP address and the HTTP client's
+default headers, and no account. Calendar stores none of it and contacts neither host before the page opens.
+
 ## Shared libraries
 
 The design system and the account, settings, avatar, date-format, storage, and JMAP libraries come

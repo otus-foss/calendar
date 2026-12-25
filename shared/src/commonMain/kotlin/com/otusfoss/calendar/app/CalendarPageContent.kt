@@ -1,11 +1,11 @@
 package com.otusfoss.calendar.app
 
 import androidx.compose.runtime.Composable
+import com.otusfoss.calendar.app.pages.AboutPageContent
 import com.otusfoss.calendar.app.pages.AccountsPage
 import com.otusfoss.calendar.app.pages.AppearancePage
 import com.otusfoss.calendar.app.pages.CalendarDetailPage
 import com.otusfoss.calendar.app.pages.CalendarsPage
-import com.otusfoss.calendar.app.pages.ChangelogPage
 import com.otusfoss.calendar.app.pages.EventFormPage
 import com.otusfoss.calendar.app.pages.EventPage
 import com.otusfoss.calendar.app.pages.InvitationsPage
@@ -28,7 +28,7 @@ internal fun CalendarPageContent(
         CalendarPage.Appearance -> AppearancePage(context)
         CalendarPage.Theme -> ThemePage(context)
         CalendarPage.Calendars -> CalendarsPage(context)
-        CalendarPage.Changelog -> ChangelogPage(context)
+        is CalendarPage.AboutPage -> AboutPageContent(page, context)
         is CalendarPage.Calendar -> CalendarDetailPage(page, context)
         is CalendarPage.Event -> EventPage(page, context)
         is CalendarPage.EventForm -> EventFormPage(page, context)

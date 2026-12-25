@@ -140,6 +140,7 @@ class SettingsScreenTest {
                 onReminder = { reminder = it },
                 onAppearance = {},
                 onChangelog = {},
+                onContributors = {},
             )
         compose.showInTheme(theme) {
             if (large) {
