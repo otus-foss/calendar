@@ -21,6 +21,7 @@ import com.otusfoss.core.designsystem.resources.symbol_account_circle
 import com.otusfoss.core.designsystem.resources.symbol_block
 import com.otusfoss.core.designsystem.resources.symbol_calendar_month
 import com.otusfoss.core.designsystem.resources.symbol_event
+import com.otusfoss.core.designsystem.resources.symbol_group
 import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.designsystem.resources.symbol_palette
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
@@ -28,6 +29,7 @@ import com.otusfoss.core.designsystem.shared.settings.components.SettingPageRow
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRow
 import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
+import com.otusfoss.core.settings.presentation.screens.CONTRIBUTORS_TITLE
 import kotlin.time.Duration
 
 /** What Settings shows. [logins] and [accounts] are null until they are read. */
@@ -48,6 +50,7 @@ data class SettingsActions(
     val onDefaultCalendar: (CalendarKey) -> Unit,
     val onReminder: (List<Duration>) -> Unit,
     val onAppearance: () -> Unit,
+    val onContributors: () -> Unit,
 )
 
 @Composable
@@ -83,6 +86,7 @@ fun CalendarSettingsScreen(
                 description = "Theme, font, dates, and animations",
                 icon = Res.drawable.symbol_palette,
             )
+            SettingPageRow(CONTRIBUTORS_TITLE, actions.onContributors, icon = Res.drawable.symbol_group)
         }
     }
 }

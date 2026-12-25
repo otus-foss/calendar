@@ -94,6 +94,7 @@ class CalendarNavigationTest {
             CalendarPage.Appearance to CalendarPage.Settings,
             CalendarPage.Theme to CalendarPage.Appearance,
             CalendarPage.Calendars to CalendarPage.Settings,
+            CalendarPage.Contributors to CalendarPage.Settings,
             CalendarPage.Calendar(calendarKey) to CalendarPage.Calendars,
             CalendarPage.Event(occurrenceKey) to CalendarPage.Schedule,
             CalendarPage.EventForm(EventFormTarget.New()) to CalendarPage.Schedule,

@@ -132,6 +132,11 @@ A default calendar picked in Settings is saved on the device and as its account'
 server, and goes back on both if the server refuses it, also when the refusal comes later (see
 [storage](storage.md#the-default-calendar)). The reminder stays on the device.
 
+Settings > Contributors is Core's `ContributorsScreen`: everyone who contributed to Otus on GitHub. Opening it,
+once per run of the app, asks `api.github.com` for the contributors of the four Otus repositories and
+`avatars.githubusercontent.com` for their pictures. GitHub sees the device's IP address and the HTTP client's
+default headers, and no account. Calendar stores none of it and contacts neither host before the page opens.
+
 ## Shared libraries
 
 The design system and the account, settings, avatar, date-format, storage, and JMAP libraries come

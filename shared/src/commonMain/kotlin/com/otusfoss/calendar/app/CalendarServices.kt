@@ -53,6 +53,9 @@ import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.LoginOffers
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.core.jmap.login.LoginStoreException
+import com.otusfoss.core.settings.data.GitHubContributors
+import com.otusfoss.core.settings.domain.ContributorSource
+import com.otusfoss.core.settings.presentation.ContributorsState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -95,6 +98,8 @@ class CalendarServices(
     private val fileSaver: CalendarFileSaver? = null,
     /** Has the platform send later what a send left waiting. */
     private val wakeSend: () -> Unit = {},
+    /** Makes the source of the people on the Contributors page, once that page opens. */
+    private val createContributors: () -> ContributorSource = { GitHubContributors() },
     createClient: () -> JmapClient = { JmapClient() },
 ) {
     private val client by lazy(createClient)
@@ -199,6 +204,9 @@ class CalendarServices(
     internal val exports by lazy {
         ExportState(DeviceCalendarExporter(deviceCalendars, work = computing), toasts, work, fileSaver)
     }
+
+    /** The people who contributed to Otus, read from GitHub once their page opens. */
+    internal val contributors by lazy { ContributorsState(createContributors(), work) }
 
     /** What the platform asks the app to open. */
     val requests = CalendarRequests()
