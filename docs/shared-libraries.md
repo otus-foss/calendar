@@ -8,7 +8,7 @@ it:
 | ---------------------------------- | --------------------------------------------------------------- |
 | `designsystem`                     | `OtusTheme`, every visual element and component                 |
 | `accounts`                         | Login, the connect sheet, and the Accounts page                 |
-| `settings`                         | The Appearance and Theme pages and their state                  |
+| `settings`                         | The Appearance, Theme, and Contributors pages and their state   |
 | `dateformat`                       | The date-format choice and how dates are written                |
 | `storage`                          | Sealed and plain key-value stores                               |
 | `avatar`, `avatar-ui`              | Account and attendee avatars                                    |

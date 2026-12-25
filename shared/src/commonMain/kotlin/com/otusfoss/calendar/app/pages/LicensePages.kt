@@ -13,30 +13,36 @@ import com.otusfoss.core.settings.presentation.screens.SoftwareLicenseScreen
 
 /** The license of Calendar, the suite's shared page. */
 @Composable
-internal fun LicensePage(context: PageContext) {
+internal fun LicensePage(
+    context: PageContext,
+    back: () -> Unit,
+) {
     LicenseScreen(
         ::otusLicense,
         SOURCE_CODE,
         onOtherSoftware = { context.navigation.go(CalendarPage.OtherSoftware) },
-        onBack = { context.navigation.back(CalendarPage.License) },
+        onBack = back,
     )
 }
 
 @Composable
-internal fun OtherSoftwarePage(context: PageContext) {
+internal fun OtherSoftwarePage(
+    context: PageContext,
+    back: () -> Unit,
+) {
     OtherSoftwareScreen(
         ::otherSoftware,
         onOpen = { context.navigation.go(CalendarPage.SoftwareLicense(it)) },
-        onBack = { context.navigation.back(CalendarPage.OtherSoftware) },
+        onBack = back,
     )
 }
 
 @Composable
 internal fun SoftwareLicensePage(
     page: CalendarPage.SoftwareLicense,
-    context: PageContext,
+    back: () -> Unit,
 ) {
-    SoftwareLicenseScreen(page.name, ::otherSoftware, onBack = { context.navigation.back(page) })
+    SoftwareLicenseScreen(page.name, ::otherSoftware, onBack = back)
 }
 
 /** What this build contains, which `./gradlew updateOtherSoftware` lists for Android and iOS apart. */
