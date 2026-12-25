@@ -53,18 +53,13 @@
 2026-12-23 fix(sidebar): fade out long mailbox tile names
 2026-12-21 fix(designsystem): match sheet, picker and dialog title sizes
 2026-12-21 fix(designsystem): round the date picker's selected day
-2026-12-12 fix(ci): label pull requests that change only tests
 2026-11-30 fix(ios): use com.otusfoss.calendar as the bundle ID
 2026-11-30 fix(designsystem): make edit pen symbol duotone
 2026-11-30 fix(avatars): ignore hosts longer than a DNS name
 2026-11-30 fix(jmap): stop resending requests after a dropped connection
-2026-11-28 fix(read): round the images banner into a pill
 2026-11-26 feat(designsystem): redraw every symbol in a rounded two-tone style
 2026-11-18 fix(jmap): download attachments with an unusual media type
-2026-11-18 fix(ci): update only the report issue the workflow created
 2026-11-18 fix(jmap): refuse server addresses with broken percent escapes
-2026-11-11 fix(ci): wait for a partner lander's merge before failing
-2026-11-07 fix(hooks): read otus.meta.path as Gradle does
 2026-11-07 feat(contacts): show names and reach every letter with one thumb
 2026-11-07 fix(actionbar): line up the bottom bar with the page edges
 2026-11-07 fix(panels): stop clipping the last pill in the Read header
@@ -105,8 +100,6 @@
 2026-10-12 fix(design-system): change a row's check and tint together
 2026-10-11 feat(design-system): add reorder controls and unify selection sheets
 2026-10-11 feat(accounts): add connection sheet and email addresses
-2026-10-11 fix(tools): isolate the commit hook test from Git hook variables
-2026-10-11 fix(ci): install only platform-tools during Android SDK setup
 2026-10-11 feat(design-system): add label pills to content rows
 2026-10-11 feat(design-system): add a bookmark symbol
 2026-10-11 fix(design-system): announce choice sheet options as one group
@@ -122,7 +115,6 @@
 2026-10-09 fix(jmap)!: harden URL resolution, /set decoding, and blob recovery
 2026-10-09 feat(design-system)!: add reusable date picker with optional days
 2026-10-08 fix(ios): use the supported Foundation date bindings
-2026-10-08 fix(release): publish the design system's iOS metadata
 2026-10-08 feat(libraries): move date formatting, avatars, and the design system
 2026-10-08 feat(jmap): move the JMAP client from otus-mail
 2026-10-05 feat(avatars): add reusable contact and website avatar service
