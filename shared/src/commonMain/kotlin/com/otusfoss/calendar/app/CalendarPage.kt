@@ -53,6 +53,10 @@ internal sealed interface CalendarPage {
         override val parent = Settings
     }
 
+    data object Changelog : Fixed {
+        override val parent = Settings
+    }
+
     /** One calendar's name, color, and visibility. */
     data class Calendar(
         val key: CalendarKey,
@@ -84,7 +88,7 @@ internal sealed interface CalendarPage {
          * because the first page object to load also loads this interface.
          */
         val fixed: List<Fixed> by lazy {
-            listOf(Schedule, Invitations, Settings, Accounts, Appearance, Theme, Calendars)
+            listOf(Schedule, Invitations, Settings, Accounts, Appearance, Theme, Calendars, Changelog)
         }
     }
 }
