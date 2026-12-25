@@ -19,6 +19,7 @@ internal fun CalendarPage.saved(): List<String> =
     when (this) {
         is CalendarPage.Fixed -> listOf(toString())
         is CalendarPage.Calendar -> listOf(CALENDAR) + key.saved()
+        is CalendarPage.SoftwareLicense -> listOf(SOFTWARE_LICENSE, name)
         is CalendarPage.Event -> listOf(EVENT) + key.saved() + parent.saved()
         is CalendarPage.EventForm -> written(target) + parent.saved()
         is CalendarPage.InvitePeople -> listOf(INVITE_PEOPLE) + key.saved() + parent.saved()
@@ -33,6 +34,7 @@ private fun written(target: EventFormTarget): List<String> =
 internal fun Iterator<String>.readPage(): CalendarPage =
     when (val name = next()) {
         CALENDAR -> CalendarPage.Calendar(readCalendar())
+        SOFTWARE_LICENSE -> CalendarPage.SoftwareLicense(next())
         EVENT -> CalendarPage.Event(readOccurrence(), readPage())
         NEW_EVENT -> CalendarPage.EventForm(EventFormTarget.New(readStart()), readPage())
         CHANGE_EVENT -> CalendarPage.EventForm(EventFormTarget.Change(readOccurrence()), readPage())
@@ -43,6 +45,7 @@ internal fun Iterator<String>.readPage(): CalendarPage =
 private fun Iterator<String>.readStart() = next().ifEmpty { null }?.let { LocalDateTime.parse(it) }
 
 private const val CALENDAR = "Calendar"
+private const val SOFTWARE_LICENSE = "SoftwareLicense"
 private const val EVENT = "Event"
 private const val NEW_EVENT = "NewEvent"
 private const val CHANGE_EVENT = "ChangeEvent"

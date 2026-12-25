@@ -139,6 +139,7 @@ class SettingsScreenTest {
                 onDefaultCalendar = { picked = it },
                 onReminder = { reminder = it },
                 onAppearance = {},
+                onLicense = {},
             )
         compose.showInTheme(theme) {
             if (large) {
