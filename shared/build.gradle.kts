@@ -47,6 +47,9 @@ kotlin {
     }
 }
 
+// Data files Calendar ships with, such as its changelog.
+compose.resources { packageOfResClass = "com.otusfoss.calendar.resources" }
+
 // The device's copy of each login's calendars; core/cache reads and writes it.
 sqldelight {
     databases {

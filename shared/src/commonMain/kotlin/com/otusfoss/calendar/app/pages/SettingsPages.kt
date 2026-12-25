@@ -9,7 +9,6 @@ import com.otusfoss.calendar.feature.settings.presentation.SettingsState
 import com.otusfoss.calendar.feature.settings.presentation.screens.CalendarSettingsScreen
 import com.otusfoss.calendar.feature.settings.presentation.screens.SettingsActions
 import com.otusfoss.calendar.feature.settings.presentation.screens.SettingsContent
-import com.otusfoss.core.settings.presentation.screens.ContributorsScreen
 
 /** Accounts, calendars, what new events start with, and the look. */
 @Composable
@@ -34,16 +33,8 @@ internal fun SettingsPage(context: PageContext) {
             onDefaultCalendar = state::makeDefault,
             onReminder = state::setReminder,
             onAppearance = { navigation.go(CalendarPage.Appearance) },
+            onChangelog = { navigation.go(CalendarPage.Changelog) },
             onContributors = { navigation.go(CalendarPage.Contributors) },
         ),
-    )
-}
-
-/** Who contributed to Otus, the suite's shared page. */
-@Composable
-internal fun ContributorsPage(context: PageContext) {
-    ContributorsScreen(
-        context.states.services.contributors,
-        onBack = { context.navigation.back(CalendarPage.Contributors) },
     )
 }
