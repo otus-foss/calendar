@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.feature.search
 
+import androidx.compose.runtime.snapshots.Snapshot
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.feature.search.presentation.SearchSaved
@@ -35,6 +36,11 @@ class SearchStateTest {
 
     private fun TestScope.pause() {
         advanceTimeBy(TYPING_PAUSE + 1.milliseconds)
+        runCurrent()
+    }
+
+    private fun TestScope.settleSnapshot() {
+        Snapshot.sendApplyNotifications()
         runCurrent()
     }
 
@@ -238,6 +244,25 @@ class SearchStateTest {
             assertTrue(state.wantsKeyboard)
             state.keyboardShown()
             assertFalse(state.wantsKeyboard)
+        }
+
+    @Test
+    fun peopleAreReadOnlyWhileTheSearchIsOpen() =
+        runTest {
+            val state = state()
+            assertEquals(0, search.people.subscriptionCount.value)
+            state.open()
+            settleSnapshot()
             assertEquals(listOf("Nina Rossi", "Eli Baum", "Ruby Stein"), state.everyone.map { it.label })
+            state.close()
+            settleSnapshot()
+            assertEquals(0, search.people.subscriptionCount.value)
+        }
+
+    @Test
+    fun aSearchThatComesBackOpenReadsPeople() =
+        runTest {
+            val back = state(SearchSaved(open = true))
+            assertEquals(listOf("Nina Rossi", "Eli Baum", "Ruby Stein"), back.everyone.map { it.label })
         }
 }
