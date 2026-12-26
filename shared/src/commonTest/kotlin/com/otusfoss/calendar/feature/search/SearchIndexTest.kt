@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -55,7 +56,7 @@ class SearchIndexTest {
         advanceTimeBy(1.seconds)
     }
 
-    private fun SearchState.met() = everyone.map { it.email }
+    private fun SearchState.met() = everyone?.map { it.email }
 
     @Test
     fun aClosedSearchDoesNoWorkAtTheStartOrAfterAChange() =
@@ -63,6 +64,7 @@ class SearchIndexTest {
             val state = starting()
             change("Dinner", with = "eli@home.test")
             assertEquals(0, work.runs)
+            assertNull(state.everyone, "A closed search has not read who there is")
 
             state.open()
             settle()

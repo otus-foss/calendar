@@ -56,8 +56,8 @@ class SearchState(
     var query by mutableStateOf(saved.query)
         private set
 
-    /** Everyone the user has events with, for the People sheet. Followed only while [open]. */
-    var everyone by mutableStateOf(emptyList<Person>())
+    /** Everyone the user has events with, for the People sheet; null until read. Followed only while [open]. */
+    var everyone by mutableStateOf<List<Person>?>(null)
         private set
 
     /** Every account's calendars, hidden ones too, so a picked one can always be named. */

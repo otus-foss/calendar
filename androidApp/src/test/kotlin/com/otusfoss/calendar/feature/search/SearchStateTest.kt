@@ -250,19 +250,19 @@ class SearchStateTest {
     fun peopleAreReadOnlyWhileTheSearchIsOpen() =
         runTest {
             val state = state()
-            assertEquals(0, search.people.subscriptionCount.value)
+            assertEquals(0, search.met.subscriptionCount.value)
             state.open()
             settleSnapshot()
-            assertEquals(listOf("Nina Rossi", "Eli Baum", "Ruby Stein"), state.everyone.map { it.label })
+            assertEquals(listOf("Nina Rossi", "Eli Baum", "Ruby Stein"), state.everyone?.map { it.label })
             state.close()
             settleSnapshot()
-            assertEquals(0, search.people.subscriptionCount.value)
+            assertEquals(0, search.met.subscriptionCount.value)
         }
 
     @Test
     fun aSearchThatComesBackOpenReadsPeople() =
         runTest {
             val back = state(SearchSaved(open = true))
-            assertEquals(listOf("Nina Rossi", "Eli Baum", "Ruby Stein"), back.everyone.map { it.label })
+            assertEquals(listOf("Nina Rossi", "Eli Baum", "Ruby Stein"), back.everyone?.map { it.label })
         }
 }

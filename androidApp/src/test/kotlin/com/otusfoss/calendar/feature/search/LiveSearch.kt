@@ -10,18 +10,24 @@ import com.otusfoss.calendar.sample.SampleEvents
 import com.otusfoss.calendar.sample.SamplePeople
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 
-/** A search over [events] that answers again when they change, knows who is [with] each, and notes each query. */
+/**
+ * A search over [events] that answers again when they change, knows who is [with] each, and notes each
+ * query. It has not read [people] yet while they are null.
+ */
 class LiveSearch(
     events: List<Occurrence> = SampleEvents.all,
     private val with: Map<OccurrenceKey, Set<Person>> = emptyMap(),
-    people: List<Person> = listOf(SamplePeople.nina, SamplePeople.eli, SamplePeople.ruby),
+    people: List<Person>? = listOf(SamplePeople.nina, SamplePeople.eli, SamplePeople.ruby),
 ) : EventSearch {
     val events = MutableStateFlow(events)
     val looked = mutableListOf<EventQuery>()
 
-    override val people = MutableStateFlow(people)
+    val met = MutableStateFlow(people)
+
+    override val people = met.filterNotNull()
 
     override fun find(query: EventQuery): Flow<List<Occurrence>> {
         looked += query
