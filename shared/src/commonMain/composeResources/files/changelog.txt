@@ -1,0 +1,126 @@
+2026-12-25 feat(settings): add the license page
+2026-12-25 feat(settings): show who contributed to Otus
+2026-12-25 feat(settings): add the Changelog page
+2026-12-24 feat(calendar): turn the month's name sideways with the pages
+2026-12-24 feat(schedule): show events as lines and open the month on their names
+2026-12-24 feat(invitations): show and answer invitations that are only in a mail
+2026-12-24 feat(schedule): keep declined events in view, with a switch
+2026-12-24 feat(schedule): keep a declined time of a series in view
+2026-12-24 feat(invitations): answer one week of a repeating event
+2026-12-24 fix(calendars): tell the organizer about each date's answer
+2026-12-24 fix(imports): keep a calendar's color
+2026-12-24 feat(calendars): export calendars and offer the import on the page
+2026-12-24 fix(pages): keep toasts above a page's footer
+2026-12-24 fix(import): let a file's row ask for the missing account
+2026-12-24 fix(events): close a held event's menu when the event leaves
+2026-12-24 fix(sync): split a series as it is when the split goes out
+2026-12-24 fix(sync): keep unsent events, refused forms and their account
+2026-12-24 fix(sync): keep meetings and offline edits when answers are lost
+2026-12-24 fix(events): keep changes from other devices when an event is saved
+2026-12-24 fix(jmap-calendars): keep every meeting when a series changes
+2026-12-24 fix(onboarding): keep the words under a preset's marks apart
+2026-12-24 feat(schedule): fade the page out behind the action bar
+2026-12-24 feat(dates): finish the date range sheet as version 2 draws it
+2026-12-24 feat(toast): fill a toast's action and match the bar's width
+2026-12-24 fix(dates): show the date range sheet in the colors of version 2
+2026-12-24 feat(event): match the event and invitation pages to version 2
+2026-12-24 feat(calendars): match the loading, empty, and error states to version 2
+2026-12-24 feat(search): match search to version 2
+2026-12-24 fix(calendar): swap back the colors of the month pill and the hour lines
+2026-12-24 fix(calendar): remove the faint second outline around events
+2026-12-24 feat(onboarding): match accounts and the first run to version 2
+2026-12-24 feat(sidebar): give the sidebar an outline where it looks like its page
+2026-12-24 feat(swipe): let the row follow the finger
+2026-12-24 feat(onboarding): show the themes under a small caption
+2026-12-24 feat(dates): let the hours and minutes of a time go round
+2026-12-24 feat(calendar): show an event's whole title before its place
+2026-12-24 feat(sheets): give a sheet an outline where it looks like its page
+2026-12-24 feat(month): match the month pill and page headings to version 2
+2026-12-24 fix(panels): stop a crash as pills leave the rail
+2026-12-24 fix(forms): drop the empty row under a full line of people
+2026-12-24 feat(settings): space pages and settings as version 2 draws them
+2026-12-24 feat(event): match the event form to version 2
+2026-12-24 feat(event): choose an event's times in a sheet
+2026-12-24 feat(sidebar): match the sidebar and the Calendars pages to version 2
+2026-12-24 fix(event): keep the page open after a change to following events
+2026-12-24 fix(theme): make the shared blue the default for a theme
+2026-12-24 feat(theme): use one Otus blue in every dark theme
+2026-12-24 feat(overlays)!: give dialogs two equal buttons
+2026-12-24 feat(schedule): match colors, spacing, and menus to version 2
+2026-12-24 fix(calendar): keep series, invites, and account changes right
+2026-12-23 feat(design): use the version 2 rows, sheets, and fields
+2026-12-23 feat(avatars)!: show avatars on every gray surface
+2026-12-23 feat(schedule): show the schedule in the version 2 style
+2026-12-23 feat(calendar): follow the shared parts of version 2
+2026-12-23 feat(calendar): add the calendar client
+2026-12-23 fix(sidebar): fade out long mailbox tile names
+2026-12-21 fix(designsystem): match sheet, picker and dialog title sizes
+2026-12-21 fix(designsystem): round the date picker's selected day
+2026-11-30 fix(ios): use com.otusfoss.calendar as the bundle ID
+2026-11-30 fix(designsystem): make edit pen symbol duotone
+2026-11-30 fix(avatars): ignore hosts longer than a DNS name
+2026-11-30 fix(jmap): stop resending requests after a dropped connection
+2026-11-26 feat(designsystem): redraw every symbol in a rounded two-tone style
+2026-11-18 fix(jmap): download attachments with an unusual media type
+2026-11-18 fix(jmap): refuse server addresses with broken percent escapes
+2026-11-07 feat(contacts): show names and reach every letter with one thumb
+2026-11-07 fix(actionbar): line up the bottom bar with the page edges
+2026-11-07 fix(panels): stop clipping the last pill in the Read header
+2026-11-06 feat(theme): preview themes on a phone that grows on tap
+2026-11-05 feat(contacts): keep the pressed letter in place and scroll the index
+2026-11-05 fix(sidebar): match mailbox counts to the filter count
+2026-11-05 fix(jscontact): read QP soft breaks and drop impossible vCard dates
+2026-11-04 fix(settings): stop a crash in Connected accounts
+2026-11-01 fix(motion): scroll the time wheel and date range at your animation speed
+2026-10-29 feat(theme): darken otus palette
+2026-10-27 feat(designsystem): Inbox tile badge and an invite row mark
+2026-10-27 feat(designsystem): use a grey fill for selected states
+2026-10-25 fix(avatar): show an own avatar from its first save
+2026-10-25 fix(avatar): fix own-avatar saves and lookups after review
+2026-10-25 fix(jmap): define client resource ownership and closure
+2026-10-25 fix(accounts): finish local removal after cancellation
+2026-10-18 feat(designsystem): show the empty state action as a pill
+2026-10-18 fix(designsystem): keep the icon button badge uncut
+2026-10-18 fix(swipe): keep a narrow swipe reveal rounded
+2026-10-18 feat(design-system): end the launch animation as soon as loading ends
+2026-10-18 feat(design-system): make corners rounder
+2026-10-18 feat(dropdown): fit the recipient dropdown above the keyboard
+2026-10-18 fix(sidebar): keep the tile badge fill inside its ring
+2026-10-18 fix(sidebar): draw the footer owl in the accent color
+2026-10-17 feat(design-system): keep shared page chrome still during slides
+2026-10-17 fix(designsystem): update screenshot tests for the new sidebar
+2026-10-17 feat(chip): let a picker chip fill the chip rail
+2026-10-17 feat(settings): drop the hairline above the first row
+2026-10-16 feat(design-system): add HtmlView for message bodies
+2026-10-16 feat(design-system): add toasts
+2026-10-16 feat(design-system): add brand assets and Mail's launch animation
+2026-10-16 feat(theme): add the Ink theme and custom themes
+2026-10-16 feat(push): add JMAP push subscriptions and the push module
+2026-10-16 fix(action-bar): retrace the bar's move when a page closes
+2026-10-13 fix(action-bar): move between bars in one motion
+2026-10-13 fix(jmap): let download callers name the blob
+2026-10-12 fix(jmap): escape the closing brace in URI templates for Android
+2026-10-12 fix(design-system): change a row's check and tint together
+2026-10-11 feat(design-system): add reorder controls and unify selection sheets
+2026-10-11 feat(accounts): add connection sheet and email addresses
+2026-10-11 feat(design-system): add label pills to content rows
+2026-10-11 feat(design-system): add a bookmark symbol
+2026-10-11 fix(design-system): announce choice sheet options as one group
+2026-10-11 fix(design-system): run each swipe action once per release
+2026-10-11 feat(accounts): restyle accounts and confirm before removing one
+2026-10-11 feat(settings): restyle the settings pages with flat rows
+2026-10-11 feat(design-system): add a confirmation dialog
+2026-10-11 feat(design-system): add a choice sheet for settings
+2026-10-11 feat(design-system): add flat settings rows and controls
+2026-10-11 fix(design-system): give each Figtree weight its own font file
+2026-10-11 feat(design-system): add swipe actions for list rows
+2026-10-09 fix(avatar): search contact photos across result pages
+2026-10-09 fix(jmap)!: harden URL resolution, /set decoding, and blob recovery
+2026-10-09 feat(design-system)!: add reusable date picker with optional days
+2026-10-08 fix(ios): use the supported Foundation date bindings
+2026-10-08 feat(libraries): move date formatting, avatars, and the design system
+2026-10-08 feat(jmap): move the JMAP client from otus-mail
+2026-10-05 feat(avatars): add reusable contact and website avatar service
+2026-10-04 feat: add shared motion tokens and animated text
+2026-10-04 feat: add dark theme and layered app shell
+2026-10-04 feat: add locale-aware date formatting preferences

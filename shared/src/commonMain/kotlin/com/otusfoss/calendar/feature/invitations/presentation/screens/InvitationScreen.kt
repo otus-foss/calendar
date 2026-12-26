@@ -1,0 +1,163 @@
+package com.otusfoss.calendar.feature.invitations.presentation.screens
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.otusfoss.calendar.core.calendars.domain.CalendarKey
+import com.otusfoss.calendar.core.calendars.domain.UserCalendar
+import com.otusfoss.calendar.core.calendars.domain.find
+import com.otusfoss.calendar.core.calendars.domain.readCalendar
+import com.otusfoss.calendar.core.calendars.domain.saved
+import com.otusfoss.calendar.core.calendars.presentation.components.CalendarPickSheet
+import com.otusfoss.calendar.core.events.domain.EventKey
+import com.otusfoss.calendar.core.events.domain.EventRepository
+import com.otusfoss.calendar.core.events.domain.EventTime
+import com.otusfoss.calendar.core.events.domain.Occurrence
+import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import com.otusfoss.calendar.core.events.domain.Repeat
+import com.otusfoss.calendar.core.events.presentation.components.AlsoAtThisTime
+import com.otusfoss.calendar.core.events.presentation.components.whenAndWhere
+import com.otusfoss.calendar.core.events.presentation.formatRepeat
+import com.otusfoss.calendar.core.events.presentation.shownTitle
+import com.otusfoss.calendar.core.people.domain.Answer
+import com.otusfoss.calendar.feature.invitations.domain.answerCalendar
+import com.otusfoss.calendar.feature.invitations.domain.calendarChoices
+import com.otusfoss.calendar.feature.invitations.presentation.InvitationRead
+import com.otusfoss.calendar.feature.invitations.presentation.InvitationShown
+import com.otusfoss.calendar.feature.invitations.presentation.InvitationSources
+import com.otusfoss.calendar.feature.invitations.presentation.InvitationState
+import com.otusfoss.calendar.feature.invitations.presentation.components.AnswerBar
+import com.otusfoss.calendar.feature.invitations.presentation.readInvitation
+import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.core.designsystem.calendar.controls.elements.CalendarChip
+import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
+import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
+import com.otusfoss.core.designsystem.shared.pages.components.Subpage
+import com.otusfoss.core.designsystem.shared.panels.components.ContextPanelScope
+import com.otusfoss.core.designsystem.shared.rows.components.DetailLine
+import com.otusfoss.core.designsystem.shared.rows.components.DetailRows
+import com.otusfoss.core.designsystem.theme.colors.FolderColor
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
+import kotlinx.coroutines.flow.flowOf
+
+/** The occurrence [key], which waits for the user's answer. It goes back once it is answered, or gone. */
+@Composable
+fun InvitationScreen(
+    key: OccurrenceKey,
+    sources: InvitationSources,
+    onOpenClash: (Occurrence) -> Unit,
+    clashActions: (Occurrence) -> List<UiAction>,
+    onBack: () -> Unit,
+) {
+    val read by remember(sources, key) { sources.events.readInvitation(key) }.collectAsState(null)
+    val accounts by sources.calendars.accounts.collectAsState()
+    val shown = rememberLastShown(key, read)
+    val occurrence = shown?.event?.occurrence
+    val clashes = rememberClashes(sources.events, key.event, occurrence?.time)
+    val leave by rememberUpdatedState(onBack)
+    val state = remember(key) { InvitationState(sources.answering::answer, leave = { leave() }) }
+    val gone = read != null && read?.shown == null && accounts != null
+    LaunchedEffect(gone) { if (gone) state.close() }
+    var picked by rememberSaveable(key, stateSaver = PickedCalendarSaver) { mutableStateOf<CalendarKey?>(null) }
+    var picking by rememberSaveable(key) { mutableStateOf(false) }
+    val calendar = picked ?: occurrence?.let { answerCalendar(it, accounts.orEmpty()) }
+    val choices = calendar?.let { calendarChoices(it, accounts.orEmpty()) }
+    InvitationContent(
+        shown = shown,
+        calendar = accounts.orEmpty().find(calendar),
+        onPickCalendar = choices?.let { { picking = true } },
+        onAnswer = { answer -> if (occurrence != null && calendar != null) state.answer(occurrence, answer, calendar) },
+        onBack = onBack,
+    ) {
+        val from = occurrence?.time?.start?.date ?: return@InvitationContent
+        AlsoAtThisTime(clashes, from, { accounts.orEmpty().find(it.calendar) }, onOpenClash, clashActions)
+    }
+    if (picking && calendar != null && choices != null) {
+        CalendarPickSheet("Calendar", listOf(choices), calendar, onPick = { picked = it }) { picking = false }
+    }
+}
+
+/** The invitation read last, which stays on screen while the page slides away. */
+@Composable
+private fun rememberLastShown(
+    key: OccurrenceKey,
+    read: InvitationRead?,
+): InvitationShown? {
+    var last by remember(key) { mutableStateOf<InvitationShown?>(null) }
+    val shown = read?.shown ?: last
+    SideEffect { last = shown }
+    return shown
+}
+
+/** What else the user has at the meeting's [time]. */
+@Composable
+private fun rememberClashes(
+    events: EventRepository,
+    event: EventKey,
+    time: EventTime?,
+): List<Occurrence> {
+    val clashes by
+        remember(time) { time?.let { events.clashes(it, except = event) } ?: flowOf(emptyList()) }
+            .collectAsState(emptyList())
+    return clashes
+}
+
+private val PickedCalendarSaver: Saver<CalendarKey?, List<String>> =
+    Saver(save = { it?.saved() }, restore = { it.iterator().readCalendar() })
+
+/** [shown] is null until the event is read, and [onPickCalendar] when there is no other calendar. */
+@Composable
+private fun InvitationContent(
+    shown: InvitationShown?,
+    calendar: UserCalendar?,
+    onPickCalendar: (() -> Unit)?,
+    onAnswer: (Answer) -> Unit,
+    onBack: () -> Unit,
+    clashes: @Composable () -> Unit,
+) {
+    val bar: (@Composable () -> Unit)? = if (shown == null) null else ({ AnswerBar(answer = null, onAnswer) })
+    ActionBarHost(bar, Modifier.fillMaxSize()) { padding ->
+        Subpage(
+            shown?.event?.occurrence?.shownTitle ?: "Invitation",
+            onBack,
+            chips = calendar?.let { calendarChip(it, onPickCalendar) },
+        ) {
+            if (shown == null) return@Subpage
+            Column(Modifier.padding(padding)) {
+                DetailRows(invitationLines(shown, LocalDateFormatter.current))
+                clashes()
+            }
+        }
+    }
+}
+
+private fun calendarChip(
+    calendar: UserCalendar,
+    onPick: (() -> Unit)?,
+): @Composable ContextPanelScope.() -> Unit =
+    {
+        item("calendar") { CalendarChip(calendar.name, FolderColor.nearest(calendar.color), onClick = onPick) }
+    }
+
+private fun invitationLines(
+    shown: InvitationShown,
+    formatter: DateFormatter,
+): List<DetailLine> {
+    val event = shown.event
+    val from = shown.organizer?.let { DetailLine("From", it.label) }
+    val repeats = event.repeat.takeUnless { it == Repeat.Never }
+    val repeat = repeats?.let { DetailLine("Repeat", formatter.formatRepeat(it)) }
+    return listOfNotNull(from) + formatter.whenAndWhere(event.occurrence) + listOfNotNull(repeat)
+}
