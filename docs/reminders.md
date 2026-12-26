@@ -87,10 +87,11 @@ permission. The Reminder row in Settings reads "Notifications are off" while
 
 Reminders rely on three promises of `EventRepository`:
 
-- `occurrences` emits nothing before the device's copy is read. An early empty list would cancel the
-  alarms and remove the notifications on screen.
-- It emits again when only an event's reminders change.
-- `event` is cheap. It is called once for every occurrence of the next five weeks.
+- `occurrences` and `remindedOccurrences` emit nothing before the device's copy is read. An early
+  empty list would cancel the alarms and remove the notifications on screen.
+- Both emit again when only an event's reminders change.
+- `remindedOccurrences` gives the reminders of all listed occurrences from one reading. A check covers five
+  weeks, so it never asks for each occurrence on its own.
 
 ## Not covered
 

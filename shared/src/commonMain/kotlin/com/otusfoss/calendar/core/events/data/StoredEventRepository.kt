@@ -8,6 +8,7 @@ import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.OccurrenceOrder
+import com.otusfoss.calendar.core.events.domain.RemindedOccurrence
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.events.domain.eventIdentity
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
@@ -26,7 +27,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDateRange
 import kotlin.coroutines.CoroutineContext
-import kotlin.time.Duration
 
 /**
  * The events of [devices]: its stored objects, with the waiting changes, expanded into occurrences.
@@ -43,11 +43,16 @@ class StoredEventRepository(
     private val snapshots = devices.snapshots(clock.zones())
 
     override fun occurrences(days: LocalDateRange): Flow<List<Occurrence>> =
+        reminded(days).map { listed -> listed.map { it.occurrence } }.flowOn(work)
+
+    override fun remindedOccurrences(days: LocalDateRange): Flow<List<RemindedOccurrence>> = reminded(days).flowOn(work)
+
+    /** The occurrences of [days] in order, told again when only their reminders change too. */
+    private fun reminded(days: LocalDateRange): Flow<List<RemindedOccurrence>> =
         snapshots
-            .map { snapshot -> snapshot.shown(days).map { Listed(it.occurrence(), it.reminders()) }.inOrder() }
+            .map { snapshot -> snapshot.shown(days).map { RemindedOccurrence(it.occurrence(), it.reminders()) } }
+            .map { listed -> listed.sortedWith(compareBy(ListOrder) { it.occurrence }) }
             .distinctUntilChanged()
-            .map { listed -> listed.map { it.occurrence } }
-            .flowOn(work)
 
     override fun event(key: OccurrenceKey): Flow<EventDetails?> =
         // A move is recorded before the events show it but can arrive after them, so it is read here.
@@ -116,26 +121,18 @@ class StoredEventRepository(
             .filter { it.value.value?.canTouch(days) == true }
             .flatMap { (key, made) -> readings(key, made.event, days) }
             .filterNot { it.hidden }
-
-    private fun EventSnapshot.readings(
-        key: EventKey,
-        stored: CalendarEvent,
-        days: LocalDateRange,
-    ): List<EventReading> {
-        val calendar = calendars.of(key, stored)?.takeIf { it.shownAs.shown } ?: return emptyList()
-        return stored
-            .occurrences(days.start, days.endInclusive, zone)
-            .mapNotNull { reading(key, stored, it, calendar) }
-    }
 }
 
-/** An occurrence with its reminders, which it does not carry, so a change of them alone is told too. */
-private data class Listed(
-    val occurrence: Occurrence,
-    val reminders: List<Duration>,
-)
-
-private fun List<Listed>.inOrder(): List<Listed> = sortedWith(compareBy(ListOrder) { it.occurrence })
+private fun EventSnapshot.readings(
+    key: EventKey,
+    stored: CalendarEvent,
+    days: LocalDateRange,
+): List<EventReading> {
+    val calendar = calendars.of(key, stored)?.takeIf { it.shownAs.shown } ?: return emptyList()
+    return stored
+        .occurrences(days.start, days.endInclusive, zone)
+        .mapNotNull { reading(key, stored, it, calendar) }
+}
 
 // Display order, and then the keys, so equal events keep their places from one reading to the next.
 internal val ListOrder: Comparator<Occurrence> =
