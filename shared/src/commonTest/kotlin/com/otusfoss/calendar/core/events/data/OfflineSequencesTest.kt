@@ -20,7 +20,7 @@ import kotlin.test.assertEquals
  */
 class OfflineSequencesTest {
     private val eli = Person("eli@home.test")
-    private val mara = Person("mara@studio.test")
+    private val ruby = Person("ruby@studio.test")
 
     private val steps =
         listOf(
@@ -30,16 +30,16 @@ class OfflineSequencesTest {
             change("move it back", SECOND, SeriesScope.This) { it.copy(time = it.time.at(9, 30)) },
             change("put the second on the roof", SECOND, SeriesScope.This) { it.copy(place = "Roof") },
             change("take its place off", SECOND, SeriesScope.This) { it.copy(place = "") },
-            change("invite Mara to the second", SECOND, SeriesScope.This) { it.copy(people = it.people + mara) },
-            change("take Mara off the second", SECOND, SeriesScope.This) { it.copy(people = it.people - mara) },
+            change("invite Ruby to the second", SECOND, SeriesScope.This) { it.copy(people = it.people + ruby) },
+            change("take Ruby off the second", SECOND, SeriesScope.This) { it.copy(people = it.people - ruby) },
             change("take Eli off the second", SECOND, SeriesScope.This) { it.copy(people = it.people - eli) },
             change("name the third", THIRD, SeriesScope.This) { it.copy(title = "Review") },
             step("delete the third") { delete(weeks()[THIRD].key, SeriesScope.This).send() },
             change("name all", FIRST) { it.copy(title = "Sync") },
             change("move all by the second", SECOND) { it.copy(time = it.time.at(16)) },
             change("put all in the cafe", SECOND) { it.copy(place = "Cafe") },
-            change("invite Mara to all", FIRST) { it.copy(people = it.people + mara) },
-            change("take Mara off all", SECOND) { it.copy(people = it.people - mara) },
+            change("invite Ruby to all", FIRST) { it.copy(people = it.people + ruby) },
+            change("take Ruby off all", SECOND) { it.copy(people = it.people - ruby) },
             change("take Eli off all", FIRST) { it.copy(people = it.people - eli) },
         )
 
@@ -56,7 +56,7 @@ class OfflineSequencesTest {
                 "participants/p9" to
                     JsonObject(
                         mapOf(
-                            "calendarAddress" to text("mailto:${mara.email}"),
+                            "calendarAddress" to text("mailto:${ruby.email}"),
                             "participationStatus" to text("accepted"),
                         ),
                     ),

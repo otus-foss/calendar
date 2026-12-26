@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 class EventTimeLabelsTest {
     private val dayFirst = DateFormatter(DateFormatPreference.DayMonthYearDots, "de-CH")
     private val monthFirst = DateFormatter(DateFormatPreference.MonthDayYearSlashes, "en-US")
-    private val mara = Person("mara@studio.test", "Mara König")
+    private val ruby = Person("ruby@studio.test", "Ruby Stein")
 
     private fun timed(
         from: String,
@@ -143,11 +143,11 @@ class EventTimeLabelsTest {
     fun anInvitationSaysWhoAndWhen() {
         val time = timed("2026-10-16T10:30", "2026-10-16T11:00")
 
-        assertEquals("Mara König, 10:30 to 11:00", dayFirst.formatInvitationLine(mara, time))
-        assertEquals("Mara König, all day", dayFirst.formatInvitationLine(mara, days("2026-10-16")))
+        assertEquals("Ruby Stein, 10:30 to 11:00", dayFirst.formatInvitationLine(ruby, time))
+        assertEquals("Ruby Stein, all day", dayFirst.formatInvitationLine(ruby, days("2026-10-16")))
         assertEquals(
-            "mara@studio.test, 10:30 to 11:00",
-            dayFirst.formatInvitationLine(Person("mara@studio.test"), time),
+            "ruby@studio.test, 10:30 to 11:00",
+            dayFirst.formatInvitationLine(Person("ruby@studio.test"), time),
         )
     }
 
@@ -157,9 +157,9 @@ class EventTimeLabelsTest {
         val timed = timed("2026-10-16T10:30", "2026-10-17T12:00")
         val overNewYear = days("2026-12-31", "2027-01-01")
 
-        assertEquals("Mara König, all day until Sat 17 Oct", dayFirst.formatInvitationLine(mara, whole))
-        assertEquals("Mara König, 10:30 until Sat Oct 17", monthFirst.formatInvitationLine(mara, timed))
-        assertEquals("Mara König, all day until Fri 1 Jan 2027", dayFirst.formatInvitationLine(mara, overNewYear))
+        assertEquals("Ruby Stein, all day until Sat 17 Oct", dayFirst.formatInvitationLine(ruby, whole))
+        assertEquals("Ruby Stein, 10:30 until Sat Oct 17", monthFirst.formatInvitationLine(ruby, timed))
+        assertEquals("Ruby Stein, all day until Fri 1 Jan 2027", dayFirst.formatInvitationLine(ruby, overNewYear))
     }
 
     @Test

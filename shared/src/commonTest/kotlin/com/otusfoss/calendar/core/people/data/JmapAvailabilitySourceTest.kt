@@ -18,7 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 
-private val MARA = Person("mara@cal.test", "Mara König")
+private val RUBY = Person("ruby@cal.test", "Ruby Stein")
 private val ELI = Person("eli@cal.test", "Eli Baum")
 private val DAY = LocalDate(2026, 3, 2)..LocalDate(2026, 3, 2)
 
@@ -26,16 +26,16 @@ private val DAY = LocalDate(2026, 3, 2)..LocalDate(2026, 3, 2)
 class JmapAvailabilitySourceTest {
     private val server =
         FakePeopleServer().apply {
-            principals += principal("m", "Mara König", "mara@cal.test")
+            principals += principal("m", "Ruby Stein", "ruby@cal.test")
             busy["m"] = listOf(period("2026-03-02T09:00:00Z", "2026-03-02T10:00:00Z"))
         }
 
     @Test
     fun oneIsKnownAndOneIsNot() =
         runTest {
-            val answer = source().of(listOf(MARA, ELI), DAY, ALEX_ACCOUNT)
+            val answer = source().of(listOf(RUBY, ELI), DAY, ALEX_ACCOUNT)
 
-            assertEquals(known("2026-03-02T10:00" to "2026-03-02T11:00"), answer[MARA])
+            assertEquals(known("2026-03-02T10:00" to "2026-03-02T11:00"), answer[RUBY])
             assertEquals(Availability.Unknown, answer[ELI])
         }
 
@@ -50,10 +50,10 @@ class JmapAvailabilitySourceTest {
                     period("2026-03-02T10:15:00Z", "2026-03-02T10:30:00Z"),
                 )
 
-            val answer = source().of(listOf(MARA), DAY, ALEX_ACCOUNT)
+            val answer = source().of(listOf(RUBY), DAY, ALEX_ACCOUNT)
 
             val expected = known("2026-03-02T10:00" to "2026-03-02T12:00", "2026-03-02T14:00" to "2026-03-02T15:00")
-            assertEquals(expected, answer[MARA])
+            assertEquals(expected, answer[RUBY])
         }
 
     @Test
@@ -65,11 +65,11 @@ class JmapAvailabilitySourceTest {
                     period("2026-03-02T10:00:00Z", "2026-03-02T11:00:00Z"),
                 )
 
-            val answer = source().of(listOf(MARA), DAY, ALEX_ACCOUNT)
+            val answer = source().of(listOf(RUBY), DAY, ALEX_ACCOUNT)
 
             val times = known("2026-03-02T10:00" to "2026-03-02T12:00").times
             val confirmed = known("2026-03-02T10:00" to "2026-03-02T11:00").times
-            assertEquals(Availability.Known(times, confirmed), answer[MARA])
+            assertEquals(Availability.Known(times, confirmed), answer[RUBY])
         }
 
     @Test
@@ -78,7 +78,7 @@ class JmapAvailabilitySourceTest {
             val day = LocalDate(2026, 10, 25)
             server.busy["m"] = listOf(period("2026-10-25T00:30:00Z", "2026-10-25T01:30:00Z"))
 
-            val answer = source().of(listOf(MARA), day..day, ALEX_ACCOUNT)
+            val answer = source().of(listOf(RUBY), day..day, ALEX_ACCOUNT)
 
             assertEquals(
                 "2026-10-24T22:00:00Z",
@@ -94,17 +94,17 @@ class JmapAvailabilitySourceTest {
                     .getValue("utcEnd")
                     .jsonPrimitive.content,
             )
-            assertEquals(known("2026-10-25T02:30" to "2026-10-25T03:30"), answer[MARA])
+            assertEquals(known("2026-10-25T02:30" to "2026-10-25T03:30"), answer[RUBY])
         }
 
     @Test
     fun aPersonAskedTwiceIsAskedOfTheServerOnce() =
         runTest {
-            val again = Person("Mara@CAL.test")
+            val again = Person("Ruby@CAL.test")
 
-            val answer = source().of(listOf(MARA, again), DAY, ALEX_ACCOUNT)
+            val answer = source().of(listOf(RUBY, again), DAY, ALEX_ACCOUNT)
 
-            assertEquals(answer[MARA], answer[again])
+            assertEquals(answer[RUBY], answer[again])
             assertEquals(1, server.spans.size)
         }
 
@@ -112,13 +112,13 @@ class JmapAvailabilitySourceTest {
     fun anAnswerIsKeptForAMinute() =
         runTest {
             val source = source()
-            source.of(listOf(MARA, ELI), DAY, ALEX_ACCOUNT)
+            source.of(listOf(RUBY, ELI), DAY, ALEX_ACCOUNT)
             val asked = server.methods.size
 
-            source.of(listOf(MARA, ELI), DAY, ALEX_ACCOUNT)
+            source.of(listOf(RUBY, ELI), DAY, ALEX_ACCOUNT)
             val atOnce = server.methods.size
             advanceTimeBy(61.seconds)
-            source.of(listOf(MARA), DAY, ALEX_ACCOUNT)
+            source.of(listOf(RUBY), DAY, ALEX_ACCOUNT)
 
             assertEquals(asked, atOnce)
             assertEquals(2, server.spans.size)
@@ -129,7 +129,7 @@ class JmapAvailabilitySourceTest {
         runTest {
             server.availability = false
 
-            assertEquals(Availability.Unknown, source().of(listOf(MARA), DAY, ALEX_ACCOUNT)[MARA])
+            assertEquals(Availability.Unknown, source().of(listOf(RUBY), DAY, ALEX_ACCOUNT)[RUBY])
         }
 
     @Test
@@ -137,7 +137,7 @@ class JmapAvailabilitySourceTest {
         runTest {
             server.busy.clear()
 
-            assertEquals(Availability.Unknown, source().of(listOf(MARA), DAY, ALEX_ACCOUNT)[MARA])
+            assertEquals(Availability.Unknown, source().of(listOf(RUBY), DAY, ALEX_ACCOUNT)[RUBY])
         }
 
     @Test
@@ -145,10 +145,10 @@ class JmapAvailabilitySourceTest {
         runTest {
             val source = source()
             server.silent = true
-            val whileSilent = source.of(listOf(MARA), DAY, ALEX_ACCOUNT)[MARA]
+            val whileSilent = source.of(listOf(RUBY), DAY, ALEX_ACCOUNT)[RUBY]
             server.silent = false
 
-            val later = source.of(listOf(MARA), DAY, ALEX_ACCOUNT)[MARA]
+            val later = source.of(listOf(RUBY), DAY, ALEX_ACCOUNT)[RUBY]
 
             assertEquals(Availability.Unknown, whileSilent)
             assertEquals(known("2026-03-02T10:00" to "2026-03-02T11:00"), later)
@@ -159,9 +159,9 @@ class JmapAvailabilitySourceTest {
         runTest {
             server.directory = false
 
-            val answer = source().of(listOf(MARA), DAY, ALEX_ACCOUNT)
+            val answer = source().of(listOf(RUBY), DAY, ALEX_ACCOUNT)
 
-            assertEquals(known("2026-03-02T10:00" to "2026-03-02T11:00"), answer[MARA])
+            assertEquals(known("2026-03-02T10:00" to "2026-03-02T11:00"), answer[RUBY])
         }
 
     private fun TestScope.source(): JmapAvailabilitySource {

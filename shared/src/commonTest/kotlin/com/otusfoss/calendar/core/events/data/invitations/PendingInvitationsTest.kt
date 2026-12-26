@@ -23,7 +23,7 @@ class PendingInvitationsTest {
 
             val pending = invited(device).repository.pending.first()
 
-            assertEquals(listOf(Person(MARA, "Mara König")), pending.map { it.organizer })
+            assertEquals(listOf(Person(RUBY, "Ruby Stein")), pending.map { it.organizer })
             assertEquals(
                 null,
                 pending

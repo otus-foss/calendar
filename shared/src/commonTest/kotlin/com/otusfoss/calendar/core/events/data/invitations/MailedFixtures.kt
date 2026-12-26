@@ -19,7 +19,7 @@ internal fun FakeMail.invite(
     title: String,
     start: String = "2026-03-02T10:00:00",
     uid: String = "u1",
-    from: String = MARA,
+    from: String = RUBY,
     mailbox: String = "inbox",
     vararg more: Pair<String, JsonElement>,
 ): String = receive(mailed(invitation(title, start, more = more), uid), from = from, mailbox = mailbox)

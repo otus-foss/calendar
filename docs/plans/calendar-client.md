@@ -173,7 +173,7 @@ returns to the view as it was. ✕ clears the text, then the filters, and puts t
   Availability.
 - **Availability** has a column for the user and each person, the user's own events by name, others
   as "Busy", and an outline at the event's time across all columns. People whose server does not tell
-  have an empty column, and the line says "Mara's times are unknown". More columns than fit scroll
+  have an empty column, and the line says "Ruby's times are unknown". More columns than fit scroll
   sideways.
 - **Next free time** moves the outline to the free slot of the same length closest to the event's
   time on that day, in steps of 15 minutes, between 08:00 and 18:00 and not in the past, then on the

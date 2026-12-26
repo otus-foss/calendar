@@ -238,6 +238,6 @@ class SearchStateTest {
             assertTrue(state.wantsKeyboard)
             state.keyboardShown()
             assertFalse(state.wantsKeyboard)
-            assertEquals(listOf("Nina Rossi", "Eli Baum", "Mara König"), state.everyone.map { it.label })
+            assertEquals(listOf("Nina Rossi", "Eli Baum", "Ruby Stein"), state.everyone.map { it.label })
         }
 }

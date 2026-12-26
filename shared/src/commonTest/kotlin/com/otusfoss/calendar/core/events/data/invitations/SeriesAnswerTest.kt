@@ -45,7 +45,7 @@ class SeriesAnswerTest {
     @Test
     fun anInvitationToOneDateAloneCanBeAnswered() =
         runTest {
-            val others = participant(MARA, "accepted", owner = true)
+            val others = participant(RUBY, "accepted", owner = true)
             val asked = JsonObject(mapOf("o" to others, "a" to participant(ME, "needs-action")))
             val id =
                 device.account.putEvent(
@@ -216,11 +216,11 @@ class SeriesAnswerTest {
             assertEquals("accepted", device.myAnswer(id))
         }
 
-    /** Mara's weekly series, which the user accepted. [own] is their answer to single dates. */
+    /** Ruby's weekly series, which the user accepted. [own] is their answer to single dates. */
     private fun acceptedSeries(vararg own: Pair<String, String>): String =
         series("accepted", *own.map { (date, answer) -> date to override(answer) }.toTypedArray())
 
-    /** Mara's weekly series with the user's [answer], and its [overrides]. */
+    /** Ruby's weekly series with the user's [answer], and its [overrides]. */
     private fun series(
         answer: String,
         vararg overrides: Pair<String, JsonObject>,

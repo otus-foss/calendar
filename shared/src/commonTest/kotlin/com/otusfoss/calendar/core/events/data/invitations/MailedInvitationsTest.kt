@@ -31,7 +31,7 @@ class MailedInvitationsTest {
             val pending = invited(device).repository.pending.first()
 
             assertEquals(listOf("Early", "Between", "Late"), pending.map { it.event.occurrence.title })
-            assertEquals("Mara König", pending.first().organizer.name)
+            assertEquals("Ruby Stein", pending.first().organizer.name)
         }
 
     @Test
@@ -70,7 +70,7 @@ class MailedInvitationsTest {
     fun onlyTheOrganizersOwnMailCounts() =
         runTest {
             mail.invite("Forged", from = "mallory@evil.test")
-            mail.invite("Same address", from = "MARA@Studio.test", uid = "u2")
+            mail.invite("Same address", from = "RUBY@Studio.test", uid = "u2")
 
             assertEquals(listOf("Same address"), titles())
         }
@@ -79,13 +79,13 @@ class MailedInvitationsTest {
     fun onlyAnEventThatAsksTheUserCounts() =
         runTest {
             val fair = invitation("Fair")
-            mail.receive(mailed(fair, "u1", "publish"), from = MARA)
-            mail.receive(mailed(fair, "u2", "reply"), from = MARA)
-            mail.receive(mailed(fair, "u3"), mailed(fair, "u4"), from = MARA)
-            mail.receive(mailed(invitation("Not for me", me = "eli@cal.test"), "u5"), from = MARA)
+            mail.receive(mailed(fair, "u1", "publish"), from = RUBY)
+            mail.receive(mailed(fair, "u2", "reply"), from = RUBY)
+            mail.receive(mailed(fair, "u3"), mailed(fair, "u4"), from = RUBY)
+            mail.receive(mailed(invitation("Not for me", me = "eli@cal.test"), "u5"), from = RUBY)
             mail.receive(mailed(invitation("My own", organizer = ME), "u6"), from = ME)
-            mail.receive(mailed(invitation("Answered", answer = "accepted"), "u7"), from = MARA)
-            mail.receive(from = MARA)
+            mail.receive(mailed(invitation("Answered", answer = "accepted"), "u7"), from = RUBY)
+            mail.receive(from = RUBY)
 
             assertEquals(emptyList(), titles())
         }
@@ -95,7 +95,7 @@ class MailedInvitationsTest {
         runTest {
             mail.invite("Yesterday", start = "2026-03-01T10:00:00", uid = "u1")
             mail.invite("Called off", uid = "u2")
-            mail.receive(mailed(invitation("Called off"), "u2", "cancel", sequence = 1), from = MARA)
+            mail.receive(mailed(invitation("Called off"), "u2", "cancel", sequence = 1), from = RUBY)
 
             assertEquals(emptyList(), titles())
         }
@@ -143,10 +143,10 @@ class MailedInvitationsTest {
             mail.invite("Fair planning")
             val invited = invited(device)
 
-            mail.receive(mailed(invitation("Fair, moved"), sequence = 1), from = MARA, at = "2026-03-02T07:00:00Z")
+            mail.receive(mailed(invitation("Fair, moved"), sequence = 1), from = RUBY, at = "2026-03-02T07:00:00Z")
             invited.calendars.sync.refresh()
             val changed = invited.titles()
-            mail.receive(mailed(invitation("Off"), "u1", "cancel", sequence = 2), from = MARA)
+            mail.receive(mailed(invitation("Off"), "u1", "cancel", sequence = 2), from = RUBY)
             invited.calendars.sync.refresh()
 
             assertEquals(listOf("Fair, moved"), changed)

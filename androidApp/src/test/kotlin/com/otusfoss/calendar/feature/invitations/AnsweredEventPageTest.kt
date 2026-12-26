@@ -47,10 +47,10 @@ class AnsweredEventPageTest {
 
     private val event =
         SampleEvents.walkthrough.copy(repeats = true, access = EventAccess(edit = false, answer = true))
-    private val mara = Attendee(SamplePeople.mara, organizer = true)
+    private val ruby = Attendee(SamplePeople.ruby, organizer = true)
     private val nina = Attendee(SamplePeople.nina, Answer.Accepted)
     private val me = Attendee(Person("alex@studio.test", "Alex"), Answer.Declined, me = true)
-    private val details = EventDetails(event, people = listOf(mara, nina, me))
+    private val details = EventDetails(event, people = listOf(ruby, nina, me))
     private val scopes = mutableListOf<SeriesScope?>()
 
     /** Keeps the answer on the event, as the device's copy does at once. */
@@ -89,7 +89,7 @@ class AnsweredEventPageTest {
     fun itShowsItsRowsAndPeopleWithTheAnswerMarked() {
         show()
 
-        listOf("11:00 to 12:00", "People", "Nina Rossi", "Mara König", "Declined").forEach {
+        listOf("11:00 to 12:00", "People", "Nina Rossi", "Ruby Stein", "Declined").forEach {
             compose.onAllNodes(hasText(it))[0].assertIsDisplayed()
         }
         compose.onNodeWithContentDescription("Accept").assertIsDisplayed()

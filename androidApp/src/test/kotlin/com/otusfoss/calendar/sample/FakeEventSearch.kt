@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.flowOf
 /** Searches [events] by their title and place, and by the query's calendars and days. */
 class FakeEventSearch(
     private val events: List<Occurrence> = SampleEvents.all,
-    people: List<Person> = listOf(SamplePeople.nina, SamplePeople.eli, SamplePeople.mara),
+    people: List<Person> = listOf(SamplePeople.nina, SamplePeople.eli, SamplePeople.ruby),
 ) : EventSearch {
     override val people = flowOf(people)
 

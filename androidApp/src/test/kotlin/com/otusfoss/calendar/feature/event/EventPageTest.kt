@@ -209,19 +209,19 @@ class EventPageTest {
 
     @Test
     fun theUsersOwnEntryAsOrganizerIsNotListed() {
-        val me = Attendee(SamplePeople.mara, organizer = true, me = true)
+        val me = Attendee(SamplePeople.ruby, organizer = true, me = true)
         val details = EventDetails(walkthrough, people = listOf(me, Attendee(SamplePeople.nina)))
         show(EventPageHost(walkthrough, details = details))
 
         text("People").assertIsDisplayed()
         text("Nina Rossi").assertIsDisplayed()
         text("Pending").assertIsDisplayed()
-        text("Mara König").assertDoesNotExist()
+        text("Ruby Stein").assertDoesNotExist()
     }
 
     @Test
     fun anEventWithoutGuestsHasNoPeople() {
-        val me = Attendee(SamplePeople.mara, organizer = true, me = true)
+        val me = Attendee(SamplePeople.ruby, organizer = true, me = true)
         show(EventPageHost(walkthrough, details = EventDetails(walkthrough, people = listOf(me))))
 
         text("People").assertDoesNotExist()

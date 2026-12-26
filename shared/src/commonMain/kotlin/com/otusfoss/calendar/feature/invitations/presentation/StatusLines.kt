@@ -18,7 +18,7 @@ internal class Names(
     fun of(person: Person): String = if (firsts[person.firstName] == 1) person.firstName else person.label
 }
 
-/** "Eli", "Eli and Nina", "Eli, Nina and Mara", "Eli, Nina and 4 others". */
+/** "Eli", "Eli and Nina", "Eli, Nina and Ruby", "Eli, Nina and 4 others". */
 internal fun listed(names: List<String>): String =
     when {
         names.size <= 1 -> names.joinToString()

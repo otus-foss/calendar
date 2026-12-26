@@ -83,7 +83,7 @@ class InvitationAnswerTest {
                     "email" to JsonPrimitive(ME),
                     "participationStatus" to JsonPrimitive("needs-action"),
                 )
-            val people = mapOf("o" to participant(MARA, "accepted", owner = true), "a" to JsonObject(me))
+            val people = mapOf("o" to participant(RUBY, "accepted", owner = true), "a" to JsonObject(me))
             val id =
                 device.account.putEvent(
                     invitation("Fair planning", more = arrayOf("participants" to JsonObject(people))),
@@ -99,7 +99,7 @@ class InvitationAnswerTest {
     @Test
     fun anAnswerToAnEventThatDoesNotAskTheUserIsRefused() =
         runTest {
-            val people = mapOf("o" to participant(MARA, "accepted", owner = true))
+            val people = mapOf("o" to participant(RUBY, "accepted", owner = true))
             val id =
                 device.account.putEvent(
                     invitation("Fair planning", more = arrayOf("participants" to JsonObject(people))),

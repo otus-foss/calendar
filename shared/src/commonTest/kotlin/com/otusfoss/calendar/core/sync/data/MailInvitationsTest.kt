@@ -117,7 +117,7 @@ class MailInvitationsTest {
         method: String = "request",
         sequence: Int = 0,
         updated: String = "2026-03-01T08:00:00Z",
-        organizer: String = "mara@studio.test",
+        organizer: String = "ruby@studio.test",
         place: MailPlace = MailPlace.Kept,
         uid: String = "u1",
         start: String = "2026-03-02T10:00:00",

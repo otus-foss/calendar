@@ -13,7 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
 
-private val CONTACT = ServerPerson("mara@studio.test", "Mara König", contact = true)
+private val CONTACT = ServerPerson("ruby@studio.test", "Ruby Stein", contact = true)
 private val DIRECTORY = ServerPerson("eli@cal.test", "Eli Baum")
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -22,7 +22,7 @@ class ServerPeopleTest {
     private val logins = TestDevice(ALEX).logins
     private val server =
         FakePeopleServer().apply {
-            cards += card("c", "Mara König", "mara@studio.test")
+            cards += card("c", "Ruby Stein", "ruby@studio.test")
             principals += principal("e", "Eli Baum", "eli@cal.test")
         }
 
@@ -73,7 +73,7 @@ class ServerPeopleTest {
 
             people.removed(ALEX.id)
 
-            assertEquals(emptyMap(), store.read().filterValues { "mara" in it })
+            assertEquals(emptyMap(), store.read().filterValues { "ruby" in it })
         }
 
     private fun TestScope.people(): ServerPeople {

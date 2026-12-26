@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.map
 class LiveSearch(
     events: List<Occurrence> = SampleEvents.all,
     private val with: Map<OccurrenceKey, Set<Person>> = emptyMap(),
-    people: List<Person> = listOf(SamplePeople.nina, SamplePeople.eli, SamplePeople.mara),
+    people: List<Person> = listOf(SamplePeople.nina, SamplePeople.eli, SamplePeople.ruby),
 ) : EventSearch {
     val events = MutableStateFlow(events)
     val looked = mutableListOf<EventQuery>()
