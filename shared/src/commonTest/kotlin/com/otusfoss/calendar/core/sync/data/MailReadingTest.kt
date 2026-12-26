@@ -1,7 +1,7 @@
 package com.otusfoss.calendar.core.sync.data
 
-import com.otusfoss.calendar.core.events.data.invitations.MARA
 import com.otusfoss.calendar.core.events.data.invitations.NOW
+import com.otusfoss.calendar.core.events.data.invitations.RUBY
 import com.otusfoss.calendar.core.events.data.invitations.account
 import com.otusfoss.calendar.core.events.data.invitations.addMail
 import com.otusfoss.calendar.core.events.data.invitations.invitation
@@ -52,8 +52,8 @@ class MailReadingTest {
     fun onlyANewCalendarFileIsOpened() =
         runTest {
             val calendars = synced()
-            mail.receive(event("Fair", "home"), from = MARA, type = "application/pdf")
-            mail.receive(event("Fair", "home"), from = MARA, size = 300_000)
+            mail.receive(event("Fair", "home"), from = RUBY, type = "application/pdf")
+            mail.receive(event("Fair", "home"), from = RUBY, size = 300_000)
             calendars.sync.refresh()
             val others = server.calls("CalendarEvent/parse")
             mail.invite("Fair")
@@ -80,13 +80,13 @@ class MailReadingTest {
     @Test
     fun theFirstReadTakesTheNewestMailsOfThreeMonths() =
         runTest {
-            mail.receive(mailed(invitation("Old"), "old"), from = MARA, at = "2025-12-01T08:00:00Z")
+            mail.receive(mailed(invitation("Old"), "old"), from = RUBY, at = "2025-12-01T08:00:00Z")
             repeat(251) {
                 val at = "2026-02-01T${(it / 60).toString().padStart(
                     2,
                     '0',
                 )}:${(it % 60).toString().padStart(2, '0')}:00Z"
-                mail.receive(mailed(invitation("Invitation $it"), "u$it"), from = MARA, at = at)
+                mail.receive(mailed(invitation("Invitation $it"), "u$it"), from = RUBY, at = at)
             }
 
             val titles = synced().listed()

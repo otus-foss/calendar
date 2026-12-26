@@ -277,6 +277,6 @@ class OfflineSplitTest {
         const val SECOND = "2026-10-21T09:30:00"
         const val THIRD = "2026-10-28T09:30:00"
         const val FOURTH = "2026-11-04T09:30:00"
-        val GUESTS = people(organizer("alex@cal.test"), guest("mara@studio.test"))
+        val GUESTS = people(organizer("alex@cal.test"), guest("ruby@studio.test"))
     }
 }

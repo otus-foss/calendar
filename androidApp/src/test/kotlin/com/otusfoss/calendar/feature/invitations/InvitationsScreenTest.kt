@@ -108,7 +108,7 @@ class InvitationsScreenTest {
     fun aPendingInvitationIsListedAndOpens() {
         show()
 
-        compose.onNodeWithText("Mara König, 10:30 to 11:00").assertIsDisplayed()
+        compose.onNodeWithText("Ruby Stein, 10:30 to 11:00").assertIsDisplayed()
         compose.onNodeWithText("Fri 16 Oct").assertIsDisplayed()
         compose.screenshot("invitations")
         row().performClick()

@@ -23,7 +23,7 @@ import kotlin.test.assertNotEquals
  */
 class SeriesPeopleSavingTest {
     private val eli = Person("eli@home.test")
-    private val mara = Person("mara@studio.test")
+    private val ruby = Person("ruby@studio.test")
     private val scopes = listOf(SeriesScope.All, SeriesScope.Following)
     private val dates = listOf("2026-10-14", "2026-10-21", "2026-10-28", "2026-11-04").map { "${it}T09:30:00" }
 
@@ -69,12 +69,12 @@ class SeriesPeopleSavingTest {
     fun removingOneDatesGuestLeavesAnotherDatesGuest() =
         runTest {
             scopes.forEach { scope ->
-                val repository = weekly(*alex, guestsOn(1 to participant(eli), 2 to participant(mara)))
+                val repository = weekly(*alex, guestsOn(1 to participant(eli), 2 to participant(ruby)))
 
                 repository.edit(repository.week(1), scope) { it.copy(people = emptyList()) }
 
                 assertEquals(emptyList(), repository.guests(week = 1), "$scope")
-                assertEquals(listOf(mara.email), repository.guests(week = 2), "$scope")
+                assertEquals(listOf(ruby.email), repository.guests(week = 2), "$scope")
             }
         }
 
@@ -103,10 +103,10 @@ class SeriesPeopleSavingTest {
             scopes.forEach { scope ->
                 val repository = weekly(leads, "recurrenceOverrides" to own)
 
-                repository.edit(repository.week(1), scope) { it.copy(people = it.people + mara) }
+                repository.edit(repository.week(1), scope) { it.copy(people = it.people + ruby) }
 
-                assertEquals(listOf(eli.email, mara.email), repository.guests(week = 1), "$scope")
-                assertEquals(listOf(mara.email), repository.guests(week = 2), "$scope")
+                assertEquals(listOf(eli.email, ruby.email), repository.guests(week = 1), "$scope")
+                assertEquals(listOf(ruby.email), repository.guests(week = 2), "$scope")
             }
         }
 
@@ -114,12 +114,12 @@ class SeriesPeopleSavingTest {
     fun invitingADatesGuestToTheSeriesListsThemOnceThere() =
         runTest {
             scopes.forEach { scope ->
-                val repository = weekly(*alex, guestsOn(2 to participant(eli), 3 to participant(mara)))
+                val repository = weekly(*alex, guestsOn(2 to participant(eli), 3 to participant(ruby)))
 
                 repository.edit(repository.week(1), scope) { it.copy(people = it.people + eli) }
 
                 assertEquals(listOf(eli.email), repository.guests(week = 2), "$scope")
-                assertEquals(listOf(eli.email, mara.email), repository.guests(week = 3), "$scope")
+                assertEquals(listOf(eli.email, ruby.email), repository.guests(week = 3), "$scope")
             }
         }
 

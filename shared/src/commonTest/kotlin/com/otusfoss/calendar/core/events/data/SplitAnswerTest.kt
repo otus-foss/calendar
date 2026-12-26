@@ -24,7 +24,7 @@ class SplitAnswerTest {
 
     @BeforeTest
     fun series() {
-        val people = people(organizer("alex@cal.test"), guest("mara@studio.test"))
+        val people = people(organizer("alex@cal.test"), guest("ruby@studio.test"))
         val named = JsonObject(mapOf("2026-10-28T09:30:00" to JsonObject(mapOf("title" to text("Review")))))
         val extra = arrayOf(rule("weekly"), people, "recurrenceOverrides" to named)
         server.putEvent(stored("Standup", extra = extra), "s")

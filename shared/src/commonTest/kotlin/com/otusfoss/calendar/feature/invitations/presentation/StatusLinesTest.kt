@@ -10,9 +10,9 @@ import kotlin.test.assertEquals
 class StatusLinesTest {
     private val nina = Person("nina@studio.test", "Nina Rossi")
     private val eli = Person("eli@studio.test", "Eli Baum")
-    private val mara = Person("mara@studio.test", "Mara König")
+    private val ruby = Person("ruby@studio.test", "Ruby Stein")
     private val eliAtHome = Person("eli@home.test", "Eli Marti")
-    private val names = Names(listOf(nina, eli, mara))
+    private val names = Names(listOf(nina, eli, ruby))
     private val start = LocalDateTime(2026, 10, 14, 11, 0)
     private val meeting = EventTime(start, LocalDateTime(2026, 10, 14, 12, 0))
 
@@ -33,10 +33,10 @@ class StatusLinesTest {
 
     @Test
     fun unknownTimesAreSaidByName() {
-        assertEquals(StatusLine("Mara's times are unknown"), inviteLine(attendance(unknown = listOf(mara)), names))
+        assertEquals(StatusLine("Ruby's times are unknown"), inviteLine(attendance(unknown = listOf(ruby)), names))
         assertEquals(
-            "Times are unknown for Mara and Nina",
-            inviteLine(attendance(unknown = listOf(mara, nina)), names)?.title,
+            "Times are unknown for Ruby and Nina",
+            inviteLine(attendance(unknown = listOf(ruby, nina)), names)?.title,
         )
     }
 
@@ -51,25 +51,25 @@ class StatusLinesTest {
         assertEquals("You are busy", availabilityDetail(attendance(userBusy = true), names))
         assertEquals("Everyone is free", availabilityDetail(attendance(free = listOf(nina)), names))
         assertEquals(
-            "Eli is busy, Mara's times are unknown",
-            availabilityDetail(attendance(busy = listOf(eli), unknown = listOf(mara)), names),
+            "Eli is busy, Ruby's times are unknown",
+            availabilityDetail(attendance(busy = listOf(eli), unknown = listOf(ruby)), names),
         )
     }
 
     @Test
     fun onlyTheFirstPartOfALineStartsWithACapital() {
-        val two = listOf(mara, nina)
+        val two = listOf(ruby, nina)
 
         assertEquals(
-            "You are busy, times are unknown for Mara and Nina",
+            "You are busy, times are unknown for Ruby and Nina",
             availabilityDetail(attendance(userBusy = true, unknown = two), names),
         )
         assertEquals(
-            StatusLine("Eli is busy at 11:00", "Nina is free, times are unknown for Mara and Eli"),
-            inviteLine(attendance(busy = listOf(eli), free = listOf(nina), unknown = listOf(mara, eli)), names),
+            StatusLine("Eli is busy at 11:00", "Nina is free, times are unknown for Ruby and Eli"),
+            inviteLine(attendance(busy = listOf(eli), free = listOf(nina), unknown = listOf(ruby, eli)), names),
         )
         assertEquals(
-            StatusLine("Eli is free", "Times are unknown for Mara and Nina"),
+            StatusLine("Eli is free", "Times are unknown for Ruby and Nina"),
             inviteLine(attendance(free = listOf(eli), unknown = two), names),
         )
     }

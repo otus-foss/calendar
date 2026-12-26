@@ -31,7 +31,7 @@ class SearchScreenTest {
             with =
                 mapOf(
                     SampleEvents.walkthrough.key to setOf(SamplePeople.nina),
-                    SampleEvents.opening.key to setOf(SamplePeople.nina, SamplePeople.mara),
+                    SampleEvents.opening.key to setOf(SamplePeople.nina, SamplePeople.ruby),
                 ),
         )
     private val state: SearchState get() = scene.search
@@ -136,7 +136,7 @@ class SearchScreenTest {
         compose.press("Done")
         compose.onNodeWithContentDescription("Show 3 events").assertExists()
         compose.runOnUiThread {
-            state.narrow { copy(people = setOf(SamplePeople.nina, SamplePeople.mara)) }
+            state.narrow { copy(people = setOf(SamplePeople.nina, SamplePeople.ruby)) }
             state.narrow { copy(days = SampleEvents.day(12)..SampleEvents.day(31)) }
         }
         compose.settle()

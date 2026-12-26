@@ -17,7 +17,7 @@ class SplitRefusalTest {
     private val server = events.server
 
     private fun weekly() {
-        val people = people(organizer("alex@cal.test"), guest("mara@studio.test"))
+        val people = people(organizer("alex@cal.test"), guest("ruby@studio.test"))
         server.putEvent(stored("Standup", extra = arrayOf(rule("weekly"), people)), "s")
     }
 

@@ -39,7 +39,7 @@ class EventFormStateTest {
             series,
             repeat = Repeat.Custom(2, RepeatUnit.Week, times = 5),
             reminders = listOf(7.minutes, 90.minutes),
-            people = listOf(Attendee(SamplePeople.mara, me = true), Attendee(SamplePeople.nina)),
+            people = listOf(Attendee(SamplePeople.ruby, me = true), Attendee(SamplePeople.nina)),
         )
 
     private fun edit(details: EventDetails = EventDetails(series, repeat = Repeat.Daily)) =

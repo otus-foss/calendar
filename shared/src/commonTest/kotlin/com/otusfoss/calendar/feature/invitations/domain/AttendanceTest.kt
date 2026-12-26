@@ -20,7 +20,7 @@ class AttendanceTest {
     private val studio = AccountKey("alex@studio.test", "studio")
     private val nina = Person("nina@studio.test", "Nina Rossi")
     private val eli = Person("eli@studio.test", "Eli Baum")
-    private val mara = Person("mara@studio.test", "Mara König")
+    private val ruby = Person("ruby@studio.test", "Ruby Stein")
     private val meeting = time(11, 0, 12, 0)
 
     @Test
@@ -31,11 +31,11 @@ class AttendanceTest {
                 eli to Availability.Known(listOf(time(11, 30, 13, 0))),
             )
 
-        val at = attendance(meeting, own = emptyList(), listOf(nina, eli, mara), known)
+        val at = attendance(meeting, own = emptyList(), listOf(nina, eli, ruby), known)
 
         assertEquals(mapOf(eli to meeting.start.withTime(11, 30)), at.busy)
         assertEquals(listOf(nina), at.free)
-        assertEquals(listOf(mara), at.unknown)
+        assertEquals(listOf(ruby), at.unknown)
     }
 
     @Test
@@ -72,15 +72,15 @@ class AttendanceTest {
             mapOf<Person, Availability>(
                 eli to Availability.Known(listOf(time(11, 0, 13, 0))),
                 nina to Availability.Known(listOf(time(10, 0, 12, 0))),
-                mara to Availability.Known(listOf(time(10, 30, 12, 30))),
+                ruby to Availability.Known(listOf(time(10, 30, 12, 30))),
             )
 
-        val left = known.without(setOf(meeting), invited(eli, nina, mara))
+        val left = known.without(setOf(meeting), invited(eli, nina, ruby))
 
         assertEquals(Availability.Known(listOf(time(12, 0, 13, 0))), left[eli])
         assertEquals(Availability.Known(listOf(time(10, 0, 11, 0))), left[nina])
-        assertEquals(Availability.Known(listOf(time(10, 30, 11, 0), time(12, 0, 12, 30))), left[mara])
-        assertTrue(attendance(meeting, own = emptyList(), listOf(eli, nina, mara), left).busy.isEmpty())
+        assertEquals(Availability.Known(listOf(time(10, 30, 11, 0), time(12, 0, 12, 30))), left[ruby])
+        assertTrue(attendance(meeting, own = emptyList(), listOf(eli, nina, ruby), left).busy.isEmpty())
     }
 
     @Test

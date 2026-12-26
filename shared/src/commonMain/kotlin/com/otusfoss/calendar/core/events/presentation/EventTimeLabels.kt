@@ -81,7 +81,7 @@ fun DateFormatter.formatShortDay(
 ): String = "${shortWeekday(date.dayOfWeek)} ${formatNamedDay(date, withYear)}"
 
 /**
- * Who invites and when, such as "Mara König, 10:30 to 11:00". An event over several days says
+ * Who invites and when, such as "Ruby Stein, 10:30 to 11:00". An event over several days says
  * until when, since the row shows only its first day.
  */
 fun DateFormatter.formatInvitationLine(

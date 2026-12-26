@@ -14,7 +14,7 @@ class SeriesGuestsSavingTest {
     private val events = EventsDevice()
     private val server = events.server
     private val eli = Person("eli@home.test")
-    private val mara = Person("mara@studio.test")
+    private val ruby = Person("ruby@studio.test")
 
     private suspend fun TestScope.weekly(vararg extra: Pair<String, JsonElement>): StoredEventRepository {
         server.putEvent(stored("Standup", extra = arrayOf(rule("weekly"), *extra)), "s")
@@ -40,10 +40,10 @@ class SeriesGuestsSavingTest {
             val repository = weekly()
 
             repository.invite(week = 1, eli, SeriesScope.This)
-            repository.invite(week = 0, mara, SeriesScope.All)
+            repository.invite(week = 0, ruby, SeriesScope.All)
 
-            assertEquals(listOf(eli.email, mara.email), repository.guests(week = 1))
-            assertEquals(listOf(mara.email), repository.guests(week = 0))
+            assertEquals(listOf(eli.email, ruby.email), repository.guests(week = 1))
+            assertEquals(listOf(ruby.email), repository.guests(week = 0))
         }
 
     // As Stalwart stores it: the series has the organizer it added, the date its guest by path.
@@ -59,10 +59,10 @@ class SeriesGuestsSavingTest {
                     "recurrenceOverrides" to JsonObject(mapOf(date)),
                 )
 
-            repository.invite(week = 0, mara, SeriesScope.All)
+            repository.invite(week = 0, ruby, SeriesScope.All)
 
-            assertEquals(listOf(eli.email, mara.email), repository.guests(week = 1))
-            assertEquals(listOf(mara.email), repository.guests(week = 2))
+            assertEquals(listOf(eli.email, ruby.email), repository.guests(week = 1))
+            assertEquals(listOf(ruby.email), repository.guests(week = 2))
         }
 
     @Test
@@ -82,10 +82,10 @@ class SeriesGuestsSavingTest {
             val repository = weekly()
 
             repository.invite(week = 2, eli, SeriesScope.This)
-            repository.invite(week = 1, mara, SeriesScope.Following)
+            repository.invite(week = 1, ruby, SeriesScope.Following)
 
-            assertEquals(listOf(eli.email, mara.email), repository.guests(week = 2))
-            assertEquals(listOf(mara.email), repository.guests(week = 1))
+            assertEquals(listOf(eli.email, ruby.email), repository.guests(week = 2))
+            assertEquals(listOf(ruby.email), repository.guests(week = 1))
             assertEquals(emptyList(), repository.guests(week = 0))
         }
 }

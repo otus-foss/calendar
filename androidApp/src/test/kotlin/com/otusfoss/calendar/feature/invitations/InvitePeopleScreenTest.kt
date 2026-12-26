@@ -202,7 +202,7 @@ class InvitePeopleScreenTest {
 
     @Test
     fun sixPeopleStayInTheLineAndTheGrid() {
-        val six = listOf("nina", "eli", "mara", "jon", "lea", "tom").map { Person("$it@studio.test") }
+        val six = listOf("nina", "eli", "ruby", "jon", "lea", "tom").map { Person("$it@studio.test") }
         show(invited = six)
 
         compose.screenshot("invite-people-six")

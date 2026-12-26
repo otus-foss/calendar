@@ -130,12 +130,12 @@ class SendingInvitesTest {
         val events = show(invited = listOf(SamplePeople.nina))
         type("eli@studio.test,")
 
-        val there = EventDetails(walkthrough, people = listOf(Attendee(SamplePeople.mara)))
+        val there = EventDetails(walkthrough, people = listOf(Attendee(SamplePeople.ruby)))
         compose.runOnIdle { events.change(walkthrough.key, there) }
         compose.waitForIdle()
         tapDescribed("Send invites, to 2 people")
 
-        assertEquals(listOf(SamplePeople.mara, Person("eli@studio.test")), events.invited())
+        assertEquals(listOf(SamplePeople.ruby, Person("eli@studio.test")), events.invited())
     }
 
     @Test

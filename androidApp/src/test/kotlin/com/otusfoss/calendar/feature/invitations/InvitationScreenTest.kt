@@ -89,7 +89,7 @@ class InvitationScreenTest {
     fun anInvitationSaysWhoWhenAndWhatElseIsThen() {
         show()
 
-        listOf("Mara König", "Friday, 16 October 2026", "10:30 to 11:00", "Studio 3", "Invoice hour")
+        listOf("Ruby Stein", "Friday, 16 October 2026", "10:30 to 11:00", "Studio 3", "Invoice hour")
             .forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         compose.screenshot("invitation")
     }

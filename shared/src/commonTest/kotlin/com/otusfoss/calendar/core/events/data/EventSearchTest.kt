@@ -59,13 +59,13 @@ class EventSearchTest {
     @Test
     fun accentsDoNotMatter() =
         runTest {
-            server.putEvent(stored("Call Mara König"))
+            server.putEvent(stored("Call Ruby König"))
             server.putEvent(stored("Cafe\u0301 Straße"))
             with(events) { synced() }
             val search = events.searching()
 
-            assertEquals(listOf("Call Mara König"), search.titles("Konig"))
-            assertEquals(listOf("Call Mara König"), search.titles("köni"))
+            assertEquals(listOf("Call Ruby König"), search.titles("Konig"))
+            assertEquals(listOf("Call Ruby König"), search.titles("köni"))
             assertEquals(listOf("Cafe\u0301 Straße"), search.titles("café strasse"))
         }
 

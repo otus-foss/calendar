@@ -7,13 +7,13 @@ import kotlin.test.assertEquals
 class InviteChangesTest {
     private val nina = Person("nina@studio.test", "Nina Rossi")
     private val eli = Person("eli@studio.test", "Eli Baum")
-    private val mara = Person("mara@studio.test", "Mara König")
+    private val ruby = Person("ruby@studio.test", "Ruby Stein")
 
     @Test
     fun whoWasInvitedElsewhereStaysInvited() {
-        val sent = applyInviteChanges(current = listOf(nina, mara), opened = listOf(nina), picked = listOf(nina, eli))
+        val sent = applyInviteChanges(current = listOf(nina, ruby), opened = listOf(nina), picked = listOf(nina, eli))
 
-        assertEquals(listOf(nina, mara, eli), sent)
+        assertEquals(listOf(nina, ruby, eli), sent)
     }
 
     @Test

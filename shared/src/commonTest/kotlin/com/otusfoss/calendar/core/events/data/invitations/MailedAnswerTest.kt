@@ -122,7 +122,7 @@ class MailedAnswerTest {
             invited.calendars.sync.refresh()
 
             device.account.removeEvent(events.single().key)
-            mail.receive(mailed(invitation("Fair, moved"), sequence = 1), from = MARA)
+            mail.receive(mailed(invitation("Fair, moved"), sequence = 1), from = RUBY)
             invited.calendars.sync.refresh()
 
             assertEquals(emptyList<String>() to emptyList(), invited.titles() to invited.onDays())

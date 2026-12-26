@@ -29,16 +29,16 @@ class DevicePeopleSearchTest {
     @Test
     fun everyWordStartsAWordOfTheNameOrAddressWithoutAccentsOrCase() =
         runTest {
-            servers += ServerPerson("m.k@studio.test", "Mara König", contact = true)
+            servers += ServerPerson("r.k@studio.test", "Ruby König", contact = true)
             val search = search()
 
             val found =
                 listOf(
-                    "KON mar",
+                    "KON rub",
                     "könig",
-                    "m.k@stu",
-                    "ara",
-                    "mara eli",
+                    "r.k@stu",
+                    "uby",
+                    "ruby eli",
                 ).map { search.search(it, emptySet()).size }
 
             assertEquals(listOf(1, 1, 1, 0, 0), found)

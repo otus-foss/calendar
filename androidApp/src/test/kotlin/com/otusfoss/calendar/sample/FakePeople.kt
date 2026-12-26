@@ -20,26 +20,26 @@ import kotlinx.datetime.LocalDateRange
 
 /** The people of the Figma designs. */
 object SamplePeople {
-    val mara = Person("mara@studio.test", "Mara König")
+    val ruby = Person("ruby@studio.test", "Ruby Stein")
     val nina = Person("nina@studio.test", "Nina Rossi")
     val eli = Person("eli@studio.test", "Eli Baum")
 
-    /** Mara's invitation of the designs, which clashes with the invoice hour of Friday, 16 October. */
+    /** Ruby's invitation of the designs, which clashes with the invoice hour of Friday, 16 October. */
     val printFairPlanning =
         Invitation(
             EventDetails(
                 SampleEvents
                     .event(16, "10:30", "11:00", "Print fair planning", "Studio 3", SampleCalendars.work)
                     .copy(awaitsAnswer = true),
-                people = listOf(Attendee(mara, organizer = true)),
+                people = listOf(Attendee(ruby, organizer = true)),
             ),
-            mara,
+            ruby,
         )
 }
 
 /** Finds [people] by the start of any word in their name or address. The user is [own]. */
 class FakePeopleSearch(
-    private val people: List<Person> = listOf(SamplePeople.mara, SamplePeople.nina, SamplePeople.eli),
+    private val people: List<Person> = listOf(SamplePeople.ruby, SamplePeople.nina, SamplePeople.eli),
     private val own: Set<String> = emptySet(),
 ) : PeopleSearch {
     override suspend fun search(

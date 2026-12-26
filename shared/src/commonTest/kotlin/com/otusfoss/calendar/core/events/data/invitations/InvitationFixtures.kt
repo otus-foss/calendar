@@ -29,7 +29,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 internal const val ME = "alex@cal.test"
-internal const val MARA = "mara@studio.test"
+internal const val RUBY = "ruby@studio.test"
 
 /** Monday, 2 March 2026, 09:00 in Zurich. */
 internal val NOW =
@@ -58,7 +58,7 @@ internal fun invitation(
     start: String = "2026-03-02T10:00:00",
     me: String = ME,
     answer: String = "needs-action",
-    organizer: String = MARA,
+    organizer: String = RUBY,
     calendar: String = "home",
     vararg more: Pair<String, JsonElement>,
 ): JsonObject =
@@ -70,7 +70,7 @@ internal fun invitation(
                 "participants" to
                     JsonObject(
                         mapOf(
-                            "o" to participant(organizer, "accepted", "Mara König", owner = true),
+                            "o" to participant(organizer, "accepted", "Ruby Stein", owner = true),
                             "a" to participant(me, answer),
                         ),
                     ),
