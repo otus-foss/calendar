@@ -90,6 +90,8 @@ internal data class WaitingChange(
     val onRefusal: List<WaitingChange> = emptyList(),
     /** The form that made this, as text to offer again if it is refused; empty when none did. */
     val form: List<String> = emptyList(),
+    /** Its place in the whole queue when it was saved, since the store keeps the queue by login. */
+    val position: Int = 0,
 ) {
     val account: AccountKey get() = AccountKey(loginId, accountId)
 

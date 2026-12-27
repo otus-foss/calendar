@@ -116,7 +116,7 @@ internal class DeviceCopy(
             } catch (expected: LoginStoreException) {
                 null
             }
-        val waiting = withContext(io) { waitingStore.read() }.values.flatten()
+        val waiting = withContext(io) { waitingStore.read() }.values.flatten().sortedBy { it.position }
         val names = withContext(io) { nameStore.read() }.byAccount()
         val mail = withContext(io) { mailStore.read() }.byAccount()
         val unheard = withContext(io) { unheardStore.read() }
@@ -160,7 +160,7 @@ internal class DeviceCopy(
                     // Before the queue, so a refused change is never gone without a word about it.
                     unheardStore.follow(stored.unheard, next.unheard) { it } &&
                     formStore.follow(stored.refusedForms, next.refusedForms) { all -> all.associateBy { it.id } } &&
-                    waitingStore.follow(stored.waiting, next.waiting) { all -> all.groupBy { it.loginId } }
+                    waitingStore.follow(stored.waiting, next.waiting) { all -> all.byLoginInOrder() }
             if (all) stored = next
             if (mailStore.follow(storedMail, next.mail) { it.byLogin() }) storedMail = next.mail
             all
@@ -176,6 +176,9 @@ private fun <T, K, V> DeviceStore<K, V>.follow(
     next: T,
     values: (T) -> Map<K, V>,
 ): Boolean = before == next || commit(values(next))
+
+private fun List<WaitingChange>.byLoginInOrder(): Map<String, List<WaitingChange>> =
+    mapIndexed { at, change -> change.copy(position = at) }.groupBy { it.loginId }
 
 private fun <V> Map<String, Map<String, V>>.byAccount(): Map<AccountKey, V> =
     flatMap { (loginId, accounts) -> accounts.map { (id, mine) -> AccountKey(loginId, id) to mine } }.toMap()

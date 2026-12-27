@@ -181,7 +181,8 @@ destroy here, which may be on another login. `notify = true` sends `sendScheduli
 "This and future events" tells the guests whatever changed, a reminder included: their series ends
 and one with a new `uid` starts. Only an organizer's split does.
 
-Changes of one object go out in the order they were made, one sender per login at a time. After a
+Changes of one object go out in the order they were made, one sender per login at a time. The queue
+is saved by login with each change's place in it, so the order holds across accounts after a restart. After a
 change is accepted, the object is read back and replaces the change in
 one step, so nothing flickers.
 
