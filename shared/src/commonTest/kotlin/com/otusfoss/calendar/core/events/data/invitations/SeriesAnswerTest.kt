@@ -43,6 +43,34 @@ class SeriesAnswerTest {
         }
 
     @Test
+    fun aListAnswerForADateTheOrganizerTookBackChangesNoOtherDate() =
+        runTest {
+            val others = participant(RUBY, "accepted", owner = true)
+            val asked = JsonObject(mapOf("o" to others, "a" to participant(ME, "needs-action")))
+
+            fun series(vararg dates: String) =
+                invitation(
+                    "Standup",
+                    more =
+                        arrayOf(
+                            "participants" to JsonObject(mapOf("o" to others)),
+                            weekly,
+                            "recurrenceOverrides" to
+                                JsonObject(dates.associateWith { JsonObject(mapOf("participants" to asked)) }),
+                        ),
+                )
+            val id = device.account.putEvent(series(FIRST, SECOND))
+            val invited = invited(device)
+            device.account.putEvent(series(SECOND), id)
+            invited.calendars.sync.refresh()
+
+            val result = invited.repository.answer(occurrence(id, FIRST), Answer.Declined, ALEX_HOME).send()
+
+            assertEquals(ChangeResult.Refused, result)
+            assertEquals(listOf("Standup"), invited.titles())
+        }
+
+    @Test
     fun anInvitationToOneDateAloneCanBeAnswered() =
         runTest {
             val others = participant(RUBY, "accepted", owner = true)

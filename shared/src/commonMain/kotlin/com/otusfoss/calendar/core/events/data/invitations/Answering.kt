@@ -18,7 +18,8 @@ import kotlinx.serialization.json.JsonObject
 /**
  * The patch that gives the answer [status] of the user, who takes part as one of [addresses]. It is
  * for the occurrence [recurrenceId] alone or for the whole series, as [scope] says, or without one as
- * [answersAlone] does. Null when the occurrence is gone.
+ * [answersAlone] does. Null when the occurrence is gone, or when no [scope] was picked and it no longer
+ * names the user: there is nothing left to tell what the answer is for.
  */
 internal fun CalendarEvent.answered(
     recurrenceId: String?,
@@ -27,7 +28,10 @@ internal fun CalendarEvent.answered(
     status: ParticipationStatus,
     zone: TimeZone,
 ): JsonObject? {
-    val asked = occurrence(recurrenceId, zone) ?: return null
+    val asked =
+        occurrence(recurrenceId, zone)
+            ?.takeUnless { scope == null && Participation(it.event, addresses).mine == null }
+            ?: return null
     val id = asked.recurrenceId
     val alone = id != null && scope?.equals(SeriesScope.This) ?: answersAlone(id, asked, addresses, zone)
     return if (alone) {

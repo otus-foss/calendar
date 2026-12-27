@@ -136,7 +136,11 @@ class EventSearchTest {
 
             assertEquals(
                 listOf(first),
-                events.searching().find(EventQuery("weekly")).first().map { it.key.recurrenceId },
+                events
+                    .searching()
+                    .find(EventQuery("weekly"))
+                    .first()
+                    .map { it.key.recurrenceId },
             )
         }
 
@@ -169,7 +173,9 @@ class EventSearchTest {
     @Test
     fun aColleagueWhoseAccountIsSharedCanStillBePicked() =
         runTest {
-            events.device.alex.account("b", "nina@home.test", own = false).addCalendar("Nina", "home")
+            events.device.alex
+                .account("b", "nina@home.test", own = false)
+                .addCalendar("Nina", "home")
             server.putEvent(meeting("Review", "nina@home.test"))
             with(events) { synced() }
 

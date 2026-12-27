@@ -19,7 +19,8 @@
 - The event page shows `InvitationOfEvent` for someone else's event the user may answer. The bar
   marks the answer given; another answer, or another calendar, changes it.
 - An answer finds the user by calendar address or email, also in an invitation to one date alone.
-  When the event no longer names the user, nothing is sent and the answer counts as refused.
+  When the event no longer names the user, nothing is sent and the answer counts as refused. An answer
+  from the list also counts as refused when the event no longer names the user on the listed date.
 
 ## Invitations that are only in a mail
 
