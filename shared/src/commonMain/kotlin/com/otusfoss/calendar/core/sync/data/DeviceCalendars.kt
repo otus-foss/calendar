@@ -73,14 +73,9 @@ class DeviceCalendars(
      * missing, such as during a first sync.
      */
     internal suspend fun wholeCopyOf(accounts: Set<AccountKey>): CopyState? {
+        val saved = accounts.all { guard.hasEventState(cache, it) }
         val state = copy.read()
-        val whole =
-            accounts.all { account ->
-                // The events of an account have a saved state only after they were read in full.
-                state.logins[account.loginId]?.isRead == true &&
-                    cache.readValue(account.loginId, eventStateName(account.accountId)) != null
-            }
-        return state.takeIf { whole }
+        return state.takeIf { saved && accounts.all { state.logins[it.loginId]?.isRead == true } }
     }
 
     /**
@@ -140,3 +135,13 @@ class DeviceCalendars(
         copy.update { it.withoutLogin(loginId) }
     }
 }
+
+/** Whether the events of [account] were read in full and show: only then does it have a saved state. */
+private suspend fun LoginGuard.hasEventState(
+    cache: CalendarCache,
+    account: AccountKey,
+): Boolean =
+    sessionWhileSaved(account.loginId) { session ->
+        // A commit saves the state before it shows the events, so this waits for it to end.
+        session.commit { cache.readValue(account.loginId, eventStateName(account.accountId)) != null }
+    } == true
