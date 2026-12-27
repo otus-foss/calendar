@@ -302,7 +302,6 @@ For reference. None of these holds anything up.
 - The messages the approved list did not name: "No events in …" for an empty calendar, "Everything is already
   here", "This server can't read calendar files", and "Connect an account to import calendars".
 - A calendar with nothing new in it starts as "Don't import".
-- New calendars get the colors that are used least. The color in a file is not read.
 - Import and Export are words in the bar of the Calendars page, and the page without calendars offers the
   import in its middle. The frames draw neither.
 - Servers are told not to write to the guests of an exported event. After an import, a server may then not send

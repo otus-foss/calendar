@@ -15,9 +15,6 @@ it:
 | `jmap`, `jmap-calendars`           | The JMAP session and calendar methods                           |
 | `jmap-contacts`, `jscontact`       | Contacts, for attendee names and pictures                       |
 
-`jmap-calendars`, `jmap-contacts`, and `jscontact` are declared for the calendar pages; no code
-imports them yet.
-
 Do not copy a Core page into Calendar: its changes belong in Core. Add a library when a Calendar
 screen first needs it, not before.
 

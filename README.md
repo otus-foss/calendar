@@ -5,8 +5,8 @@ Calendars on the server you choose. It shares its design system and JMAP client 
 [Otus Mail](https://github.com/otus-foss/mail) through [Otus Core](https://github.com/otus-foss/core).
 
 It shows your calendars as an agenda, a day, three days, or a month, edits events and series, answers
-and sends invitations, finds a time when everyone is free, searches, and reminds you. Everything but
-the free times of other people works offline.
+and sends invitations, finds a time when everyone is free, searches, and on Android reminds you.
+Everything but saving an import and seeing when other people are free works offline.
 
 > [!WARNING]
 > Otus Calendar is still in development. Expect bugs, missing features, and changes that break your

@@ -4,8 +4,6 @@ Calendar reminds with alarms on the device, so reminders fire offline and with t
 logic is plain Kotlin in `feature/reminders/domain`; `androidApp` has the alarms, notifications,
 receivers, and workers. iOS has no reminders yet.
 
-Nothing reminds until the pieces in [Connecting](#connecting) are in place.
-
 ## What reminds
 
 `EventRepository.reminders` lists what is due or comes due in the next seven days:
