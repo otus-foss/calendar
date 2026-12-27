@@ -94,6 +94,9 @@ class ImportState(
         say("Connect an account to import calendars")
     }
 
+    /** Says why the sheet does not show yet. The draft stays for when the calendars are read. */
+    fun waits() = say("Couldn't load calendars")
+
     /** Imports [files] into [account], one import after the other, and says how it went. */
     fun import(
         account: AccountKey,
