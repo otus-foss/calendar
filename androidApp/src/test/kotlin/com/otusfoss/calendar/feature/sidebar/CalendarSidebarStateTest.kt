@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.feature.sidebar
 
+import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.Invitation
 import com.otusfoss.calendar.core.people.domain.Person
@@ -49,11 +50,14 @@ class CalendarSidebarStateTest {
     }
 
     @Test
-    fun aChosenAccountThatIsGoneShowsEveryAccount() {
-        val state = CalendarSidebarState(accounts, SampleCalendars.home.copy(accountId = "removed"))
+    fun aChosenAccountThatIsNotThereCanBeSwitchedAwayFrom() {
+        // The only other account that could be read, as after one of two logins failed to.
+        val state = CalendarSidebarState(accounts.take(1), SampleCalendars.home)
 
-        assertEquals("All calendars", state.title)
-        assertEquals(accounts, state.listed)
+        assertEquals("None", state.title)
+        assertTrue(state.picks)
+        assertNull(state.chosen)
+        assertEquals(emptyList<CalendarAccount>(), state.listed)
     }
 
     @Test
