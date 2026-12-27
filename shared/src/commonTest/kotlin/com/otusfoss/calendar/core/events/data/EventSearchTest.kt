@@ -228,4 +228,33 @@ class EventSearchTest {
 
             assertEquals(listOf(nina, eli), events.searching().people.first())
         }
+
+    @Test
+    fun anEmojiFindsOnlyWhatHasIt() =
+        runTest {
+            server.putEvent(stored("🎂 Birthday"))
+            server.putEvent(stored("Planning"))
+            with(events) { synced() }
+
+            assertEquals(listOf("🎂 Birthday"), events.searching().titles("🎂"))
+        }
+
+    @Test
+    fun aGuestOfOneDateOfASeriesIsOfferedAsAPerson() =
+        runTest {
+            val everyone = people(organizer("alex@cal.test"), guest("eli@home.test"))
+            val override = JsonObject(mapOf("2026-10-21T09:30:00" to JsonObject(mapOf(everyone))))
+            val extra = arrayOf(rule("weekly"), "recurrenceOverrides" to override)
+            server.putEvent(stored("Standup", extra = extra))
+            with(events) { synced() }
+
+            assertEquals(
+                listOf("eli@home.test"),
+                events
+                    .searching()
+                    .people
+                    .first()
+                    .map { it.email },
+            )
+        }
 }
