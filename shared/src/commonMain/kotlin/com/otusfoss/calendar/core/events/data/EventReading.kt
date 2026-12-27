@@ -16,6 +16,8 @@ import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.atTime
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
@@ -62,7 +64,7 @@ internal class EventReading(
             key = occurrence.keyIn(key),
             calendar = calendar.shownAs.key,
             title = event.title,
-            time = occurrence.time(),
+            time = occurrence.time(zone),
             place = event.place,
             color = calendar.shownAs.color,
             repeats = stored.isRecurring,
@@ -79,7 +81,7 @@ internal class EventReading(
     fun details(): EventDetails =
         EventDetails(
             occurrence(),
-            stored.repeat(event.dayShift(zone)),
+            stored.repeat(event.dayShift(zone), zone),
             reminders(),
             participation.people(),
             hasGuests = stored.hasGuests(),
@@ -102,13 +104,25 @@ internal fun EventOccurrence.keyIn(event: EventKey) = OccurrenceKey(event, recur
 /** A recurrence id as keys and overrides write it, seconds included. */
 internal fun recurrenceText(id: LocalDateTime): String = LocalDateTime.Formats.ISO.format(id)
 
-/** Its times on the clock. Whole days end at a midnight, and nothing ends before it starts. */
-private fun EventOccurrence.time(): EventTime =
+/** Its times on the clock in [zone]. Whole days end at a midnight, and nothing ends before it starts. */
+private fun EventOccurrence.time(zone: TimeZone): EventTime =
     when {
         event.allDay -> wholeDays()
-        end > start -> EventTime(start, end)
-        else -> countedFromStart()
+        end > start -> EventTime(start, end).withinItsDays(end, zone)
+        else -> countedFromStart().withinItsDays(end, zone)
     }
+
+// A clock that jumps over midnight, or goes back before it, can read an end on a day that the event,
+// which ends at [end] in [zone], has no part of.
+private fun EventTime.withinItsDays(
+    end: LocalDateTime,
+    zone: TimeZone,
+): EventTime {
+    if (lastDay == start.date) return this
+    val reached = end.toInstant(zone) > end.date.atStartOfDayIn(zone)
+    val last = if (reached) end.date else end.date.minus(1, DateTimeUnit.DAY)
+    return if (lastDay > last) copy(end = last.plus(1, DateTimeUnit.DAY).atTime(MIDNIGHT)) else this
+}
 
 private fun EventOccurrence.wholeDays(): EventTime {
     val after = if (end.time == MIDNIGHT) end.date else end.date.plus(1, DateTimeUnit.DAY)

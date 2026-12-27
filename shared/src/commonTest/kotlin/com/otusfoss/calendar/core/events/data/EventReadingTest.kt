@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonArray
@@ -273,4 +274,19 @@ class EventReadingTest {
         val part = nth?.let { mapOf("nthOfPeriod" to JsonPrimitive(it)) }.orEmpty()
         return "byDay" to JsonArray(days.map { JsonObject(mapOf("day" to text(it)) + part) })
     }
+
+    @Test
+    fun aNightThatTheClockChangesAtMidnightStaysOnItsDay() =
+        runTest {
+            server.putEvent(stored("Beirut", "2026-03-28T23:00:00", zone = "Asia/Beirut"))
+            server.putEvent(stored("Santiago", "2026-04-04T23:30:00", zone = "America/Santiago"))
+            val repository = with(events) { synced() }
+            events.zone = TimeZone.of("Asia/Beirut")
+            val march = LocalDate(2026, 3, 28)..LocalDate(2026, 3, 31)
+            assertEquals(LocalDate(2026, 3, 28), repository.titled("Beirut", march).time.lastDay)
+
+            events.zone = TimeZone.of("America/Santiago")
+            val april = LocalDate(2026, 4, 4)..LocalDate(2026, 4, 6)
+            assertEquals(LocalDate(2026, 4, 4), repository.titled("Santiago", april).time.lastDay)
+        }
 }
