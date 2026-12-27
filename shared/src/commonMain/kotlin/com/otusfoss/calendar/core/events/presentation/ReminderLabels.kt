@@ -14,9 +14,9 @@ fun formatReminders(reminders: List<Duration>): String =
     }
 
 private fun formatReminder(beforeStart: Duration): String {
-    if (beforeStart.inWholeMinutes == 0L) return "At start time"
-    return beforeStart.toComponents { days, hours, minutes, _, _ ->
-        listOf(days.toInt() to "day", hours to "hour", minutes to "minute")
+    if (beforeStart.inWholeSeconds == 0L) return "At start time"
+    return beforeStart.toComponents { days, hours, minutes, seconds, _ ->
+        listOf(days.toInt() to "day", hours to "hour", minutes to "minute", seconds to "second")
             .filter { (count, _) -> count > 0 }
             .joinToString(" ", postfix = " before") { (count, noun) -> counted(count, noun) }
     }
