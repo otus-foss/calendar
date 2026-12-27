@@ -260,6 +260,31 @@ class SeriesAnswerTest {
             assertEquals("accepted", device.myAnswer(id))
         }
 
+    @Test
+    fun aDateTheSeriesEndedBeforeIsNotAnsweredOnTheOneThatIsLeft() =
+        runTest {
+            val id = device.account.putEvent(invitation("Standup", answer = "accepted"))
+            val repository = invited(device).repository
+
+            listOf(SeriesScope.This, null).forEach { scope ->
+                val result = repository.answer(occurrence(id, SECOND), Answer.Declined, ALEX_HOME, scope).send()
+
+                assertEquals(ChangeResult.Refused, result)
+            }
+            assertEquals("accepted", device.myAnswer(id))
+        }
+
+    @Test
+    fun anEventThatBecameASeriesIsNotAnsweredAsAWholeUnasked() =
+        runTest {
+            val id = series("needs-action")
+
+            val result = invited(device).repository.answer(occurrence(id), Answer.Declined, ALEX_HOME).send()
+
+            assertEquals(ChangeResult.Refused, result)
+            assertEquals("needs-action", device.myAnswer(id))
+        }
+
     /** Ruby's weekly series, which the user accepted. [own] is their answer to single dates. */
     private fun acceptedSeries(vararg own: Pair<String, String>): String =
         series("accepted", *own.map { (date, answer) -> date to override(answer) }.toTypedArray())

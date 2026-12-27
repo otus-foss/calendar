@@ -5,6 +5,7 @@ import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
 import com.otusfoss.calendar.core.events.data.Participation
 import com.otusfoss.calendar.core.events.data.everyMinute
+import com.otusfoss.calendar.core.events.data.fits
 import com.otusfoss.calendar.core.events.data.names
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.EventKey
@@ -100,8 +101,11 @@ class StoredInvitationRepository(
         status: ParticipationStatus,
         calendar: CalendarKey,
     ): HeldChange {
+        // The page or the sheet may still hold a date the organizer has since taken away.
         val patch =
-            answered(occurrence.recurrenceId, scope, addresses, status, clock.zone()) ?: return ImpossibleChange
+            takeIf { fits(occurrence, scope) }
+                ?.answered(occurrence.recurrenceId, scope, addresses, status, clock.zone())
+                ?: return ImpossibleChange
         return events.hold {
             if (calendar.id in calendarIds) {
                 patch(occurrence.event, patch, notify = true)

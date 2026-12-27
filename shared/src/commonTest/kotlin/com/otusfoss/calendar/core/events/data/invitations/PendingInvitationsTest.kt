@@ -136,6 +136,22 @@ class PendingInvitationsTest {
         }
 
     @Test
+    fun anAnsweredSeriesWaitsForADateThatMovedMoreThanAYearAhead() =
+        runTest {
+            val device = TestDevice()
+            val moved =
+                mapOf(
+                    "participants/a/participationStatus" to JsonPrimitive("needs-action"),
+                    "start" to JsonPrimitive("2027-03-15T10:00:00"),
+                )
+            device.account.putEvent(
+                invitation("Review", answer = "accepted", more = series(mapOf("2026-03-09T10:00:00" to moved))),
+            )
+
+            assertEquals(listOf("Review"), invited(device).titles())
+        }
+
+    @Test
     fun aCalendarCountsOnlyWhereTheUserAddedItAndMayAnswer() =
         runTest {
             val device = TestDevice()

@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.core.events.data.invitations
 
 import com.otusfoss.calendar.core.events.data.Participation
+import com.otusfoss.calendar.core.events.data.localStart
 import com.otusfoss.calendar.core.events.data.occurrence
 import com.otusfoss.calendar.core.events.data.overrides
 import com.otusfoss.core.jmap.calendars.CalendarEvent
@@ -55,13 +56,12 @@ private fun CalendarEvent.lastAwaitingDay(
     today: LocalDate,
 ): LocalDate? {
     if (Participation(this, addresses).unanswered) return today.plus(SEARCH_YEARS, DateTimeUnit.YEAR)
+    // A date the organizer moved waits where it went, which can be far from the date its key names.
     return overrides()
-        .keys
-        .mapNotNull {
-            LocalDateTime.Formats.ISO
-                .parseOrNull(it)
-                ?.date
-        }.maxOrNull()
+        .entries
+        .flatMap { (id, patch) -> listOfNotNull(LocalDateTime.Formats.ISO.parseOrNull(id), patch.localStart()) }
+        .maxOrNull()
+        ?.date
         ?.plus(1, DateTimeUnit.YEAR)
 }
 

@@ -52,9 +52,9 @@ private fun EventSnapshot.editOf(
 }
 
 /** Whether [scope] still means what it did when [key] was read. */
-private fun CalendarEvent.fits(
+internal fun CalendarEvent.fits(
     key: OccurrenceKey,
-    scope: SeriesScope,
+    scope: SeriesScope?,
 ): Boolean = !becameSeriesAfter(key) && (scope == SeriesScope.All || !endedWithout(key))
 
 /**
