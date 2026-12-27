@@ -84,7 +84,7 @@ Enable the versioned `commit-msg` hook once per checkout, including new clones. 
 the repository root with Python 3.11+ installed:
 
 ```sh
-git config --local core.hooksPath .githooks
+cp .githooks/commit-msg .githooks/pre-commit .git/hooks/
 ```
 
 The hook rejects invalid title syntax, missing separators, and bodies outside the 1–8 bullet
