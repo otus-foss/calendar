@@ -183,4 +183,20 @@ class InvitePeopleTypingTest {
         chip(SamplePeople.eli).assertDoesNotExist()
         chip(SamplePeople.nina).assertExists()
     }
+
+    @Test
+    fun arrowKeysAndEnterOnAHardwareKeyboardInviteASuggestedPerson() {
+        show()
+        field().performTextInput("s")
+        // Past the pause in typing after which people are searched.
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+
+        press(Key.DirectionDown)
+        press(Key.DirectionDown)
+        press(Key.Enter)
+
+        chip(SamplePeople.nina).assertExists()
+        chip(SamplePeople.ruby).assertDoesNotExist()
+    }
 }
