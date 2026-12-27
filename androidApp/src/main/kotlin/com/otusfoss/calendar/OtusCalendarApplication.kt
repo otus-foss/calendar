@@ -51,7 +51,7 @@ open class OtusCalendarApplication :
         CalendarServices(
             logins,
             mailLogins = AppLoginOffers(this, OtusApp.Mail),
-            avatarStore = FileAvatarStore(File(cacheDir, "avatars-v1").absolutePath),
+            avatarStore = FileAvatarStore(File(cacheDir, "avatars-v1").absolutePath, storageCipher),
             stores =
                 CalendarDeviceStores(
                     // Sealed from the start, so there is nothing to take in and the key can wait for a read.

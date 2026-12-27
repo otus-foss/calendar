@@ -26,7 +26,7 @@ internal fun iosCalendarServices(): CalendarServices {
         IosLoginStore("$storeFolder/logins"),
         filePicker = IosCalendarFiles(),
         fileSaver = IosCalendarSaver(),
-        avatarStore = FileAvatarStore("$caches/avatars-v1"),
+        avatarStore = FileAvatarStore("$caches/avatars-v1", cipher),
         stores =
             CalendarDeviceStores(
                 // Sealed from the start, so there is nothing to take in and the key can wait for a read.
