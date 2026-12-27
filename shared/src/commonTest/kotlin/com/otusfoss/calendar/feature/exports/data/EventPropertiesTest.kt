@@ -96,8 +96,51 @@ class EventPropertiesTest {
                 "2026-10-15T15:00:00": {"title": "Late"}, "2026-10-16T11:00:00": {}}""",
             )
 
-        assertTrue("RDATE:20261016T110000" in hourly)
+        assertTrue("RDATE:20261015T150000,20261016T110000" in hourly)
         assertTrue("RECURRENCE-ID:20261015T150000" in hourly)
+    }
+
+    @Test
+    fun aTimedDateMakesAWholeDaySeriesOneOfTimes() {
+        val birthday =
+            eventOf(
+                """"uid": "a", "start": "2026-05-01T00:00:00", "showWithoutTime": true, "duration": "P1D",
+                "recurrenceOverrides": {"2026-05-08T09:00:00": {}, "2026-05-08T15:00:00": {}}""",
+            )
+
+        val lines = fileOf(birthday).events()
+
+        assertTrue("DTSTART:20260501T000000" in lines)
+        assertTrue("RDATE:20260508T090000,20260508T150000" in lines)
+        assertTrue("SHOW-WITHOUT-TIME;VALUE=BOOLEAN:TRUE" in lines)
+    }
+
+    @Test
+    fun aYearlyDayOfTheMonthStaysInTheMonthOfTheStart() {
+        val rule = """"recurrenceRule": {"frequency": "yearly", "byMonthDay": [14]}"""
+
+        assertTrue("RRULE:FREQ=YEARLY;BYMONTHDAY=14;BYMONTH=10" in linesOf(rule))
+    }
+
+    // Expanded up to the far date, the series would not fit in memory.
+    @Test
+    fun aChangedDateThousandsOfYearsAheadIsWritten() {
+        val lines =
+            linesOf(
+                """"recurrenceRule": {"frequency": "daily"}, "recurrenceOverrides": {
+                "2026-10-15T12:00:00": {"title": "Soon"}, "9999-12-30T12:00:00": {"title": "Late"}}""",
+            )
+
+        assertTrue("RECURRENCE-ID:99991230T120000" in lines)
+        assertFalse(lines.any { it.startsWith("RDATE") })
+    }
+
+    @Test
+    fun aReminderAfterAnEventWithoutLengthCountsFromItsStart() {
+        val alert = """"alerts": {"1": {"trigger": {"offset": "PT5M", "relativeTo": "end"}}}"""
+
+        assertTrue("TRIGGER:PT5M" in linesOf(alert))
+        assertTrue("TRIGGER;RELATED=END:PT5M" in linesOf(""""duration": "PT1H", $alert"""))
     }
 
     @Test
@@ -185,7 +228,7 @@ class EventPropertiesTest {
     fun remindersAtAFixedTimeAfterTheEndAndByEmail() {
         val lines =
             linesOf(
-                """"title": "Tea", "alerts": {
+                """"title": "Tea", "duration": "PT1H", "alerts": {
                 "1": {"trigger": {"@type": "AbsoluteTrigger", "when": "2026-10-13T08:00:00Z"}, "acknowledged": "2026-10-13T08:01:00Z"},
                 "2": {"trigger": {"offset": "PT5M", "relativeTo": "end"}, "action": "email"},
                 "3": {"trigger": {"@type": "Unknown"}}, "4": {"trigger": {"offset": "PT0S"}}}""",
@@ -206,7 +249,7 @@ class EventPropertiesTest {
                 "TRIGGER:PT0S",
                 "DESCRIPTION:Tea",
             ),
-            lines.drop(2).filterNot { it.endsWith("VALARM") },
+            lines.drop(3).filterNot { it.endsWith("VALARM") },
         )
     }
 }

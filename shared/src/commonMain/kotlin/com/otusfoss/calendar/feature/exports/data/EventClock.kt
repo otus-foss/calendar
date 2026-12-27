@@ -49,11 +49,13 @@ internal class EventClock private constructor(
         fun ofZone(id: String?) = EventClock(days = false, id)
 
         /**
-         * Of the times of [event]. The app shows whole days as plain dates, also when the event names
-         * a time zone, and so do other apps with a date.
+         * Of the times of [event], as dates when [days] says so. The app shows whole days as plain
+         * dates, also when the event names a time zone, and so do other apps with a date.
          */
-        fun of(event: CalendarEvent): EventClock =
-            if (event.isWholeDays) EventClock(days = true, zone = null) else ofZone(event.timeZone)
+        fun of(
+            event: CalendarEvent,
+            days: Boolean,
+        ): EventClock = if (days) EventClock(days = true, zone = null) else ofZone(event.timeZone)
     }
 }
 

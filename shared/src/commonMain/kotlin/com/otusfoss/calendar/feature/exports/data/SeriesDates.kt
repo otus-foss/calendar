@@ -4,7 +4,6 @@ import com.otusfoss.calendar.core.sync.data.patched
 import com.otusfoss.calendar.core.sync.data.text
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.recurrence.occurrences
-import com.otusfoss.core.jmap.calendars.recurrence.recurrence
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
@@ -30,7 +29,7 @@ internal fun CalendarEvent.seriesDates(): SeriesDates {
     val ruled = datesOfRule(kept.map { it.key })
     return SeriesDates(
         excluded.map { it.key }.sorted(),
-        kept.filter { (date, patch) -> !ruled(date, patch) }.map { it.key }.sorted(),
+        kept.map { it.key }.filterNot { it in ruled }.sorted(),
         kept
             .filter { it.value.isNotEmpty() }
             .sortedBy { it.key }
@@ -39,17 +38,20 @@ internal fun CalendarEvent.seriesDates(): SeriesDates {
 }
 
 /**
- * Whether the rule itself gives a date. For a rule that Core cannot expand, a date with changes
- * counts as one of its own, and an empty patch as an added date, since it has no other use.
+ * Which of [dates] the rule itself gives. Of a rule that Core cannot expand only the start is known,
+ * so every other date is written as an added one, which counts once when the rule gives it too.
  */
-private fun CalendarEvent.datesOfRule(dates: List<LocalDateTime>): (LocalDateTime, JsonObject) -> Boolean {
-    if (json[RULE] is JsonObject && recurrence == null) return { _, patch -> patch.isNotEmpty() }
+private fun CalendarEvent.datesOfRule(dates: List<LocalDateTime>): Set<LocalDateTime> {
     val zone = timeZone?.let(::timeZoneOrNull) ?: TimeZone.UTC
-    val series = CalendarEvent(JsonObject(json - OVERRIDES))
-    val near = if (dates.isEmpty()) emptyList() else series.occurrences(dates.min().date, dates.max().date, zone)
-    val given = near.mapTo(HashSet()) { it.recurrenceId }
-    val start = json.text(START)?.toTimeOrNull()
-    return { date, _ -> date == start || date in given }
+    // Each date is asked for alone and without a length: expanding up to a far one would fill the memory.
+    val series = CalendarEvent(JsonObject(json - OVERRIDES - DURATION))
+    val given =
+        dates
+            .map { it.date }
+            .distinct()
+            .flatMap { series.occurrences(it, it, zone) }
+            .mapNotNull { it.recurrenceId }
+    return (given + listOfNotNull(json.text(START)?.toTimeOrNull())).toSet()
 }
 
 /** The event as it is on [date] alone. */
@@ -64,3 +66,4 @@ private fun CalendarEvent.on(
 private const val START = "start"
 private const val RULE = "recurrenceRule"
 private const val OVERRIDES = "recurrenceOverrides"
+private const val DURATION = "duration"

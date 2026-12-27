@@ -32,8 +32,6 @@ class AndroidCalendarSaver(
     }
 
     override suspend fun save(file: ExportedFile): Boolean? {
-        // A second tap opens a second dialog, and only the newest one's file is written.
-        pending?.complete(null)
         val chosen = CompletableDeferred<Uri?>()
         pending = chosen
         if (!show(file)) return false

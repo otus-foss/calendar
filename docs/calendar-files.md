@@ -59,10 +59,10 @@ Export in the same bar opens a sheet with every calendar ticked. Both words show
 Import needs an account that takes events and a file picker, Export a calendar and a save dialog. Without New
 calendar, the first of them is the bar's main button.
 
-`ExportState.export` takes the calendars to export, makes the file, and opens the system's save dialog. One
-calendar becomes an `.ics` file named after it. Several become `Otus calendars.zip` with one `.ics` file
-each, which the import reads again. A calendar the user may only read can be exported too. The code is in
-`feature/exports`.
+`ExportState.export` takes the calendars to export, makes the file, and opens the system's save dialog. An
+export asked for while another is under way waits for that one's dialog. One calendar becomes an `.ics` file
+named after it. Several become `Otus calendars.zip` with one `.ics` file each, which the import reads again. A
+calendar the user may only read can be exported too. The code is in `feature/exports`.
 
 `DeviceCalendarExporter` works offline, from the device's copy with the waiting changes over it. It makes no
 file when a calendar is gone or when the account's events were never read completely, which

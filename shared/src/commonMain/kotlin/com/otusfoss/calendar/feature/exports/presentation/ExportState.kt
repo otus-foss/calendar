@@ -7,6 +7,8 @@ import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Exports calendars into a file the user saves, and says how it went. It lives as long as the
@@ -18,9 +20,12 @@ class ExportState(
     private val work: CoroutineScope,
     saver: CalendarFileSaver?,
 ) {
-    /** Exports the calendars; null where the platform cannot save files. */
+    // A save dialog creates its file, so a second one over the first would leave that file empty.
+    private val turn = Mutex()
+
+    /** Exports the calendars, after any export under way; null where the platform cannot save files. */
     val export: ((List<CalendarKey>) -> Unit)? =
-        saver?.let { { calendars -> work.launch { saveWith(it, calendars) } } }
+        saver?.let { { calendars -> work.launch { turn.withLock { saveWith(it, calendars) } } } }
 
     private suspend fun saveWith(
         saver: CalendarFileSaver,
