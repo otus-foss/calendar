@@ -26,9 +26,10 @@ class FakeCalendarServer(
     var rejectsSignIn = false
     var sessionState = 0
 
-    /** How many objects one get or set takes, and how many ids a query gives. */
+    /** How many objects a get or set takes, ids a query gives, and calls a request holds. */
     var objectLimit = 500
     var queryLimit = 5000
+    var callLimit = 16
 
     /** Whether a query starts at the `position` asked for, as a server must. */
     var pages = true
@@ -74,7 +75,7 @@ class FakeCalendarServer(
                             buildJsonObject {
                                 put("maxObjectsInGet", JsonPrimitive(objectLimit))
                                 put("maxObjectsInSet", JsonPrimitive(objectLimit))
-                                put("maxCallsInRequest", JsonPrimitive(MAX_CALLS))
+                                put("maxCallsInRequest", JsonPrimitive(callLimit))
                                 put("maxSizeUpload", JsonPrimitive(files.uploadLimit))
                             },
                         CALENDARS to JsonObject(emptyMap()),
@@ -295,6 +296,5 @@ class FakeCalendarServer(
         const val CORE = "urn:ietf:params:jmap:core"
         const val CALENDARS = "urn:ietf:params:jmap:calendars"
         const val MAIL = "urn:ietf:params:jmap:mail"
-        const val MAX_CALLS = 16
     }
 }

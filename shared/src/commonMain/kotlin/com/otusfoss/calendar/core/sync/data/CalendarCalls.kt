@@ -90,12 +90,19 @@ internal class CalendarAccountCalls(
         lateinit var identities: JmapCall<GetResult<ParticipantIdentity>>
         var changes: ChangeCalls? = null
         var mails: ((JmapResponse) -> MailChanges)? = null
+        val together = callBatch >= CALLS_WITH_MAIL
         val response =
             connection.send {
                 calendars = call(GetMethod(RawCalendarType, accountId))
                 identities = call(GetMethod(ParticipantIdentityType, accountId))
                 changes = eventState?.let { changeCalls(it) }
-                if (readsMail) mails = mailChanges(accountId, mailState, getBatch, now)
+                if (readsMail && together) mails = mailChanges(accountId, mailState, getBatch, now)
+            }
+        val mailResponse =
+            if (readsMail && !together) {
+                connection.send { mails = mailChanges(accountId, mailState, getBatch, now) }
+            } else {
+                response
             }
         return AccountAnswer(
             calendarList = { response[calendars].list },
@@ -106,7 +113,7 @@ internal class CalendarAccountCalls(
                     .sortedByDescending { it.isDefault }
             },
             changePage = changes?.let { calls -> { calls.page(response) } },
-            mailPage = mails?.let { read -> { read(response) } },
+            mailPage = mails?.let { read -> { read(mailResponse) } },
         )
     }
 
@@ -248,6 +255,9 @@ private class ChangeCalls(
 
 /** The creation id of the one object a set call creates. */
 internal const val CREATION = "new"
+
+/** The calls one request holds when it reads calendars, event changes and mail changes together. */
+private const val CALLS_WITH_MAIL = 7
 
 /** Ids asked for in one query; the server answers with fewer when its own limit is lower. */
 private const val QUERY_PAGE = 5000

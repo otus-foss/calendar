@@ -118,7 +118,8 @@ Logins run side by side. For each login:
 2. Take the accounts with calendars from the session. What belonged to an account that is gone is
    removed.
 3. For each account, in one request: `Calendar/get`, `ParticipantIdentity/get`, and
-   `CalendarEvent/changes` from the saved state with the changed events.
+   `CalendarEvent/changes` from the saved state with the changed events. A server that allows fewer
+   than seven calls in a request gets the calls for mails (step 5) in a second one.
 4. Apply each page of changes together with its new state in one cache write.
 5. Look for invitations in the mails of the login's own account (see below).
 6. Mark the login synced when its own account was read.

@@ -49,6 +49,19 @@ class MailReadingTest {
         }
 
     @Test
+    fun aServerWithFewCallsPerRequestGetsTheMailsAskedForOnTheirOwn() =
+        runTest {
+            server.callLimit = 6
+            mail.invite("Fair")
+            val calendars = synced()
+            server.requests.clear()
+
+            calendars.sync.refresh()
+
+            assertEquals(listOf(5, 2), server.requests.map { it.size })
+        }
+
+    @Test
     fun onlyANewCalendarFileIsOpened() =
         runTest {
             val calendars = synced()
