@@ -51,6 +51,19 @@ class MailInvitationsTest {
     }
 
     @Test
+    fun aDateCancelledInUtcLeavesToo() {
+        fun date(
+            id: String,
+            zone: String,
+        ) = mapOf("recurrenceId" to JsonPrimitive(id), "recurrenceIdTimeZone" to JsonPrimitive(zone))
+
+        val asked = mail("One date", more = date("2026-03-09T10:00:00", "Europe/Zurich"))
+        val off = mail("One date", "cancel", more = date("2026-03-09T09:00:00", "Etc/UTC"))
+
+        assertEquals(emptyList(), pending(asked, off))
+    }
+
+    @Test
     fun onlyWhoeverAskedFirstCanChangeOrCancelIt() {
         val fair = mail("Fair")
         val forged = mail("Forged", sequence = 5, organizer = "mallory@evil.test")

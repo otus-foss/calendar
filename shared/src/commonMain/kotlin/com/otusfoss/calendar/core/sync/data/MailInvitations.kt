@@ -10,6 +10,7 @@ import com.otusfoss.core.jmap.calendars.bareAddress
 import com.otusfoss.core.jmap.calendars.isCancellation
 import com.otusfoss.core.jmap.calendars.isNewerThan
 import com.otusfoss.core.jmap.calendars.isRequest
+import com.otusfoss.core.jmap.calendars.isSameOccurrence
 import com.otusfoss.core.jmap.calendars.period
 import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
 import kotlinx.datetime.LocalDateTime
@@ -113,7 +114,7 @@ private fun List<InvitationMail>.newest(): InvitationMail =
 
 private fun CalendarEvent.isCancelledBy(cancellations: List<CalendarEvent>): Boolean =
     isCancelled ||
-        cancellations.any { (it.recurrenceId ?: recurrenceId) == recurrenceId && !isNewerThan(it) }
+        cancellations.any { (it.recurrenceId == null || it.isSameOccurrence(this)) && !isNewerThan(it) }
 
 private fun CalendarEvent.hasEnded(
     now: LocalDateTime,
