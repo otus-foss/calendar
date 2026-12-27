@@ -6,7 +6,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -199,6 +201,10 @@ class InvitationsScreenTest {
         show(sync = FakeCalendarSync(SyncStatus(loaded = true, problem = SyncProblem.Offline)))
 
         compose.onNodeWithText("Couldn't reach the server.").assertIsDisplayed()
+        compose
+            .onNodeWithText(
+                "Couldn't reach the server.",
+            ).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
         row().assertIsDisplayed()
     }
 }

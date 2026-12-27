@@ -20,6 +20,7 @@ import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
 import com.otusfoss.calendar.core.sync.domain.SyncStatus
+import com.otusfoss.calendar.core.sync.presentation.announced
 import com.otusfoss.calendar.core.sync.presentation.notice
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.calendar.feature.invitations.domain.answerCalendar
@@ -59,7 +60,7 @@ fun InvitationsScreen(
         Subpage("Invitations", onBack) {
             val pending = invitations ?: return@Subpage
             val problem = status.problem
-            if (problem != null && pending.isNotEmpty()) PageNote(problem.notice)
+            if (problem != null && pending.isNotEmpty()) Box(Modifier.announced()) { PageNote(problem.notice) }
             InvitationList(pending, today, onOpen = { onOpen(it.id) }, onAnswer = answer)
         }
         AnimatedVisibility(
