@@ -154,7 +154,12 @@ internal class ChangeSender(
     ) {
         run.passed += change.id
         // A failure counts only while the server it went to takes other requests.
-        val last = takesRequests(change) && triesLock.withLock { tries.reachedLimit(change.id) }
+        val last =
+            takesRequests(change) &&
+                triesLock.withLock {
+                    tries.keep(copy.read().waiting.mapTo(HashSet()) { it.id })
+                    tries.reachedLimit(change.id)
+                }
         val outcome = if (last) outcomeOf(change) else Delivery.Later()
         if (outcome is Delivery.Answered) {
             record(session, change, outcome, run)

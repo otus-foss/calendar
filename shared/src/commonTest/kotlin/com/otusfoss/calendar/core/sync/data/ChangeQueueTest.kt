@@ -251,6 +251,16 @@ class ChangeQueueTest {
         }
 
     @Test
+    fun whatLeftTheQueueStartsItsCountAgain() {
+        val tries = QueueTries(maxTries = 2)
+        tries.reachedLimit("a")
+
+        tries.keep(setOf("b"))
+
+        assertEquals(false, tries.reachedLimit("a"))
+    }
+
+    @Test
     fun undoSendsWhatWaitedBehindTheHeldChange() =
         runTest {
             val lunch = server.putEvent(event("Lunch"))
