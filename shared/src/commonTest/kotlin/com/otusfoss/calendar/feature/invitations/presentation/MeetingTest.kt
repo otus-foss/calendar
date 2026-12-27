@@ -148,7 +148,7 @@ class MeetingTest {
 
     @Test
     fun theUsersOwnAddressInTheFieldIsNothingToSend() {
-        state.own = setOf("alex@studio.test")
+        state.leaveOut(setOf("alex@studio.test"))
 
         state.type("alex@studio.test")
 

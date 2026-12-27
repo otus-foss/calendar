@@ -96,8 +96,11 @@ internal class Meeting(
     /** Whether sending only takes people off the meeting. */
     val onlyRemoves: Boolean get() = changed && !invites
 
-    /** Text in "To" that is no address holds Send back, since sending would drop it without a word. */
-    val canSend: Boolean get() = answered && changed && typedPeople(state.typed).rest.isEmpty()
+    /**
+     * Text in "To" that is no address holds Send back, since sending would drop it without a word. So
+     * do the user's own addresses until they are read, which may take someone off the line.
+     */
+    val canSend: Boolean get() = state.own != null && answered && changed && typedPeople(state.typed).rest.isEmpty()
 
     fun columns() = availabilityColumns(time.start.date, others, state.people, known, names)
 

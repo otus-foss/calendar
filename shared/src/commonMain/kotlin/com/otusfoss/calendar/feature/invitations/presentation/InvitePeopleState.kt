@@ -36,8 +36,9 @@ internal class InvitePeopleState(
     var showingTimes by mutableStateOf(showingTimes)
         private set
 
-    /** The user's own addresses in the event's account, in lowercase. None of them is ever added. */
-    var own by mutableStateOf(emptySet<String>())
+    /** The user's own addresses in the event's account, in lowercase; null until they are read. */
+    var own by mutableStateOf<Set<String>?>(null)
+        private set
 
     /** The calendar address of each guest whose email is another one, both in lowercase. */
     var calendarAddresses by mutableStateOf(emptyMap<String, String>())
@@ -47,6 +48,12 @@ internal class InvitePeopleState(
 
     /** The free time the event would move to; null to leave it where it is. */
     var moved by mutableStateOf(moved)
+
+    /** Takes the user's [addresses], which are never added, and takes back one added before this. */
+    fun leaveOut(addresses: Set<String>) {
+        own = addresses
+        people = people.filterNot { it !in opened && it.email.lowercase() in addresses }
+    }
 
     fun type(text: String) {
         typed = text
@@ -73,7 +80,7 @@ internal class InvitePeopleState(
     /** Those of [more] the line takes: the ones not in it yet who are not the user. */
     private fun newcomers(more: List<Person>): List<Person> {
         val lined = people.map { it.email.lowercase() }
-        val there = own + lined + lined.mapNotNull { calendarAddresses[it] }
+        val there = own.orEmpty() + lined + lined.mapNotNull { calendarAddresses[it] }
         return more.distinctBy { it.email.lowercase() }.filterNot { it.email.lowercase() in there }
     }
 

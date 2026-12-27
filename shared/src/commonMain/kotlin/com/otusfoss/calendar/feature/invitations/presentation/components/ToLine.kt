@@ -46,13 +46,13 @@ internal fun ToLine(
 ) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    val suggestions by produceState(emptyList<Person>(), state.typed, state.people) {
+    val suggestions by produceState(emptyList<Person>(), state.typed, state.people, state.own) {
         value = emptyList()
         val query = state.typed.trim()
         if (query.isEmpty()) return@produceState
         delay(SEARCH_PAUSE)
         val chosen = state.people.map { it.email.lowercase() }.toSet()
-        value = search.search(query, state.own).filterNot { it.email.lowercase() in chosen }.take(SUGGESTIONS)
+        value = search.search(query, state.own.orEmpty()).filterNot { it.email.lowercase() in chosen }.take(SUGGESTIONS)
     }
     var dismissed by remember { mutableStateOf<String?>(null) }
     Box {

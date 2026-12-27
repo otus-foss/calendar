@@ -52,7 +52,7 @@ fun InvitePeopleScreen(
     }
     val state = rememberInviteState(details)
     val account = details.occurrence.key.event.account
-    LaunchedEffect(sources, state, account) { state.own = sources.people.own(account) }
+    LaunchedEffect(sources, state, account) { state.leaveOut(sources.people.own(account)) }
     LaunchedEffect(state, details) { state.calendarAddresses = details.calendarAddresses() }
     Inviting(details, state, sources, clock, leave)
 }

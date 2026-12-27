@@ -28,12 +28,21 @@ class InvitePeopleStateTest {
 
     @Test
     fun anAddressOfTheUsersOwnLeavesNoChipAndNoText() {
-        state.own = setOf("alex@cal.test")
+        state.leaveOut(setOf("alex@cal.test"))
 
         state.type("Alex@CAL.test,")
 
         assertEquals(listOf(nina), state.people)
         assertEquals("", state.typed)
+    }
+
+    @Test
+    fun anOwnAddressTypedBeforeTheyAreReadComesOffTheLine() {
+        state.type("alias@cal.test, eli@studio.test,")
+
+        state.leaveOut(setOf("alias@cal.test"))
+
+        assertEquals(listOf(nina, Person("eli@studio.test")), state.people)
     }
 
     @Test
