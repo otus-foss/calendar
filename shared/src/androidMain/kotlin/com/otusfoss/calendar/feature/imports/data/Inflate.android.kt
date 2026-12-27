@@ -10,7 +10,8 @@ internal actual fun inflate(
     val inflater = Inflater(true)
     return try {
         inflater.setInput(data)
-        ByteArray(size).takeIf { inflater.inflate(it) == size }
+        // A stream that goes on past the size would give its first part as the whole entry.
+        ByteArray(size).takeIf { inflater.inflate(it) == size && inflater.finished() }
     } catch (expected: DataFormatException) {
         null
     } finally {

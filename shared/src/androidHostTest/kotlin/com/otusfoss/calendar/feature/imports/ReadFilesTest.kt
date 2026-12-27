@@ -1,16 +1,21 @@
 package com.otusfoss.calendar.feature.imports
 
 import com.otusfoss.calendar.feature.imports.data.MAX_UNPACKED_BYTES
+import com.otusfoss.calendar.feature.imports.data.inflate
 import com.otusfoss.calendar.feature.imports.data.readFiles
 import com.otusfoss.calendar.feature.imports.domain.MAX_FILE_BYTES
 import com.otusfoss.calendar.feature.imports.domain.PickedFile
 import com.otusfoss.calendar.feature.imports.domain.readWithinLimit
 import java.io.ByteArrayOutputStream
 import java.util.zip.CRC32
+import java.util.zip.Deflater
+import java.util.zip.DeflaterOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** Archives are made with Java's own ZIP code, so the app's reader is checked against another. */
 class ReadFilesTest {
@@ -134,6 +139,16 @@ class ReadFilesTest {
         archive[37 + calendar("a").decodeToString().indexOf("UID:a") + 4] = 'b'.code.toByte()
 
         assertEquals(listOf("Bad.ics"), readFiles(listOf(PickedFile("export.zip", archive))).unreadable)
+    }
+
+    @Test
+    fun anEntryThatGoesOnPastItsListedSizeIsNotCutThere() {
+        val whole = calendar("a") + calendar("b")
+        val packed = ByteArrayOutputStream()
+        DeflaterOutputStream(packed, Deflater(Deflater.DEFAULT_COMPRESSION, true)).use { it.write(whole) }
+
+        assertNull(inflate(packed.toByteArray(), calendar("a").size))
+        assertContentEquals(whole, inflate(packed.toByteArray(), whole.size))
     }
 
     @Test
