@@ -45,8 +45,10 @@ fun OnboardingScreen(
     val steps = OnboardingStep.entries.filter { asks || it != OnboardingStep.Notifications }
     val index = steps.indexOf(step)
     val go = { target: OnboardingStep ->
-        // Otherwise a finished sign-in would send the user straight on again.
-        if (target == OnboardingStep.Connect) accounts.cancelConnect()
+        // Otherwise a finished sign-in would send the user straight on again, and leaving the sign-in
+        // for Welcome would still save the account.
+        val leavesSignIn = step == OnboardingStep.Connect && target == OnboardingStep.Welcome
+        if (target == OnboardingStep.Connect || leavesSignIn) accounts.cancelConnect()
         step = target
     }
     val next = { go(steps[index + 1]) }
