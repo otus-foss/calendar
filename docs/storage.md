@@ -337,7 +337,8 @@ Other failures:
   removal that stops before that, as when the screen it started on closes, loses none of them. A change still waiting for it is lost, and so
   is one of another login that needs it, such as the delete of a move into the removed login, so the
   event stays where it was. The question before a removal on the Accounts page counts the login's
-  waiting changes and says that they will be lost.
+  waiting changes and refused forms and says that they will be lost. When the app ends after the
+  credentials went and before the rest, the next start drops the rest.
 - **A cache that cannot be erased** stops the removal (`LoginLifecycleException`).
 - **A broken database**: after a lasting failure the cache continues in memory until the next
   start, and sync reads everything again. A locked database fails only that operation.

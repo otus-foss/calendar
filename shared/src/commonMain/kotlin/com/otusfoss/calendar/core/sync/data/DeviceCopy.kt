@@ -127,7 +127,29 @@ internal class DeviceCopy(
         var state =
             empty.copy(names = names, mail = mail, waiting = released, unheard = unheard, refusedForms = forms)
         saved.orEmpty().forEach { state = state.withKept(it, cache.kept(it.id, work)) }
-        return state
+        return saved?.let { dropRemoved(state, it) } ?: state
+    }
+
+    /**
+     * Without what waits for a login a removal left behind when it ended early. The removal erased its
+     * cache first, which tells it apart from a list of logins that no longer reads.
+     */
+    private suspend fun dropRemoved(
+        state: CopyState,
+        saved: List<JmapLogin>,
+    ): CopyState {
+        val listed = saved.mapTo(HashSet()) { it.id }
+        val left = (state.waiting.map { it.loginId } + state.refusedForms.map { it.loginId }).toSet() - listed
+        val removed =
+            left.filter { loginId ->
+                val kept = cache.kept(loginId, work)
+                !kept.unread && kept.accounts.isEmpty()
+            }
+        if (removed.isEmpty()) return state
+        // As the device has it, so that what is dropped is written.
+        stored = state
+        storedMail = state.mail
+        return removed.fold(state) { left, loginId -> left.withoutLogin(loginId) }
     }
 
     /** Saving and showing happen together, even when the caller leaves in between. */
