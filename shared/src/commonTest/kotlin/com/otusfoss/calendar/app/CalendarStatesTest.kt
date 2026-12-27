@@ -4,6 +4,7 @@ import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStore
+import com.otusfoss.core.jmap.login.LoginStoreException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -46,13 +47,29 @@ class CalendarStatesTest {
             assertNull(states.chosenAccount)
         }
 
+    @Test
+    fun theChoiceStaysWhileTheSavedAccountsCannotBeRead() =
+        runTest {
+            val states = states(UnreadableLogins)
+            states.chosenAccount = studio
+            advanceUntilIdle()
+
+            assertEquals(studio, states.chosenAccount)
+        }
+
     /** The states of a device with an account per name in [logins]. */
-    private fun TestScope.states(vararg logins: String): CalendarStates {
+    private fun TestScope.states(vararg logins: String) = states(SavedLogins(logins.toList()))
+
+    private fun TestScope.states(logins: LoginStore): CalendarStates {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
-        val services = CalendarServices(SavedLogins(logins.toList()), io = dispatcher, computing = dispatcher)
+        val services = CalendarServices(logins, io = dispatcher, computing = dispatcher)
         var chosen: AccountKey? = null
         return CalendarStates(services, CoroutineScope(dispatcher), { chosen }, { chosen = it })
+    }
+
+    private object UnreadableLogins : LoginStore by InMemoryLoginStore() {
+        override fun logins(): List<JmapLogin> = throw LoginStoreException("locked")
     }
 
     /** Logins without a password, so loading the accounts asks no server. */
