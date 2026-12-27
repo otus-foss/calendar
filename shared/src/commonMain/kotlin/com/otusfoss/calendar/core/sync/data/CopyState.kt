@@ -79,6 +79,7 @@ internal data class CopyState(
     val refusedForms: List<RefusedForm> = emptyList(),
     val running: Boolean = false,
     val problem: SyncProblem? = null,
+    val failed: Set<String> = emptySet(),
 ) {
     val status: SyncStatus
         get() =
@@ -86,6 +87,7 @@ internal data class CopyState(
                 running,
                 loaded = logins.values.any { it.synced },
                 problem,
+                failed,
                 connected = !read || loginsUnread || logins.isNotEmpty(),
                 complete = !loginsUnread && logins.values.all { it.synced },
             )

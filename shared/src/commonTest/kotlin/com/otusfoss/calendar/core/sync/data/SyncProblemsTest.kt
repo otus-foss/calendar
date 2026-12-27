@@ -50,6 +50,7 @@ class SyncProblemsTest {
 
             assertEquals(setOf("Run"), calendars.titles())
             assertEquals(SyncProblem.Offline, calendars.sync.status.value.problem)
+            assertEquals(setOf(ALEX.id), calendars.sync.status.value.failed)
             assertTrue(calendars.sync.status.value.loaded)
             assertFalse(calendars.sync.status.value.complete)
 

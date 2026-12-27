@@ -13,7 +13,7 @@ import org.junit.Test
 class CalendarsContentTest {
     private val logins = listOf(login("alex@studio.test"), login("alex@home.test"))
     private val done = SyncStatus(loaded = true)
-    private val offline = SyncStatus(loaded = true, problem = SyncProblem.Offline)
+    private val offline = SyncStatus(loaded = true, problem = SyncProblem.Offline, failed = setOf("alex@home.test"))
 
     @Test
     fun nothingShowsUntilTheDeviceCopyAndTheLoginsAreRead() {
@@ -27,6 +27,8 @@ class CalendarsContentTest {
         assertEquals(CalendarsContent.Loading, calendarsContent(emptyList(), logins, SyncStatus(running = true)))
         assertEquals(CalendarsContent.Loading, calendarsContent(emptyList(), logins, SyncStatus()))
         assertEquals(CalendarsContent.Empty(), calendarsContent(emptyList(), logins, done))
+        // A sync runs every half a minute, and the page with its open New calendar sheet stays.
+        assertEquals(CalendarsContent.Empty(), calendarsContent(emptyList(), logins, done.copy(running = true)))
         assertEquals(CalendarsContent.Unreadable(SyncProblem.Offline), calendarsContent(emptyList(), logins, offline))
     }
 
@@ -71,6 +73,18 @@ class CalendarsContentTest {
             calendarsContent(studio, logins, offline),
         )
         assertEquals(CalendarsContent.Listed(studio), calendarsContent(studio, logins, done))
+    }
+
+    @Test
+    fun theLoginThatNeedsSignInIsNamedAndNotOneWithoutCalendars() {
+        val (studio, home) = SampleCalendars.accounts
+        val expired = SyncStatus(loaded = true, problem = SyncProblem.SignIn, failed = setOf("alex@studio.test"))
+        val listed = listOf(studio, home.copy(calendars = emptyList(), mayCreateCalendar = false))
+
+        assertEquals(
+            CalendarsContent.Listed(listed, listOf("alex@studio.test"), SyncProblem.SignIn),
+            calendarsContent(listed, logins, expired),
+        )
     }
 
     @Test

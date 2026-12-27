@@ -53,20 +53,24 @@ internal class JmapCalendarSync(
     }
 
     private suspend fun run() {
-        var problem = copy.update { it.copy(running = true) }.problem
+        var outcome = copy.update { it.copy(running = true) }.let { it.problem to it.failed }
         try {
-            problem = syncAll()
+            outcome = syncAll()
         } finally {
-            withContext(NonCancellable) { copy.update { it.copy(running = false, problem = problem) } }
+            val (problem, failed) = outcome
+            withContext(NonCancellable) {
+                copy.update { it.copy(running = false, problem = problem, failed = failed) }
+            }
         }
     }
 
-    private suspend fun syncAll(): SyncProblem? {
+    /** The problem to tell, and the logins that have one. */
+    private suspend fun syncAll(): Pair<SyncProblem?, Set<String>> {
         val logins =
             try {
                 connections.savedLogins()
             } catch (expected: LoginStoreException) {
-                return SyncProblem.Accounts
+                return SyncProblem.Accounts to emptySet()
             }
         if (copy.read().loginsUnread) adoptAll(logins)
         val results =
@@ -74,7 +78,8 @@ internal class JmapCalendarSync(
                 logins.map { login -> async { login.id to sync(login) } }.awaitAll()
             }
         sendWhatWaitedForAnotherLogin(results.filter { it.second == null }.map { it.first })
-        return results.mapNotNull { it.second }.maxByOrNull { it.weight }
+        val problem = results.mapNotNull { it.second }.maxByOrNull { it.weight }
+        return problem to results.filter { it.second != null }.map { it.first }.toSet()
     }
 
     /** Takes in the logins the copy was read without, before any of them waits for its server. */
