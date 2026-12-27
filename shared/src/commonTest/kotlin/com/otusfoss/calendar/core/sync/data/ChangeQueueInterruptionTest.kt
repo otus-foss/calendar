@@ -52,7 +52,7 @@ class ChangeQueueInterruptionTest {
         }
 
     @Test
-    fun aPatchWhoseAnswerWasLostGoesOutAgain() =
+    fun aPatchTheServerTookBeforeItsAnswerWasLostIsNotSentAgain() =
         runTest {
             val lunch = server.putEvent(event("Lunch"))
             val calendars = synced()
@@ -64,6 +64,21 @@ class ChangeQueueInterruptionTest {
 
             assertEquals(listOf("Dinner"), server.titles())
             assertEquals(false, calendars.sendWaiting())
+            assertEquals(1, device.alex.calls("CalendarEvent/set"))
+        }
+
+    @Test
+    fun aPatchThatNeverArrivedGoesOutAgain() =
+        runTest {
+            val lunch = server.putEvent(event("Lunch"))
+            val calendars = synced()
+            device.alex.offline = true
+            assertEquals(ChangeResult.Waiting, calendars.events.save { patch(alexEvent(lunch), titled("Dinner")) })
+
+            device.alex.offline = false
+            calendars.sync.refresh()
+
+            assertEquals(listOf("Dinner"), server.titles())
         }
 
     @Test
