@@ -8,6 +8,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,6 +31,17 @@ class ServerPeopleTest {
     @Test
     fun contactsAndTheDirectoryAreRead() =
         runTest {
+            assertEquals(listOf(CONTACT, DIRECTORY), people().all())
+        }
+
+    @Test
+    fun aCardThatCannotBeReadLeavesTheOtherPeople() =
+        runTest {
+            server.cards +=
+                Json
+                    .parseToJsonElement("""{"id": "x", "emails": {"e": {"@type": "Phone"}}}""")
+                    .jsonObject
+
             assertEquals(listOf(CONTACT, DIRECTORY), people().all())
         }
 
