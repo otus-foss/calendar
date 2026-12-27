@@ -55,7 +55,7 @@ fun calendarsContent(
     val problem = sync.problem
     return when {
         accounts.calendars.isNotEmpty() -> listed(accounts, logins, problem)
-        logins.isEmpty() -> CalendarsContent.NoLogins
+        logins.isEmpty() && problem != SyncProblem.Accounts -> CalendarsContent.NoLogins
         problem != null -> CalendarsContent.Unreadable(problem)
         sync.running || !sync.loaded -> CalendarsContent.Loading
         else -> CalendarsContent.Empty(accounts)

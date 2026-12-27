@@ -66,7 +66,7 @@ internal class JmapCalendarSync(
             try {
                 connections.savedLogins()
             } catch (expected: LoginStoreException) {
-                return SyncProblem.SignIn
+                return SyncProblem.Accounts
             }
         if (copy.read().loginsUnread) adoptAll(logins)
         val results =
@@ -99,7 +99,7 @@ internal class JmapCalendarSync(
         } catch (error: JmapException) {
             error.problem()
         } catch (expected: LoginStoreException) {
-            SyncProblem.SignIn
+            SyncProblem.Accounts
         }
 
     private suspend fun read(
@@ -137,4 +137,5 @@ internal val SyncProblem.weight: Int
             SyncProblem.Offline -> 0
             SyncProblem.Server -> 1
             SyncProblem.SignIn -> 2
+            SyncProblem.Accounts -> SyncProblem.SignIn.weight + 1
         }

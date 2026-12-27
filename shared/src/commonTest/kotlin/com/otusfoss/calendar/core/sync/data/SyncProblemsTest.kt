@@ -201,6 +201,7 @@ class SyncProblemsTest {
             calendars.sync.refresh()
 
             assertTrue(calendars.sync.status.value.connected)
+            assertEquals(SyncProblem.Accounts, calendars.sync.status.value.problem)
         }
 
     @Test

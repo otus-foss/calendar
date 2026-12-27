@@ -9,4 +9,5 @@ internal val SyncProblem.notice: String
             SyncProblem.Offline -> "Couldn't reach the server."
             SyncProblem.SignIn -> "The server rejected the sign-in. Reconnect in Settings."
             SyncProblem.Server -> "The server returned an error."
+            SyncProblem.Accounts -> "Couldn't load saved accounts."
         }

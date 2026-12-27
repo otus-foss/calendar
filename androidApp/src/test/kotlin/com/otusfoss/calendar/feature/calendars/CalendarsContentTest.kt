@@ -31,6 +31,16 @@ class CalendarsContentTest {
     }
 
     @Test
+    fun savedAccountsThatCouldNotBeReadAreNotAnAccountlessApp() {
+        val unread = SyncStatus(loaded = true, problem = SyncProblem.Accounts)
+
+        assertEquals(
+            CalendarsContent.Unreadable(SyncProblem.Accounts),
+            calendarsContent(emptyList(), emptyList(), unread),
+        )
+    }
+
+    @Test
     fun anAccountWithoutCalendarsCanStillGetTheFirstOne() {
         val (studio, home) = SampleCalendars.accounts.map { it.copy(calendars = emptyList()) }
 

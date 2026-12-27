@@ -32,4 +32,7 @@ enum class SyncProblem {
 
     /** A server answered with an error. */
     Server,
+
+    /** The saved accounts could not be read from the device. */
+    Accounts,
 }
