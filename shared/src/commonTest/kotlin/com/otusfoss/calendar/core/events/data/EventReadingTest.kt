@@ -7,6 +7,7 @@ import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.domain.RepeatUnit
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.testing.rights
+import com.otusfoss.core.jmap.calendars.CalendarEvent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DayOfWeek
@@ -266,6 +267,18 @@ class EventReadingTest {
                 )
             assertEquals(expected, read)
         }
+
+    @Test
+    fun aDateNamedFarPastAnyCalendarDoesNotBoundASeries() {
+        val start = "start" to text("2026-10-14T09:00:00")
+        val far = "+999999999-12-31T23:00:00" to JsonObject(emptyMap())
+        val event =
+            CalendarEvent(
+                JsonObject(mapOf(start, "duration" to text("P1D"), "recurrenceOverrides" to JsonObject(mapOf(far)))),
+            )
+
+        assertEquals(LocalDate(2026, 10, 15), event.span()?.last)
+    }
 
     private fun byDay(
         vararg days: String,

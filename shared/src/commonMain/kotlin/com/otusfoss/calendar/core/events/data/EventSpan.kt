@@ -53,9 +53,18 @@ internal fun CalendarEvent.overrides(): Map<String, JsonObject> =
     (json["recurrenceOverrides"] as? JsonObject)
         .orEmpty()
         .mapNotNull { (key, value) -> (value as? JsonObject)?.let { key to it } }
-        .toMap()
+        // A server can name a date so far off that a day more is past what a date can hold.
+        .filter { (key) ->
+            (
+                LocalDateTime.Formats.ISO
+                    .parseOrNull(key)
+                    ?.year ?: 0
+            ) in 0..LAST_YEAR
+        }.toMap()
 
 internal fun LocalDate.plusDays(days: Int): LocalDate = plus(days, DateTimeUnit.DAY)
+
+private const val LAST_YEAR = 9999
 
 // Two zones are at most 26 hours apart, so a day moves by two dates at most.
 internal const val ZONE_DAYS = 2
