@@ -350,7 +350,8 @@ Other failures:
 
 A send that leaves something waiting for the network or the server, from a change or from a sync,
 calls the platform back, which queues a background job. `DeviceCalendars.sendWaiting` sends what
-may go and returns true while something still waits, for that job to try again.
+may go and returns true while something still waits, for that job to try again. It does not call
+the platform back, so the job's own retry is the only one queued.
 
 ## Stalwart notes
 

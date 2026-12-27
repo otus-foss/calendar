@@ -60,6 +60,19 @@ class SendWakeTest {
         }
 
     @Test
+    fun theBackgroundJobsOwnRunAsksForNoOther() =
+        runTest {
+            val calendars = synced()
+            device.alex.offline = true
+            calendars.events.save { patch(alexEvent(lunch), titled("Dinner")) }
+            wakes = 0
+
+            assertTrue(calendars.sendWaiting())
+
+            assertEquals(0, wakes)
+        }
+
+    @Test
     fun aHeldChangeWaitsButAsksForNothingYet() =
         runTest {
             val calendars = synced()

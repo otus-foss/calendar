@@ -25,8 +25,11 @@ internal class ChangeQueue(
         return if (unsaved) ImpossibleChange else Held(added)
     }
 
-    /** Sends everything that may go. True when some still wait for the network or the server. */
-    suspend fun sendWaiting(): Boolean = sender.send().retry
+    /**
+     * Sends everything that may go. True when some still wait for the network or the server, which
+     * the caller tries again itself.
+     */
+    suspend fun sendWaiting(): Boolean = sender.send(run = SendRun(asksAgain = false)).retry
 
     private suspend fun add(make: (CopyState) -> List<WaitingChange>): List<WaitingChange> {
         var added = emptyList<WaitingChange>()

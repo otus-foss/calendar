@@ -11,8 +11,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
-/** What one pass over the queue has tried. */
-internal class SendRun {
+/** What one pass over the queue has tried. Unless [asksAgain] is off, what it leaves asks for a later one. */
+internal class SendRun(
+    val asksAgain: Boolean = true,
+) {
     /** Changes that failed without a clear answer, which this run does not try again. */
     val passed = mutableSetOf<String>()
 
@@ -48,9 +50,11 @@ internal class ChangeSender(
     private val tries = QueueTries()
 
     /** Sends what waits of [logins], or of every login, until nothing more can go. */
-    suspend fun send(logins: Set<String>? = null): SendRun =
+    suspend fun send(
+        logins: Set<String>? = null,
+        run: SendRun = SendRun(),
+    ): SendRun =
         withContext(work) {
-            val run = SendRun()
             do {
                 val before = run.taken
                 val waiting = copy.read().waiting.map { it.loginId }
@@ -106,7 +110,7 @@ internal class ChangeSender(
                 }
             }
         }
-        if (run.retry) wake()
+        if (run.retry && run.asksAgain) wake()
     }
 
     private suspend fun attempt(

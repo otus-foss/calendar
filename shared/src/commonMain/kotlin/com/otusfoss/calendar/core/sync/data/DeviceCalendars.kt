@@ -58,7 +58,8 @@ class DeviceCalendars(
 
     /**
      * Sends the changes that wait, such as from a background job once the network is back. True
-     * when some still wait for the network or the server.
+     * when some still wait for the network or the server; the job then retries, and [wake] is not
+     * called.
      */
     suspend fun sendWaiting(): Boolean = queue.sendWaiting()
 
