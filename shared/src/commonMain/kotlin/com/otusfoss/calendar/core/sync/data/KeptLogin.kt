@@ -104,5 +104,5 @@ private suspend fun CalendarCache.forgetStates(
     accountIds: Set<String>,
 ) {
     if (accountIds.isEmpty()) return
-    save(loginId) { accountIds.forEach { putValue(eventStateName(it), null) } }
+    save(loginId) { accountIds.forEach { putEventState(it, null) } }
 }
