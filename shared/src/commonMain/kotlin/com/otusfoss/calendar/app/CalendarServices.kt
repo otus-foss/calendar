@@ -45,6 +45,7 @@ import com.otusfoss.core.avatar.EmptyAvatarStore
 import com.otusfoss.core.avatar.HttpAvatarImageLoader
 import com.otusfoss.core.avatar.JmapContactAvatarSource
 import com.otusfoss.core.avatar.JmapOwnAvatars
+import com.otusfoss.core.avatar.PublicSuffixDomainResolver
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapClient
@@ -109,6 +110,7 @@ class CalendarServices(
         AvatarService(
             JmapContactAvatarSource(connections, avatarImages),
             avatarImages,
+            domains = PublicSuffixDomainResolver(),
             cacheConfig = AvatarCacheConfig(store = avatarStore),
         )
     }
