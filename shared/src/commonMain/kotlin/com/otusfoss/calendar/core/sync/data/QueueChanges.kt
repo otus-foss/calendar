@@ -25,18 +25,17 @@ internal fun CopyState.withDependents(ids: Set<String>): Set<String> {
  * The later changes that write the rule of a series one of [ids] ends, as it was with that end in it.
  * Without the ending they would still end it.
  */
-internal fun CopyState.carryingCut(ids: Set<String>): Set<String> {
-    val ended = HashSet<EventKey>()
-    return waiting.mapNotNullTo(HashSet()) { change ->
-        val update = change.action as? ChangeAction.Update ?: return@mapNotNullTo null
-        if (update.endsBefore == null) {
-            change.id.takeIf { "recurrenceRule" in update.patch && change.eventKey in ended }
-        } else {
-            if (change.id in ids) ended += change.eventKey
-            null
-        }
-    }
-}
+internal fun CopyState.carryingCut(ids: Set<String>): Set<String> =
+    waiting
+        .filter { it.id in ids && it.endsSeries }
+        .flatMap { cut -> waiting.takeLastWhile { it.id != cut.id }.filter { it.eventKey == cut.eventKey } }
+        .filter { it.writesRule }
+        .mapTo(HashSet()) { it.id }
+
+private val WaitingChange.endsSeries: Boolean get() = (action as? ChangeAction.Update)?.endsBefore != null
+
+private val WaitingChange.writesRule: Boolean
+    get() = !endsSeries && "recurrenceRule" in (action as? ChangeAction.Update)?.patch.orEmpty()
 
 /**
  * With [changes] at the end of the queue. A login that was removed takes none. An event that one of
