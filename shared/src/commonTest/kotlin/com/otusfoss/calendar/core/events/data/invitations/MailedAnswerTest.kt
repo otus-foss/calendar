@@ -186,10 +186,12 @@ class MailedAnswerTest {
             val held = invited.answer("Fair planning", Answer.Accepted)
             device.account.putEvent(mailed(invitation("Fair planning")).stored("accepted"))
             invited.calendars.sync.refresh()
+            val whileHeld = invited.onDays()
 
             held.send()
             invited.calendars.sync.refresh()
 
+            assertEquals(listOf("Fair planning"), whileHeld)
             assertEquals(listOf("Fair planning"), invited.onDays())
             assertEquals(emptyList(), sent)
         }

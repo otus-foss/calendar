@@ -65,27 +65,6 @@ internal fun CopyState.naming(
     )
 }
 
-/** Marks the change [id] as gone out. A create notes what its account already had, which it cannot be. */
-internal fun CopyState.markingSent(id: String): CopyState =
-    copy(waiting = waiting.map { if (it.id == id && !it.sent) markedSent(it) else it })
-
-private fun CopyState.markedSent(change: WaitingChange): WaitingChange {
-    val create = change.action as? ChangeAction.Create ?: return change.copy(sent = true)
-    val had =
-        when (change.kind) {
-            ObjectKind.Event -> {
-                events
-                    .filter { (key, event) -> key.account == change.account && event.uid == change.uid() }
-                    .mapNotNull { it.value.id }
-            }
-
-            ObjectKind.Calendar -> {
-                calendars.keys.filter { it.account == change.account }.map { it.id }
-            }
-        }
-    return change.copy(sent = true, action = create.copy(knownIds = had.toSet()))
-}
-
 /** After the server named the calendar [create] made: what waits for it goes by [serverId]. */
 internal fun CopyState.renaming(
     create: WaitingChange,

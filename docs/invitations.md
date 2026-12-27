@@ -40,7 +40,11 @@ a stranger stays a mail. Calendar lists it all the same, on no day, until the us
   is not older takes it away, also from Trash. Only the organizer who used the `uid` first can change it.
 - An answer creates the event with that answer in the chosen calendar and tells the organizer, through
   the queue, so Undo and offline work. When the server has the event by then, as after an answer in
-  Mail, the answer goes to that event.
+  Mail, the answer goes to that event. It shows as one event from the moment of the answer.
+- That event has to be the one that was answered: the same date of the series or the series itself, the
+  same organizer, and it still names the user. When the organizer has given it another time since, the
+  answer is for the old one. In each of these cases the answer is refused and nothing is sent.
+- When the answer arrived but its reply was lost, a later answer from another device stays.
 - Before an answer goes out, the new mails are read. When the organizer has called the meeting off, the
   answer is refused and no event is made.
 - An invitation that was in a calendar once is remembered, so deleting its event does not bring it back.
