@@ -161,13 +161,16 @@ class ReminderPlanningTest {
 
     @Test
     fun alarmsAreExactWhereTheDeviceAllowsIt() {
+        val planned = listOf(october(14, "13:45"), october(21, "13:40"))
         phone.have(review)
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
         phone.check()
+        assertEquals(planned, phone.alarms())
         assertTrue(phone.reminderAlarms().all { it.windowLengthMs == 0L && it.isAllowWhileIdle })
 
         ShadowAlarmManager.setCanScheduleExactAlarms(false)
         phone.check()
+        assertEquals(planned, phone.alarms())
         assertTrue(phone.reminderAlarms().all { it.windowLengthMs != 0L && it.isAllowWhileIdle })
     }
 }
