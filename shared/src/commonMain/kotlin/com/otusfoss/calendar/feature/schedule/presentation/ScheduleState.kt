@@ -70,7 +70,8 @@ class ScheduleState(
 
     init {
         scope.keep(window.reads) { tick() }
-        change { this }
+        // The date may have moved on while the page was away.
+        change { followingToday(today) }
         scope.keep(sources.settings.settings) { settings = it }
         scope.keep(sources.calendars.accounts) { accounts = it }
         scope.keep(sources.sync.status) { status = it }
@@ -96,7 +97,8 @@ class ScheduleState(
             )
         }
 
-    override fun select(day: LocalDate) = change { copy(day = day.takeIf { it != today }, month = null) }
+    override fun select(day: LocalDate) =
+        change { copy(day = day.takeIf { it != today }, month = null, ahead = day > today) }
 
     override fun show(month: YearMonth) = change { copy(month = month.takeIf { it != selected.yearMonth }) }
 
@@ -150,8 +152,7 @@ class ScheduleState(
         val time = clock.now()
         if (time == now) return
         now = time
-        // A day picked ahead follows the date once it is today, as today's selection always does.
-        change { if (day == today) copy(day = null) else this }
+        change { followingToday(today) }
     }
 
     private fun change(edit: ScheduleSelection.() -> ScheduleSelection) {

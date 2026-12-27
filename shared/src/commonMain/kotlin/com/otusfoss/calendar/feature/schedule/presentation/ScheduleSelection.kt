@@ -16,16 +16,29 @@ data class ScheduleSelection(
     val month: YearMonth? = null,
     /** Whether the Month view lists the selected day although it is today, because the user tapped it. */
     val listsDay: Boolean = false,
+    /** Whether [day] was still to come when picked, so it gives way to today once the date reaches it. */
+    val ahead: Boolean = false,
 ) {
+    /** A day picked ahead gives way to today once the date reaches it, as a picked today does. */
+    internal fun followingToday(today: LocalDate): ScheduleSelection {
+        val reached = day != null && (day == today || (ahead && day < today))
+        return if (reached) copy(day = null, ahead = false) else this
+    }
+
     companion object {
         val Saver: Saver<ScheduleSelection, Any> =
             listSaver(
-                save = { listOf(it.day?.toString().orEmpty(), it.month?.toString().orEmpty(), it.listsDay.toString()) },
-                restore = { (day, month, listsDay) ->
+                save = {
+                    listOf(it.day?.toString(), it.month?.toString(), it.listsDay.toString(), it.ahead.toString())
+                        .map(String?::orEmpty)
+                },
+                restore = { saved ->
+                    val (day, month, listsDay) = saved
                     ScheduleSelection(
                         day.ifEmpty { null }?.let(LocalDate::parse),
                         month.ifEmpty { null }?.let(YearMonth::parse),
                         listsDay.toBoolean(),
+                        saved.last().toBoolean(),
                     )
                 },
             )
