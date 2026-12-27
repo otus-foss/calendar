@@ -65,7 +65,7 @@ internal suspend fun CalendarAccountCalls.create(
     copy: DeviceCopy,
     state: String? = null,
 ): Delivery {
-    copy.update { it.markingSent(change.id) }
+    if (!copy.noted { it.markingSent(change.id) }) return Delivery.Later(problem = null)
     val (set, _) = setEvents(create = properties, notify = change.notify, ifInState = state)
     val error = set.notCreated[CREATION]
     val id = set.createdId(CREATION)

@@ -52,8 +52,8 @@ internal suspend fun CalendarAccountCalls.createMoved(
     } else {
         // An event that is there under the uid already is not the copy, also one this phone never read.
         val there = eventsWithUid(properties.text("uid").orEmpty()).mapNotNullTo(HashSet()) { it.id }
-        copy.update { it.remembering(change, source, now.json).markingSent(change.id, there) }
-        create(change, properties, copy)
+        val noted = copy.noted { it.remembering(change, source, now.json).markingSent(change.id, there) }
+        if (noted) create(change, properties, copy) else Delivery.Later(problem = null)
     }
 }
 
@@ -73,7 +73,7 @@ private fun CopyState.remembering(
     )
 
 /** A failed reading [here], in the account of the change, may say that its server takes nothing now. */
-private fun JmapException.unread(here: Boolean): Delivery {
+internal fun JmapException.unread(here: Boolean): Delivery {
     val delivery = delivery()
     val stops = delivery is Delivery.Later || delivery is Delivery.Blocked
     return if (here && stops) delivery else Delivery.Unread

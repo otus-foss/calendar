@@ -264,7 +264,9 @@ Removing the login drops its forms.
 
 `DefaultCalendarPick` saves a pick on the device at once and sends it as its account's default.
 Until the server answers, the settings keep the choices before it (`earlierDefaults`), the last
-confirmed one first. A refusal, also one that comes after a restart, goes back to one of them. It
+confirmed one first. A server says nothing when it cannot set a default, so the calendars read back
+tell. When they cannot be read, the pick waits and is sent again. A refusal, also one that comes
+after a restart, goes back to one of them. It
 follows `UserCalendar.defaultWaits` for the late answers, since a `RefusedChange` names no calendar.
 Picks of one account go out in the order they were made, so one that fails cannot overtake a later one.
 
@@ -341,7 +343,8 @@ Other failures:
 - **A disk that cannot save**: what came from the server still shows. A change of the user counts as
   refused and does not show, also with a connection, so the form comes back instead of an event that the
   next start would not have. What the queue could not note, such as an Undo or a change the server took,
-  is saved with the next change of the state.
+  is saved with the next change of the state. A new event or calendar that waits is not sent until the
+  queue could note that it goes out, or a restart would make it twice.
 
 A send that leaves something waiting for the network or the server, from a change or from a sync,
 calls the platform back, which queues a background job. `DeviceCalendars.sendWaiting` sends what

@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.core.sync.data
 
+import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.SetResult
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -27,16 +28,24 @@ private suspend fun CalendarAccountCalls.create(
     copy: DeviceCopy,
 ): Delivery = found(change, action) ?: createNew(change, action, copy)
 
+/** What became of a calendar change that failed too often; null when the server never took it. */
+internal suspend fun CalendarAccountCalls.calendarOutcomeOf(change: WaitingChange): Delivery? =
+    (change.action as? ChangeAction.Create)?.let { found(change, it) }
+
 /** What a create that got no answer made after all: a new calendar of its name. */
 private suspend fun CalendarAccountCalls.found(
     change: WaitingChange,
     action: ChangeAction.Create,
 ): Delivery? {
     if (!change.sent) return null
-    val now = calendars()
-    val name = action.properties.text("name")
-    val mine = now.firstOrNull { it.text("name") == name && it.text("id") !in action.knownIds }
-    return mine?.text("id")?.let { change.made(it, now) }
+    return try {
+        val now = calendars()
+        val name = action.properties.text("name")
+        val mine = now.firstOrNull { it.text("name") == name && it.text("id") !in action.knownIds }
+        mine?.text("id")?.let { change.made(it, now) }
+    } catch (error: JmapException) {
+        error.unread(here = true)
+    }
 }
 
 private suspend fun CalendarAccountCalls.createNew(
@@ -44,7 +53,7 @@ private suspend fun CalendarAccountCalls.createNew(
     action: ChangeAction.Create,
     copy: DeviceCopy,
 ): Delivery {
-    copy.update { it.markingSent(change.id) }
+    if (!copy.noted { it.markingSent(change.id) }) return Delivery.Later(problem = null)
     val (set, read) = setCalendars(create = action.properties)
     val error = set.notCreated[CREATION]
     val id = set.createdId(CREATION)
@@ -85,7 +94,8 @@ private suspend fun CalendarAccountCalls.update(
 
 private suspend fun CalendarAccountCalls.makeDefault(change: WaitingChange): Delivery {
     val (_, read) = setCalendars(makeDefault = change.target)
-    val now = readBack(read) ?: return accepted { accepting(change) }
+    // Without the list nobody knows whether the pick stood, so it is sent again.
+    val now = readBack(read) ?: return Delivery.Unread
     // A server that cannot do it says nothing, so the calendar itself tells.
     val calendar = now.firstOrNull { it.text("id") == change.target }
     val isDefault = (calendar?.get(IS_DEFAULT) as? JsonPrimitive)?.booleanOrNull == true

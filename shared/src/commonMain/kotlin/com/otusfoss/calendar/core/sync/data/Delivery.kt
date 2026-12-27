@@ -31,8 +31,8 @@ internal sealed interface Delivery {
     ) : Delivery
 
     /**
-     * What the change depends on could not be read, so it did not go out. It waits, however often that
-     * happens, and the login's other changes go on.
+     * What the change depends on, or what became of it, could not be read. It waits, however often
+     * that happens, and the login's other changes go on.
      */
     data object Unread : Delivery
 

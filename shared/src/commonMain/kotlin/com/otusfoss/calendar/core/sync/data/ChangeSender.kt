@@ -173,13 +173,16 @@ internal class ChangeSender(
     private suspend fun outcomeOf(change: WaitingChange): Delivery =
         try {
             // It may have gone out for the first time just now.
-            val tried = copy.read().waiting.firstOrNull { it.id == change.id && it.kind == ObjectKind.Event }
-            tried?.let { connections.callsFor(it.account)?.outcomeOf(it, copy) } ?: refused()
+            val tried = copy.read().waiting.firstOrNull { it.id == change.id }
+            tried?.let { connections.callsFor(it.account)?.outcomeOfTried(it) } ?: refused()
         } catch (expected: JmapException) {
             Delivery.Later()
         } catch (expected: LoginStoreException) {
             Delivery.Later()
         }
+
+    private suspend fun CalendarAccountCalls.outcomeOfTried(change: WaitingChange): Delivery? =
+        if (change.kind == ObjectKind.Event) outcomeOf(change, copy) else calendarOutcomeOf(change)
 
     private suspend fun takesRequests(change: WaitingChange): Boolean =
         try {

@@ -1,6 +1,22 @@
 package com.otusfoss.calendar.core.sync.data
 
 /**
+ * Applies [change], which a request must not go out without. False when the device could not store
+ * it: after a restart a create not noted as gone out would be sent a second time.
+ */
+internal suspend fun DeviceCopy.noted(change: (CopyState) -> CopyState): Boolean {
+    var stored = true
+    update(
+        unstored = { before ->
+            stored = false
+            before
+        },
+        change = change,
+    )
+    return stored
+}
+
+/**
  * Marks the change [id] as gone out. A create notes what its account already had, on the device and
  * as just [seen] at the server, which it cannot be.
  */
