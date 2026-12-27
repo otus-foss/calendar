@@ -63,6 +63,11 @@ fun App(
         }
     val context = remember(states, settings, navigation) { PageContext(states, settings, navigation) }
     OpenRequests(services.requests) { key ->
+        // A question about the event that was on screen must not stay over the one asked for.
+        if (key != page.occurrence) {
+            states.deletion.dismiss()
+            states.answering.dismiss()
+        }
         navigation.go(page.withEvent(key))
         sidebar.close()
     }
