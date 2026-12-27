@@ -83,7 +83,7 @@ runs without a network too.
 `CalendarServices` gives reminders and workers its events, its sync, the queue, and whether all the
 device keeps was read, as `ReminderSources`. Its `events` are an `AskingEventRepository`, so saving a reminder asks for the
 permission. The Reminder row in Settings reads "Notifications are off" while
-`services.notifications.off` is true.
+`services.notifications.off` is true, which on iOS is always.
 
 Reminders rely on three promises of `EventRepository`:
 

@@ -22,10 +22,17 @@ internal class IosCalendarSaver : CalendarFileSaver {
     /** Held here, since the picker keeps its delegate only weakly. */
     private var saving: PickerDelegate? = null
 
+    private val folder = NSTemporaryDirectory() + "exports/"
+
+    init {
+        // iOS can end Calendar while the save dialog is open, which leaves the export readable here.
+        remove(NSURL.fileURLWithPath(folder))
+    }
+
     override suspend fun save(file: ExportedFile): Boolean? {
         val screen = topScreen()
-        val source = NSURL.fileURLWithPath(NSTemporaryDirectory() + file.name)
-        if (screen == null || !withContext(Dispatchers.IO) { file.bytes.writeTo(source) }) return false
+        val source = NSURL.fileURLWithPath(folder + file.name)
+        if (screen == null || !withContext(Dispatchers.IO) { file.writeTo(folder, source) }) return false
         val delegate = PickerDelegate()
         saving = delegate
         val picker = UIDocumentPickerViewController(forExportingURLs = listOf(source), asCopy = true)
@@ -39,8 +46,20 @@ internal class IosCalendarSaver : CalendarFileSaver {
 }
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-private fun ByteArray.writeTo(file: NSURL): Boolean =
-    usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }.writeToURL(file, atomically = true)
+private fun ExportedFile.writeTo(
+    folder: String,
+    file: NSURL,
+): Boolean {
+    NSFileManager.defaultManager.createDirectoryAtPath(
+        folder,
+        withIntermediateDirectories = true,
+        attributes = null,
+        error = null,
+    )
+    return bytes
+        .usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
+        .writeToURL(file, atomically = true)
+}
 
 @OptIn(ExperimentalForeignApi::class)
 private fun remove(file: NSURL) {

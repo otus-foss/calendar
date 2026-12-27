@@ -36,5 +36,8 @@ internal fun iosCalendarServices(): CalendarServices {
                         cipher,
                     ),
             ),
-    )
+    ).apply {
+        // iOS shows no reminders yet, which Settings has to say.
+        notifications.report(allowed = false)
+    }
 }
