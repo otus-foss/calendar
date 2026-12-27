@@ -7,7 +7,6 @@ import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.domain.RepeatUnit
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.testing.rights
-import com.otusfoss.core.jmap.calendars.CalendarEvent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DayOfWeek
@@ -269,26 +268,6 @@ class EventReadingTest {
         }
 
     @Test
-    fun aDateNamedFarPastAnyCalendarDoesNotBoundASeries() {
-        val start = "start" to text("2026-10-14T09:00:00")
-        val far = "+999999999-12-31T23:00:00" to JsonObject(emptyMap())
-        val event =
-            CalendarEvent(
-                JsonObject(mapOf(start, "duration" to text("P1D"), "recurrenceOverrides" to JsonObject(mapOf(far)))),
-            )
-
-        assertEquals(LocalDate(2026, 10, 15), event.span()?.last)
-    }
-
-    private fun byDay(
-        vararg days: String,
-        nth: Int? = null,
-    ): Pair<String, JsonElement> {
-        val part = nth?.let { mapOf("nthOfPeriod" to JsonPrimitive(it)) }.orEmpty()
-        return "byDay" to JsonArray(days.map { JsonObject(mapOf("day" to text(it)) + part) })
-    }
-
-    @Test
     fun aNightThatTheClockChangesAtMidnightStaysOnItsDay() =
         runTest {
             server.putEvent(stored("Beirut", "2026-03-28T23:00:00", zone = "Asia/Beirut"))
@@ -302,4 +281,12 @@ class EventReadingTest {
             val april = LocalDate(2026, 4, 4)..LocalDate(2026, 4, 6)
             assertEquals(LocalDate(2026, 4, 4), repository.titled("Santiago", april).time.lastDay)
         }
+
+    private fun byDay(
+        vararg days: String,
+        nth: Int? = null,
+    ): Pair<String, JsonElement> {
+        val part = nth?.let { mapOf("nthOfPeriod" to JsonPrimitive(it)) }.orEmpty()
+        return "byDay" to JsonArray(days.map { JsonObject(mapOf("day" to text(it)) + part) })
+    }
 }

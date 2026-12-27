@@ -53,14 +53,14 @@ internal fun CalendarEvent.overrides(): Map<String, JsonObject> =
     (json["recurrenceOverrides"] as? JsonObject)
         .orEmpty()
         .mapNotNull { (key, value) -> (value as? JsonObject)?.let { key to it } }
-        // A server can name a date so far off that a day more is past what a date can hold.
-        .filter { (key) ->
-            (
-                LocalDateTime.Formats.ISO
-                    .parseOrNull(key)
-                    ?.year ?: 0
-            ) in 0..LAST_YEAR
-        }.toMap()
+        .filterNot { (key) -> key.isPastAnyDate() }
+        .toMap()
+
+/** Whether this names a date so far off that a day more is past what a date can hold. */
+private fun String.isPastAnyDate(): Boolean =
+    LocalDateTime.Formats.ISO
+        .parseOrNull(this)
+        ?.let { it.year !in 0..LAST_YEAR } == true
 
 internal fun LocalDate.plusDays(days: Int): LocalDate = plus(days, DateTimeUnit.DAY)
 
