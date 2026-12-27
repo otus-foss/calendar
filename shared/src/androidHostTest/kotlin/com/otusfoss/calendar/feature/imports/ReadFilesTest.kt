@@ -98,7 +98,19 @@ class ReadFilesTest {
 
         assertEquals("Zürich", readFiles(listOf(PickedFile("c.ics", folded))).calendars.single().name)
     }
-}
+
+    @Test
+    fun anEntryThatDoesNotMatchItsChecksumIsNamed() {
+        val archive = zip("Bad.ics" to calendar("a"), stored = true)
+        // A stored entry's text follows its 30 byte header and its name.
+        archive[37 + calendar("a").decodeToString().indexOf("UID:a") + 4] = 'b'.code.toByte()
+
+        assertEquals(listOf("Bad.ics"), readFiles(listOf(PickedFile("export.zip", archive))).unreadable)
+    }
+
+    @Test
+    fun whatAnArchiveUnpacksToIsLimitedAlsoWhenAnEntryFails() {
+        val large = calendar("a") + ByteArray(9 * 1024 * 1024) { ' '.code.toByte() }
         val archive = zip("Damaged.ics" to large, "Large.ics" to large, "Small.ics" to calendar("b"))
         (41..49).forEach { archive[it] = 0x7F }
 

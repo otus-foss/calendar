@@ -24,10 +24,12 @@ An account without calendars takes an import too, as long as the user may create
   and counts, and nothing leaves the device until the user taps Import.
 - A moved date whose series is not in the file becomes an event of its own, because servers take only one
   such date per calendar.
-- A file that is cut off, or ends a component it did not begin, is not read.
+- A file that is cut off, or ends a component it did not begin, is not read, and neither is an entry of an
+  archive that does not match its checksum.
 - A new calendar keeps the color the file gives it, from `COLOR` or Apple's `X-APPLE-CALENDAR-COLOR`. Without
   one, it gets the color the user's calendars use least.
-- Tasks and other entries that are not events are left out. A file may have up to 64 MB.
+- Tasks and other entries that are not events are left out. A file may have up to 64 MB, and the calendar
+  files in an archive may unpack to 16 MB together.
 - An event whose `uid` the account already has counts as "already here" and is not sent again.
 
 ### How an import is saved

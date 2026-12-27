@@ -1,6 +1,6 @@
 package com.otusfoss.calendar.feature.imports.data
 
-import com.otusfoss.calendar.feature.imports.domain.MAX_FILE_BYTES
+import com.otusfoss.calendar.core.files.crc32
 import com.otusfoss.calendar.feature.imports.domain.PickedFile
 
 /** Unpacks raw DEFLATE [data] into the [size] bytes it holds; null when it is damaged. */
@@ -29,16 +29,17 @@ private fun ByteArray.entries(
     start: Int,
 ): List<PickedFile>? {
     var at = start
-    var room = MAX_FILE_BYTES.toLong()
+    var room = MAX_UNPACKED_BYTES
     val files = mutableListOf<PickedFile>()
     repeat(count) {
         if (int(at) != DIRECTORY_HEADER) return null
         val nameLength = short(at + ENTRY_NAME_LENGTH)
         val name = decodeToString(at + DIRECTORY_SIZE, at + DIRECTORY_SIZE + nameLength)
         if (name.isCalendar()) {
-            val bytes = unpacked(at, room)
-            room -= bytes?.size ?: 0
-            files += PickedFile(name.substringAfterLast('/'), bytes)
+            files += PickedFile(name.substringAfterLast('/'), unpacked(at, room))
+            // An entry that was tried counts also when it fails, so damaged ones cannot be tried without end.
+            val taken = maxOf(int(at + ENTRY_SIZE), int(at + ENTRY_PACKED_SIZE))
+            if (taken in 0..room) room -= taken
         }
         at += DIRECTORY_SIZE + nameLength + short(at + ENTRY_EXTRA_LENGTH) + short(at + ENTRY_COMMENT_LENGTH)
     }
@@ -48,29 +49,37 @@ private fun ByteArray.entries(
 /** macOS adds a hidden twin of each file under `__MACOSX`. */
 private fun String.isCalendar() = endsWith(".ics", ignoreCase = true) && !startsWith("__MACOSX/")
 
-/** What the entry at [at] of the directory holds; null when it takes more than [room] or is in no known format. */
+/**
+ * What the entry at [at] of the directory holds; null when it takes more than [room], is in no known
+ * format, or is not what the directory says it is.
+ */
 private fun ByteArray.unpacked(
     at: Int,
-    room: Long,
+    room: Int,
 ): ByteArray? {
     val packed = int(at + ENTRY_PACKED_SIZE)
     val size = int(at + ENTRY_SIZE)
     val header = int(at + ENTRY_HEADER)
     val encrypted = short(at + ENTRY_FLAGS) and 1 != 0
-    if (encrypted || packed < 0 || size !in 0..room) return null
+    if (encrypted || minOf(size, packed) < 0 || maxOf(size, packed) > room) return null
     val start = header + LOCAL_SIZE + short(header + LOCAL_NAME_LENGTH) + short(header + LOCAL_EXTRA_LENGTH)
     val data = copyOfRange(start, start + packed)
-    return when (short(at + ENTRY_FORMAT)) {
-        STORED -> data
-        DEFLATED -> inflate(data, size)
-        else -> null
-    }
+    val bytes =
+        when (short(at + ENTRY_FORMAT)) {
+            STORED -> data
+            DEFLATED -> inflate(data, size)
+            else -> null
+        }
+    return bytes?.takeIf { it.size == size && it.crc32() == int(at + ENTRY_CHECKSUM) }
 }
 
 private fun ByteArray.short(at: Int): Int =
     this[at].toUByte().toInt() or (this[at + 1].toUByte().toInt() shl Byte.SIZE_BITS)
 
 private fun ByteArray.int(at: Int): Int = short(at) or (short(at + 2) shl Short.SIZE_BITS)
+
+/** How much calendar text one archive may unpack to, which reading takes several times over in memory. */
+private const val MAX_UNPACKED_BYTES = 16 * 1024 * 1024
 
 private const val LOCAL_HEADER = 0x04034b50
 private const val DIRECTORY_HEADER = 0x02014b50
@@ -87,6 +96,7 @@ private const val LOCAL_NAME_LENGTH = 26
 private const val LOCAL_EXTRA_LENGTH = 28
 private const val ENTRY_FLAGS = 8
 private const val ENTRY_FORMAT = 10
+private const val ENTRY_CHECKSUM = 16
 private const val ENTRY_PACKED_SIZE = 20
 private const val ENTRY_SIZE = 24
 private const val ENTRY_NAME_LENGTH = 28
