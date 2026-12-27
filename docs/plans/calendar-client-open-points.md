@@ -234,6 +234,9 @@ features. These are smaller:
   deleted while its mail stayed. Declining takes it off for good.
 - An event that this device made, and that is deleted elsewhere before the next sync, stays on the device.
   Stalwart leaves out of its changes what was both created and deleted since the state the device has.
+- When the answer to a new event is lost and another device deletes the event before the retry, the
+  retry makes it again, and its guests are told again. The search by `uid` finds nothing either way, so
+  the app can't tell a deleted event from a request that never arrived.
 - The app stops asking the server every 30 seconds when one activity takes the place of another, as when
   `am start` clears the task. The old one's `onStop` comes after the new one's `onStart` and marks the app
   as hidden, until it leaves the screen and comes back.

@@ -151,8 +151,8 @@ It runs for the login's own account, when that has mail and `urn:ietf:params:jma
 - The request of step 3 also has `Email/changes` from the saved state, with `Email/get` for the new
   mails. A round without new mail costs nothing more.
 - Without a saved state, it has `Email/query` instead: the newest 250 mails with a file that arrived in
-  the last 90 days. The same is read when more mails changed than fit in one page of 256, or when the
-  server cannot say what changed.
+  the last 90 days, page by page when the server gives fewer per call. The same is read when more mails
+  changed than fit in one page of 256, or when the server cannot say what changed.
 - `Email/get` names the id, the mailboxes, From, the time it arrived, and the blob id, type, and size
   of each file. It never asks for the subject, the preview, or the text.
 - Only a new mail with a calendar file, or a move of a mail that is kept, needs further requests:
