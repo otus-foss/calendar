@@ -40,17 +40,6 @@ internal fun CacheWrite.putEvents(
     put(CacheKind.Event, CachedObject(accountId, id, event.json.toString()))
 }
 
-/** Makes [events] all that is kept of the account's events, as they were at [state]. */
-internal fun CacheWrite.replaceEvents(
-    accountId: String,
-    events: List<CalendarEvent>,
-    state: String?,
-) {
-    clear(CacheKind.Event, accountId)
-    putEvents(accountId, events)
-    putEventState(accountId, state)
-}
-
 /**
  * Saves that every event of the account was read as it was at [state]. With null, the next sync reads the
  * account in full.

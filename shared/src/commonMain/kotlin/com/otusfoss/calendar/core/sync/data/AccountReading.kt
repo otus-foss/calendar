@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.core.sync.data
 
+import com.otusfoss.calendar.core.cache.CacheKind
 import com.otusfoss.calendar.core.cache.CalendarCache
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.time.DeviceClock
@@ -104,12 +105,9 @@ internal class AccountReading(
         complete: Boolean,
     ) = session.commit {
         cache.save(account.loginId) {
-            if (complete) {
-                replaceEvents(account.accountId, events, state)
-            } else {
-                putEvents(account.accountId, events)
-                putEventState(account.accountId, null)
-            }
+            if (complete) clear(CacheKind.Event, account.accountId)
+            putEvents(account.accountId, events)
+            putEventState(account.accountId, state)
         }
         copy.update { it.replacingEvents(account, events, complete) }
     }

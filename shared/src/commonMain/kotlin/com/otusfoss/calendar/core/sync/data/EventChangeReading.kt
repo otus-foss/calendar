@@ -14,6 +14,9 @@ internal class EventChangeReading(
     private val cache: CalendarCache,
     private val copy: DeviceCopy,
 ) {
+    /** Whether the cache has every page so far. After a gap it keeps its old state, so the next sync asks again. */
+    private var allSaved = true
+
     /**
      * Applies the changes since [state], of which [answer] has the first page. Each page is saved
      * together with the state it leads to, under [name]. Gives the last of these states, or null when
@@ -62,11 +65,12 @@ internal class EventChangeReading(
         name: String,
         page: EventChangesPage,
     ) = session.commit {
-        cache.save(account.loginId) {
-            remove(CacheKind.Event, account.accountId, page.gone)
-            putEvents(account.accountId, page.changed)
-            putValue(name, page.newState)
-        }
+        allSaved = allSaved &&
+            cache.save(account.loginId) {
+                remove(CacheKind.Event, account.accountId, page.gone)
+                putEvents(account.accountId, page.changed)
+                putValue(name, page.newState)
+            }
         copy.update { it.withEvents(account, page.changed, page.gone) }
     }
 }
