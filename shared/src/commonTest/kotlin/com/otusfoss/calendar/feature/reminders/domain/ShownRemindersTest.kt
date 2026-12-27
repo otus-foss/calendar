@@ -39,15 +39,14 @@ class ShownRemindersTest {
     fun whatWasShownIsKnownForAWeekAfterItsEventEnds() =
         runTest {
             val fair = reminder("studio", "Print fair")
-            shown.add(listOf(fair), now)
+            shown.add(listOf(fair), emptyList(), now)
 
-            shown.add(emptyList(), now + 7.days)
+            shown.add(emptyList(), emptyList(), now + 7.days)
             assertTrue(fair in shown, "its end may still move, and it must not sound again")
 
-            shown.add(emptyList(), now + 8.days)
+            shown.add(emptyList(), emptyList(), now + 8.days)
             assertFalse(fair in shown)
-            assertEquals(setOf("last-check"), store.read().keys)
-            assertEquals(now + 8.days, shown.lastCheck)
+            assertEquals(emptySet(), store.read().keys)
         }
 
     @Test
@@ -56,11 +55,11 @@ class ShownRemindersTest {
             val racing = RacingStore(store)
             val shown = ShownReminders(racing)
             val fair = reminder("studio", "Print fair")
-            shown.add(listOf(fair), now)
+            shown.add(listOf(fair), emptyList(), now)
             // The removal starts after the check has read the store and before it writes it back.
             racing.afterRead = { launch(start = CoroutineStart.UNDISPATCHED) { shown.removed("studio") } }
 
-            shown.add(listOf(reminder("home", "Dinner")), now)
+            shown.add(listOf(reminder("home", "Dinner")), emptyList(), now)
             testScheduler.runCurrent()
 
             assertFalse(fair in shown)
@@ -71,12 +70,26 @@ class ShownRemindersTest {
         runTest {
             val fair = reminder("studio", "Print fair")
             val dinner = reminder("home", "Dinner")
-            shown.add(listOf(fair, dinner), now)
+            shown.add(listOf(fair, dinner), emptyList(), now)
 
             shown.removed("studio")
 
             assertFalse(fair in shown)
             assertTrue(dinner in shown)
+        }
+
+    @Test
+    fun removingTheLoginOfACopyForgetsThatCopy() =
+        runTest {
+            val fair = reminder("studio", "Print fair")
+            val copy = reminder("home", "Print fair")
+            shown.add(listOf(fair.copy(copies = listOf(copy.occurrence.key))), emptyList(), now)
+
+            shown.removed("home")
+
+            assertTrue(fair in shown)
+            assertFalse(copy in shown)
+            assertFalse(store.read().any { (mark, value) -> "home" in mark || "home" in value })
         }
 
     /** Runs [afterRead] once, after the next read. */

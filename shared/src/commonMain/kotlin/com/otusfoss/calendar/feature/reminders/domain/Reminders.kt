@@ -2,8 +2,12 @@ package com.otusfoss.calendar.feature.reminders.domain
 
 import com.otusfoss.calendar.core.events.domain.EventRepository
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
+import com.otusfoss.core.jmap.login.LoginLifecycle
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -37,8 +41,11 @@ class Reminders(
     private val device: ReminderDevice,
     private val shown: ShownReminders,
     private val context: CoroutineContext,
-) {
+) : LoginLifecycle {
     private val running = Mutex()
+
+    /** The days [follow] watches. Each check moves them on, as a change of the zone can set the date back. */
+    private val days = MutableStateFlow(reminderDays(device.clock.clock.now(), device.clock.zone()))
 
     suspend fun check() {
         withContext(context) {
@@ -46,16 +53,21 @@ class Reminders(
                 if (!sources.allRead()) return@withLock
                 val reminders = sources.events.reminders(device.clock)
                 val now = device.clock.clock.now()
-                if (device.notifications.allowed) post(reminders.filter { it.at <= now }, now)
+                val due = if (device.notifications.allowed) reminders.filter { it.at <= now } else emptyList()
+                if (device.notifications.allowed) post(due, now)
+                // Noted also while notifications are off, so one that comes due then still sounds later.
+                shown.add(due, planned = reminders.filter { it.at >= now }, now = now)
                 device.alarms.set(wakeTimes(reminders, now))
+                days.value = reminderDays(now, device.clock.zone())
             }
         }
     }
 
     /** Checks now and after every change of events, calendars, or the time zone, until cancelled. */
+    @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun follow() {
-        sources.events
-            .occurrences(reminderDays(device.clock.today()))
+        days
+            .flatMapLatest(sources.events::occurrences)
             .collectLatest {
                 delay(SETTLE)
                 check()
@@ -63,29 +75,36 @@ class Reminders(
     }
 
     /**
-     * One notification per event, from its latest due reminder. One that came due since the last
-     * check sounds; one that was past before, as of an event saved just now or right after signing
-     * in, is only noted as shown. One on screen is
-     * brought up to date without a sound, one the user cleared stays away, and one whose event no
-     * longer holds it goes, as when the event moved to later.
+     * One notification per event, from its latest due reminder. One that the device knew before it
+     * came due sounds; one that was past before, as of an event saved just now or right after
+     * signing in, is only noted as shown. One on screen is brought up to date without a sound, one
+     * the user cleared stays away, and one whose event no longer holds it goes, as when the event
+     * moved to later.
      */
     private suspend fun post(
         due: List<Reminder>,
         now: Instant,
     ) {
         val showing = device.notifications.showing()
-        val since = shown.lastCheck ?: now
         val events =
             due.groupBy { it.subject }.values.map { ofEvent ->
                 val latest = ofEvent.maxBy { it.at }
                 latest.copy(copies = ofEvent.flatMap { it.keys }.distinct() - latest.occurrence.key)
             }
         events.forEach { reminder ->
-            val sounds = reminder.at >= since && reminder !in shown
+            val sounds = (reminder.at >= now || shown.knew(reminder)) && reminder !in shown
             if (sounds || reminder.keys.any { it in showing }) device.notifications.show(reminder, silent = !sounds)
         }
         (showing - events.map { it.occurrence.key }.toSet()).forEach(device.notifications::remove)
-        shown.add(due, now)
+    }
+
+    /**
+     * Forgets the login and takes its notifications down. A check that runs meanwhile may still
+     * post one of them, so this waits for it and then checks again, without the login's events.
+     */
+    override suspend fun removed(loginId: String) {
+        running.withLock { shown.removed(loginId) }
+        check()
     }
 
     /**

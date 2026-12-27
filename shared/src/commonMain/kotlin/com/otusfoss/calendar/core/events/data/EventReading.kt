@@ -7,8 +7,10 @@ import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.MIDNIGHT
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import com.otusfoss.calendar.core.events.domain.ReminderTiming
 import com.otusfoss.calendar.core.events.domain.after
 import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.EventAlert
 import com.otusfoss.core.jmap.calendars.effectiveAlerts
 import com.otusfoss.core.jmap.calendars.period
 import com.otusfoss.core.jmap.calendars.recurrence.EventOccurrence
@@ -81,24 +83,45 @@ internal class EventReading(
     // The rule names its weekdays as this date shows them, and [EventEdit] writes them back by the same days.
     fun details(): EventDetails =
         EventDetails(
-            occurrence(),
-            stored.repeat(event.dayShift(zone), zone),
-            reminders(),
-            participation.people(),
+            occurrence = occurrence(),
+            repeat = stored.repeat(event.dayShift(zone), zone),
+            reminders = reminders(),
+            timing = reminderTiming(),
+            people = participation.people(),
             hasGuests = stored.hasGuests(),
             rule = stored.ruleFrom(occurrence),
         )
 
     fun reminders(): List<Duration> = event.reminderTimes(calendars.holding(key, event))
+
+    fun reminderTiming(): ReminderTiming {
+        val alerts = event.reminderAlerts(calendars.holding(key, event))
+        return ReminderTiming(
+            inHours =
+                alerts
+                    .groupBy { it.before }
+                    .filterValues { same -> same.none { it.inDays } }
+                    .keys
+                    .filterNotNullTo(HashSet()),
+            // The latest dismissal of a lead counts, so it comes last.
+            dismissed =
+                alerts
+                    .sortedBy { it.acknowledged }
+                    .mapNotNull { alert -> alert.acknowledged?.let { checkNotNull(alert.before) to it } }
+                    .toMap(),
+        )
+    }
 }
 
 /** How long before the start it reminds: its own, or the defaults of its [calendars] while it uses those. */
 internal fun CalendarEvent.reminderTimes(calendars: List<EventCalendar>): List<Duration> =
-    effectiveAlerts(calendars.mapNotNull { it.stored })
-        .filter { it.isReminder }
+    reminderAlerts(calendars)
         .mapNotNull { it.before }
         .distinct()
         .sorted()
+
+private fun CalendarEvent.reminderAlerts(calendars: List<EventCalendar>): List<EventAlert> =
+    effectiveAlerts(calendars.mapNotNull { it.stored }).filter { it.isReminder }
 
 /**
  * The rule as it is written, to make a deleted series again from [occurrence]; null where it would mean

@@ -8,6 +8,7 @@ import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.OccurrenceOrder
+import com.otusfoss.calendar.core.events.domain.ReminderTiming
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.events.domain.eventIdentity
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
@@ -47,8 +48,9 @@ class StoredEventRepository(
 
     override fun occurrences(days: LocalDateRange): Flow<List<Occurrence>> =
         snapshots
-            .map { snapshot -> snapshot.shown(days).map { Listed(it.occurrence(), it.reminders()) }.inOrder() }
-            .distinctUntilChanged()
+            .map { snapshot ->
+                snapshot.shown(days).map { Listed(it.occurrence(), it.reminders(), it.reminderTiming()) }.inOrder()
+            }.distinctUntilChanged()
             .map { listed -> listed.map { it.occurrence } }
             .flowOn(work)
 
@@ -144,6 +146,7 @@ class StoredEventRepository(
 private data class Listed(
     val occurrence: Occurrence,
     val reminders: List<Duration>,
+    val timing: ReminderTiming,
 )
 
 private fun List<Listed>.inOrder(): List<Listed> = sortedWith(compareBy(ListOrder) { it.occurrence })
