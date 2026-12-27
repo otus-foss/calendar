@@ -2,16 +2,25 @@ package com.otusfoss.calendar.core.events.data
 
 import com.otusfoss.calendar.core.events.domain.EventQuery
 import com.otusfoss.calendar.core.people.domain.Person
+import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.calendar.testing.ALEX_HOME
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 class EventSearchTest {
     private val events = EventsDevice()
@@ -116,6 +125,55 @@ class EventSearchTest {
                 found.map { it.key.recurrenceId },
             )
             assertEquals(4, search.titles(october).size)
+        }
+
+    @Test
+    fun aSeriesThatStartsYearsAheadShowsItsFirstDate() =
+        runTest {
+            val first = "2039-10-14T09:30:00"
+            server.putEvent(stored("Weekly", start = first, extra = arrayOf(rule("weekly"))))
+            with(events) { synced() }
+
+            assertEquals(
+                listOf(first),
+                events.searching().find(EventQuery("weekly")).first().map { it.key.recurrenceId },
+            )
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun anOpenSearchMovesOnWhenTheOccurrenceItShowsEnds() =
+        runTest {
+            server.putEvent(stored("Weekly", extra = arrayOf(rule("weekly"))))
+            with(events) { synced() }
+            var time = Instant.parse("2026-10-14T08:00:00Z")
+            val clock =
+                object : Clock {
+                    override fun now(): Instant = time
+                }
+            val search = StoredEventSearch(events.calendars, DeviceClock(clock) { ZURICH }, EmptyCoroutineContext)
+            var shown = emptyList<String?>()
+            backgroundScope.launch {
+                search.find(EventQuery("weekly")).collect { found -> shown = found.map { it.key.recurrenceId } }
+            }
+            runCurrent()
+            assertEquals(listOf("2026-10-14T09:30:00"), shown)
+
+            // 11:00 in Zurich, half an hour after the meeting ended.
+            time = Instant.parse("2026-10-14T09:00:00Z")
+            advanceTimeBy(2.minutes)
+
+            assertEquals(listOf("2026-10-21T09:30:00"), shown)
+        }
+
+    @Test
+    fun aColleagueWhoseAccountIsSharedCanStillBePicked() =
+        runTest {
+            events.device.alex.account("b", "nina@home.test", own = false).addCalendar("Nina", "home")
+            server.putEvent(meeting("Review", "nina@home.test"))
+            with(events) { synced() }
+
+            assertEquals(listOf(nina), events.searching().people.first())
         }
 
     @Test

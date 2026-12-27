@@ -18,6 +18,8 @@ internal data class EventCalendar(
     val addresses: List<String>,
     /** The name that goes with the default address. */
     val userName: String,
+    /** Whether its account is the user's own rather than one shared with them. */
+    val own: Boolean,
     /** The server's object, which holds the default alerts. */
     val stored: Calendar? = null,
 )
@@ -28,9 +30,13 @@ internal data class EventCalendars(
 ) {
     operator fun get(key: CalendarKey): EventCalendar? = calendars[key]
 
-    /** Every address the user has, lowercase. */
-    fun addresses(): Set<String> =
+    /**
+     * The addresses of the user's own accounts, lowercase. A shared account can name its owner's, who is
+     * someone else.
+     */
+    fun ownAddresses(): Set<String> =
         calendars.values
+            .filter { it.own }
             .flatMap { it.addresses }
             .map { it.bareAddress().lowercase() }
             .toSet()
@@ -57,8 +63,10 @@ internal fun CopyState.eventCalendars(): EventCalendars {
     return EventCalendars(
         calendarAccounts()
             .flatMap { account ->
-                val name = accounts[account.key]?.userName.orEmpty()
-                account.calendars.map { EventCalendar(it, account.addresses, name, stored[it.key]?.calendar()) }
+                val kept = accounts[account.key]
+                val name = kept?.userName.orEmpty()
+                val own = kept?.own != false
+                account.calendars.map { EventCalendar(it, account.addresses, name, own, stored[it.key]?.calendar()) }
             }.associateBy { it.shownAs.key },
     )
 }

@@ -4,6 +4,7 @@ import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarRepository
 import com.otusfoss.calendar.core.events.data.Participation
+import com.otusfoss.calendar.core.events.data.everyMinute
 import com.otusfoss.calendar.core.events.data.names
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.EventKey
@@ -23,14 +24,12 @@ import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.ParticipationStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -40,7 +39,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlin.coroutines.CoroutineContext
-import kotlin.time.Duration.Companion.minutes
 
 /**
  * The invitations among [events], in calendars the user has added and may answer in, as [calendars]
@@ -62,6 +60,7 @@ class StoredInvitationRepository(
             events.invitations,
             events.calendars.filterNotNull(),
             calendars.accounts.filterNotNull(),
+            // An invitation leaves when its event ends, which no change of the events says.
             everyMinute(),
         ) { stored, mailed, raw, accounts, _ -> waiting(stored.entries + mailed.entries, answerable(accounts, raw)) }
             .flowOn(work)
@@ -149,15 +148,6 @@ class StoredInvitationRepository(
         val title: String,
     )
 }
-
-/** An invitation leaves when its event ends, which no change of the events says. */
-private fun everyMinute(): Flow<Unit> =
-    flow {
-        while (true) {
-            emit(Unit)
-            delay(1.minutes)
-        }
-    }
 
 /** The calendars whose invitations the user can answer, with the addresses they take part as. */
 private fun answerable(

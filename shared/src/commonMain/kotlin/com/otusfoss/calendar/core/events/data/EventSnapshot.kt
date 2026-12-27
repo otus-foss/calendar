@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /** What events are read from, taken at one moment. */
@@ -73,3 +74,12 @@ internal fun DeviceClock.zones(): Flow<TimeZone> =
     }.distinctUntilChanged()
 
 private val ZONE_CHECK = 5.seconds
+
+/** Now and every minute, for what changes by the clock alone. */
+internal fun everyMinute(): Flow<Unit> =
+    flow {
+        while (true) {
+            emit(Unit)
+            delay(1.minutes)
+        }
+    }

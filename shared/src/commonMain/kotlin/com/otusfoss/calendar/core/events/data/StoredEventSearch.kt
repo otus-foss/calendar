@@ -12,6 +12,7 @@ import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
 import com.otusfoss.core.jmap.calendars.recurrence.occurrences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -35,7 +36,9 @@ class StoredEventSearch(
 
     override fun find(query: EventQuery): Flow<List<Occurrence>> {
         if (query.blank) return flowOf(emptyList())
-        return snapshots.map { it.found(query) }.distinctUntilChanged().flowOn(work)
+        // Without days a series shows its next date, which passes while nothing of the events changes.
+        val read = if (query.days != null) snapshots else snapshots.combine(everyMinute()) { snapshot, _ -> snapshot }
+        return read.map { it.found(query) }.distinctUntilChanged().flowOn(work)
     }
 
     override val people: Flow<List<Person>> =
@@ -84,7 +87,7 @@ class StoredEventSearch(
     }
 
     private suspend fun EventSnapshot.known(): List<Person> {
-        val mine = calendars.addresses()
+        val mine = calendars.ownAddresses()
         return index
             .of(events)
             .values
@@ -116,8 +119,10 @@ private fun nextOrLast(
 ): Occurrence? {
     val today = now.date
     val from = today.plusDays(-ZONE_DAYS)
+    // A series that starts later is looked for from its start, which a window from today may not reach.
+    val ahead = maxOf(today, span.first)
 
-    fun upcoming(days: Int) = read(from, today.plusDays(days)).find { it.time.end > now }
+    fun upcoming(days: Int) = read(from, ahead.plusDays(days)).find { it.time.end > now }
     val over = span.last?.let { it < from } == true
     val next = if (over) null else REACH.firstNotNullOfOrNull(::upcoming)
     return next
@@ -125,7 +130,7 @@ private fun nextOrLast(
         ?: read(span.first.plusDays(-ZONE_DAYS), maxOf(today, span.first.plusDays(REACH.last()))).lastOrNull()
 }
 
-// How many days from today an occurrence is looked for, a wider window each time none is found.
+// How many days from today, or from a later start, an occurrence is looked for, a wider window each time none is found.
 private val REACH = listOf(NEAR, A_YEAR, TEN_YEARS)
 
 private const val NEAR = 40
