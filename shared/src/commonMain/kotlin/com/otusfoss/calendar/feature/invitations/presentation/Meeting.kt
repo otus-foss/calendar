@@ -4,6 +4,7 @@ import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.EventDraft
 import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
+import com.otusfoss.calendar.core.events.domain.toDraft
 import com.otusfoss.calendar.core.people.domain.Attendee
 import com.otusfoss.calendar.core.people.domain.Availability
 import com.otusfoss.calendar.core.people.domain.Person
@@ -106,15 +107,5 @@ internal class Meeting(
     fun columns(dates: DateFormatter) = availabilityColumns(time.start.date, others, state.people, known, names, dates)
 
     /** The event with the people and the time as they are now. */
-    fun draft(): EventDraft =
-        EventDraft(
-            key = event.key,
-            calendar = event.calendar,
-            title = event.title,
-            time = state.moved ?: event.time,
-            place = event.place.orEmpty(),
-            repeat = details.repeat,
-            reminders = details.reminders,
-            people = sending,
-        )
+    fun draft(): EventDraft = details.toDraft().copy(time = state.moved ?: event.time, people = sending)
 }

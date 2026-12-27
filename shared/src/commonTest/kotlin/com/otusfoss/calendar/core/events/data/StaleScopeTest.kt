@@ -1,11 +1,13 @@
 package com.otusfoss.calendar.core.events.data
 
 import com.otusfoss.calendar.core.events.domain.SeriesScope
+import com.otusfoss.calendar.core.events.domain.toDraft
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.minutes
 
 /** Another device makes an event a series, or ends one, after a change of it was started here. */
 class StaleScopeTest {
@@ -71,5 +73,20 @@ class StaleScopeTest {
             assertEquals(ChangeResult.Refused, repository.save(draft, SeriesScope.Following))
 
             assertEquals(listOf("Standup"), repository.titles())
+        }
+
+    @Test
+    fun aChangeThatArrivesBetweenADraftAndItsSaveStays() =
+        runTest {
+            events.server.putEvent(single, "s")
+            val repository = with(events) { synced() }
+            val shown = repository.details(repository.listed().single().key)
+            val draft = shown.toDraft().copy(reminders = listOf(15.minutes))
+            changeElsewhere(JsonObject(single + ("title" to text("Retro"))))
+
+            repository.save(draft)
+
+            assertEquals(listOf("Retro"), events.server.titles())
+            assertEquals(listOf(15.minutes), repository.details(repository.listed().single().key).reminders)
         }
 }

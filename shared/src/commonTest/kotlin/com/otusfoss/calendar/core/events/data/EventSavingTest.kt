@@ -274,4 +274,19 @@ class EventSavingTest {
                     ?.accountId,
             )
         }
+
+    @Test
+    fun anEventOfTwoCalendarsMovesToTheOneThatIsPicked() =
+        runTest {
+            server.addCalendar("Work", "work")
+            val both = JsonObject(mapOf("home" to flag(true), "work" to flag(true)))
+            server.putEvent(stored("Talk", extra = arrayOf("calendarIds" to both)), "t")
+            val repository = with(events) { synced() }
+            val talk = repository.titled("Talk")
+            val other = if (talk.calendar.id == "home") "work" else "home"
+
+            repository.edit(talk) { it.copy(calendar = it.calendar.copy(id = other)) }
+
+            assertEquals(JsonObject(mapOf(other to flag(true))), serverEvent("t")["calendarIds"])
+        }
 }

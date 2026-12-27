@@ -129,9 +129,12 @@ class EventFormState(
                 .withCalendars
         }
 
+    /** A series that is made again needs a rule it can be made with; a single date of one needs none. */
+    private val lacksRule: Boolean get() = gone && !goneAlone && draft?.losesRule == true
+
     /** An existing event waits for its stored values, so a save never drops who is invited. */
     val canSave: Boolean get() =
-        choices.calendars.any { it.key == form?.calendar } && (key == null || gone || stored != null)
+        choices.calendars.any { it.key == form?.calendar } && (key == null || gone || stored != null) && !lacksRule
 
     val today: LocalDate get() = sources.clock.today()
 

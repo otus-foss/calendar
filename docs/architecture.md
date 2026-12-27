@@ -92,7 +92,9 @@ The event page closes when its event is deleted elsewhere while the page is open
 user's answer it shows the invitation page, also for an [invitation that is only in a
 mail](invitations.md#invitations-that-are-only-in-a-mail). After the answer it shows the event, and on someone else's event the
 answer bar takes the place of the edit bar. The event form stays open over a deleted event, and Save makes it again
-as a new one, without its guests; one time of a series that goes on comes back alone.
+as a new one, without its guests; one time of a series that goes on comes back alone. A rule the app cannot make
+comes back with it, and where that rule would mean something else, such as after the date changed, Save waits until
+another repeat is picked.
 
 Another device can change an event while a question or a form is open here. Saving puts only the user's own changes
 over the event as it is by then, so a guest taken off elsewhere stays off. What is asked follows the event too: one that

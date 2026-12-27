@@ -21,6 +21,7 @@ import kotlinx.datetime.atTime
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
+import kotlinx.serialization.json.JsonObject
 import kotlin.time.Duration
 
 /**
@@ -85,6 +86,7 @@ internal class EventReading(
             reminders(),
             participation.people(),
             hasGuests = stored.hasGuests(),
+            rule = stored.ruleFrom(occurrence),
         )
 
     fun reminders(): List<Duration> = event.reminderTimes(calendars.holding(key, event))
@@ -97,6 +99,16 @@ internal fun CalendarEvent.reminderTimes(calendars: List<EventCalendar>): List<D
         .mapNotNull { it.before }
         .distinct()
         .sorted()
+
+/**
+ * The rule as it is written, to make a deleted series again from [occurrence]; null where it would mean
+ * something else there: a date that reads differently than the rule names it, or a count already begun.
+ */
+private fun CalendarEvent.ruleFrom(occurrence: EventOccurrence): String? {
+    val written = json["recurrenceRule"] as? JsonObject ?: return null
+    val counted = "count" in written && occurrence.recurrenceId != json.localStart()
+    return written.toString().takeIf { occurrence.start == occurrence.recurrenceId && !counted }
+}
 
 /** The key of this occurrence of the event [event]. */
 internal fun EventOccurrence.keyIn(event: EventKey) = OccurrenceKey(event, recurrenceId?.let(::recurrenceText))

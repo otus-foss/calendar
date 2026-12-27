@@ -18,4 +18,6 @@ data class EventDetails(
     val hasGuests: Boolean = people.any { !it.me && !it.organizer },
     /** Whether it is all that is left of a series that was ended, and not the date that was asked for. */
     val otherDate: Boolean = false,
+    /** The rule of [Repeat.Custom] as it is written; null where it would not mean the same from this date. */
+    val rule: String? = null,
 )

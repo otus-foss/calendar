@@ -15,6 +15,7 @@ import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.events.domain.readOccurrence
 import com.otusfoss.calendar.core.events.domain.saved
+import com.otusfoss.calendar.core.events.domain.toDraft
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
 import com.otusfoss.calendar.core.sync.presentation.Refusal
 import kotlinx.coroutines.CoroutineScope
@@ -163,16 +164,3 @@ class AskedChange(
 
 /** What stands in the rule's place where the reminders are what was picked. */
 private const val REMINDERS = "reminders"
-
-/** The event as the form would have it, to change one of its values. */
-internal fun EventDetails.toDraft(): EventDraft =
-    EventDraft(
-        key = occurrence.key,
-        calendar = occurrence.calendar,
-        title = occurrence.title,
-        time = occurrence.time,
-        place = occurrence.place.orEmpty(),
-        repeat = repeat,
-        reminders = reminders,
-        people = people.filterNot { it.me || it.organizer }.map { it.person },
-    )

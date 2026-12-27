@@ -21,4 +21,27 @@ data class EventDraft(
     val people: List<Person> = emptyList(),
     /** The form it was typed in, as text to offer again if the event cannot be saved; empty without one. */
     val form: List<String> = emptyList(),
+    /**
+     * The event as it was when the draft was made of it: only what differs from that is a change. Null
+     * compares with the event as it is when it is saved.
+     */
+    val before: EventDraft? = null,
+    /** The rule of [Repeat.Custom] as it was written, for a deleted series that is made again. */
+    val rule: String? = null,
 )
+
+/** The event as a draft that changes nothing yet, to copy a change over. */
+fun EventDetails.toDraft(): EventDraft {
+    val now =
+        EventDraft(
+            key = occurrence.key,
+            calendar = occurrence.calendar,
+            title = occurrence.title,
+            time = occurrence.time,
+            place = occurrence.place.orEmpty(),
+            repeat = repeat,
+            reminders = reminders,
+            people = people.filterNot { it.me || it.organizer }.map { it.person },
+        )
+    return now.copy(before = now)
+}

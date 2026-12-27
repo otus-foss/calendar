@@ -3,9 +3,11 @@ package com.otusfoss.calendar.feature.event.presentation
 import com.otusfoss.calendar.core.cache.CacheKind
 import com.otusfoss.calendar.core.cache.CachedObject
 import com.otusfoss.calendar.core.events.data.listed
+import com.otusfoss.calendar.core.events.data.number
 import com.otusfoss.calendar.core.events.data.rule
 import com.otusfoss.calendar.core.events.data.stored
 import com.otusfoss.calendar.core.events.data.text
+import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.testing.ALEX_HOME
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -152,5 +154,37 @@ class EventFormSyncTest {
             with(open) { arrives() }
 
             assertFalse(form.canSave)
+        }
+
+    private fun fortnightly() = stored("Standup", extra = arrayOf(rule("weekly", "interval" to number(2))))
+
+    @Test
+    fun aDeletedSeriesComesBackWithARuleTheFormCannotMake() =
+        runTest {
+            start(fortnightly())
+            val form = renaming(0)
+            val restored = with(open) { form(repository.listed()[0].key, form.saved()) }
+
+            server.removeEvent("s")
+            with(open) { arrives() }
+            restored.save()
+            open.send()
+
+            assertEquals(listOf("14 09:30 Retro", "28 09:30 Retro"), open.rows())
+        }
+
+    @Test
+    fun aRuleThatHoldsOnlyFromItsDateWaitsForAnotherRepeatOnceTheDateChanged() =
+        runTest {
+            start(fortnightly())
+            val form = renaming(0)
+            form.edit { movedTo(LocalDate(2026, 10, 15)) }
+
+            server.removeEvent("s")
+            with(open) { arrives() }
+
+            assertFalse(form.canSave)
+            form.edit { copy(repeat = Repeat.Never) }
+            assertEquals(true, form.canSave)
         }
 }

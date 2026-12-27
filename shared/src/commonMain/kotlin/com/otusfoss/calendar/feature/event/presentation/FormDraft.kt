@@ -9,6 +9,7 @@ import com.otusfoss.calendar.core.events.domain.EventDraft
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.domain.RepeatUnit
+import com.otusfoss.calendar.core.events.domain.toDraft
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -21,6 +22,8 @@ internal data class FormDraft(
     val opened: EventForm,
     /** Whether the event was one date of a series as the form opened. */
     val repeats: Boolean = false,
+    /** The custom rule of the event as it was written, see [EventDetails.rule]. */
+    val rule: String? = null,
 ) {
     val changed: Boolean get() = form.copy(reminderPicked = false) != opened.copy(reminderPicked = false)
 
@@ -37,6 +40,10 @@ internal data class FormDraft(
      */
     fun scopeQuestion(guests: Boolean): FormQuestion.Scope =
         FormQuestion.Scope(fitsOneEvent(), following = !(guests && onlyReminders))
+
+    /** Whether a series made again from the form would lose its custom rule, which holds only from its date. */
+    val losesRule: Boolean
+        get() = form.repeat is Repeat.Custom && (rule == null || form.time.start != opened.time.start)
 
     /** Whether [found] is another date than the opened one: its series was ended, which keeps only the first. */
     fun wentWithSeries(found: EventDetails): Boolean = repeats && found.otherDate
@@ -80,17 +87,17 @@ internal data class FormDraft(
     ): EventDraft {
         val title = form.title.trim()
         val place = form.place.trim()
-        val before =
+        val now =
             stored?.toDraft()
                 ?: return EventDraft(key, picked, title, form.time, place, form.repeat, form.reminders)
-        return before.copy(
-            calendar = if (form.calendar == opened.calendar) before.calendar else picked,
-            title = if (form.title == opened.title) before.title else title,
-            time = if (form.time == opened.time) before.time else form.time,
-            place = if (form.place == opened.place) before.place else place,
+        return now.copy(
+            calendar = if (form.calendar == opened.calendar) now.calendar else picked,
+            title = if (form.title == opened.title) now.title else title,
+            time = if (form.time == opened.time) now.time else form.time,
+            place = if (form.place == opened.place) now.place else place,
             // A rule that only followed the day is saved as it was: the series and its exceptions move with the time.
-            repeat = if (ruleFollows) before.repeat else form.repeat,
-            reminders = if (form.reminders == opened.reminders) before.reminders else form.reminders,
+            repeat = if (ruleFollows) now.repeat else form.repeat,
+            reminders = if (form.reminders == opened.reminders) now.reminders else form.reminders,
         )
     }
 
@@ -103,25 +110,33 @@ internal data class FormDraft(
         alone: Boolean,
     ): EventDraft {
         val kept = if (alone && ruleFollows) copy(form = form.copy(repeat = Repeat.Never)) else this
-        return kept.eventDraft(key = null, picked, stored = null)
+        val draft = kept.eventDraft(key = null, picked, stored = null)
+        return draft.copy(rule = rule.takeIf { draft.repeat is Repeat.Custom && !losesRule })
     }
 
     /** The draft as text, which survives the screen turning and the process ending. */
-    fun encoded(): List<String> = listOf(repeats.toString()) + form.encoded() + opened.encoded()
+    fun encoded(): List<String> = listOf(repeats.toString()) + form.encoded() + opened.encoded() + listOfNotNull(rule)
 
     companion object {
         fun starting(
             form: EventForm,
             repeats: Boolean = false,
-        ): FormDraft = FormDraft(form, form, repeats)
+            rule: String? = null,
+        ): FormDraft = FormDraft(form, form, repeats, rule)
 
-        fun editing(details: EventDetails): FormDraft = starting(EventForm.of(details), details.occurrence.repeats)
+        fun editing(details: EventDetails): FormDraft =
+            starting(EventForm.of(details), details.occurrence.repeats, details.rule)
 
         /** What [encoded] wrote; null for the empty list of a form that had not opened. */
         fun decoded(lines: List<String>): FormDraft? {
             if (lines.isEmpty()) return null
-            val (form, opened) = lines.drop(1).chunked(FIELDS).map(::decodedForm)
-            return FormDraft(form, opened, lines.first().toBoolean())
+            val (form, opened) =
+                lines
+                    .drop(1)
+                    .chunked(FIELDS)
+                    .take(2)
+                    .map(::decodedForm)
+            return FormDraft(form, opened, lines.first().toBoolean(), lines.getOrNull(1 + 2 * FIELDS))
         }
     }
 }
