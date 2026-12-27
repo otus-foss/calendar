@@ -266,6 +266,7 @@ Removing the login drops its forms.
 Until the server answers, the settings keep the choices before it (`earlierDefaults`), the last
 confirmed one first. A refusal, also one that comes after a restart, goes back to one of them. It
 follows `UserCalendar.defaultWaits` for the late answers, since a `RefusedChange` names no calendar.
+Picks of one account go out in the order they were made, so one that fails cannot overtake a later one.
 
 ### Holds
 

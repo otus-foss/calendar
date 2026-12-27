@@ -101,10 +101,15 @@ internal data class WaitingChange(
 
     val ref: ObjectRef get() = ObjectRef(account, kind, target)
 
-    /** The objects whose earlier changes go first: its own, and the one it is made from. */
+    /**
+     * The objects whose earlier changes go first: its own, the one it is made from, and for a pick of
+     * the default calendar the account's earlier picks, so that the last one stands.
+     */
     val follows: List<ObjectRef> get() {
         val create = action as? ChangeAction.Create
-        return listOfNotNull(ref, create?.split?.ref, create?.moved?.ref)
+        // No object has an empty id.
+        val default = ObjectRef(account, ObjectKind.Calendar, "").takeIf { action == ChangeAction.MakeDefault }
+        return listOfNotNull(ref, default, create?.split?.ref, create?.moved?.ref)
     }
 }
 

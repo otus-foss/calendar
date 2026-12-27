@@ -170,6 +170,23 @@ class StoredCalendarRepositoryTest {
         }
 
     @Test
+    fun aDefaultThatFailsDoesNotOvertakeALaterPick() =
+        runTest {
+            server.addCalendar("Work", "work")
+            val repository = synced()
+            device.alex.methodError = { _, arguments ->
+                "serverFail".takeIf { arguments["onSuccessSetIsDefault"] == JsonPrimitive("work") }
+            }
+            repository.makeDefault(CalendarKey(ALEX_ACCOUNT, "work"))
+
+            repository.makeDefault(ALEX_HOME)
+            device.alex.methodError = { _, _ -> null }
+            repository.rename(ALEX_HOME, "Family")
+
+            assertEquals(JsonPrimitive(true), server.calendars.getValue("home")["isDefault"])
+        }
+
+    @Test
     fun aServerThatDoesNotMoveTheDefaultRefused() =
         runTest {
             server.addCalendar("Work", "work")
