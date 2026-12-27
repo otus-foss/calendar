@@ -2,6 +2,7 @@ package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.core.jmap.JmapException
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Creates the later part of the series [source] names, from what that series is now, so that a date
@@ -44,9 +45,30 @@ internal suspend fun CalendarAccountCalls.createMoved(
         } catch (expected: JmapException) {
             return Delivery.Unread
         }
-    val properties = there?.list?.firstOrNull()?.let { action.movedFrom(it) }
-    return if (properties == null) refused() else create(change, properties, copy)
+    val now = there?.list?.firstOrNull()
+    val properties = now?.let { action.movedFrom(it) }
+    return if (now == null || properties == null) {
+        refused()
+    } else {
+        copy.update { it.remembering(change, source, now.json) }
+        create(change, properties, copy)
+    }
 }
+
+/** Has the delete that waits for [create] remember that the copy was made from [copied]. */
+private fun CopyState.remembering(
+    create: WaitingChange,
+    source: MoveSource,
+    copied: JsonObject,
+): CopyState =
+    copy(
+        waiting =
+            waiting.map {
+                val delete = it.action as? ChangeAction.Destroy
+                val waits = delete != null && it.needs == create.id && it.ref == source.ref
+                if (waits) it.copy(action = delete.copy(copied = copied)) else it
+            },
+    )
 
 /** A failed reading [here], in the account of the change, may say that its server takes nothing now. */
 private fun JmapException.unread(here: Boolean): Delivery {

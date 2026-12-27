@@ -235,8 +235,9 @@ That is the time between two requests, or longer if the connection is lost right
 A move into another account remembers where the event was and what the move changes (`MoveSource`). The
 copy goes out after the earlier changes of the original. Right before that, the original is read, and the
 copy is made from it, so what others changed or cancelled comes along. The move is refused when the
-original is gone or a single event repeats by then, and it waits while the original cannot be read. What
-others change between the copy and the delete of the original is lost, as after a split.
+original is gone or a single event repeats by then, and it waits while the original cannot be read. The
+delete remembers what the copy was made from. When the original reads differently by then, it stays, the
+copy is deleted again, and the move counts as refused, so nothing others wrote is lost.
 
 A new calendar shows at once but takes no events until the server has it.
 

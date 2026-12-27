@@ -185,6 +185,26 @@ class EventMoveTest {
         }
 
     @Test
+    fun aChangeAfterTheCopyWasMadeKeepsTheOriginalAndTakesTheCopyBack() =
+        runTest {
+            val lunch = server.putEvent(event("Lunch"))
+            val calendars = start(device)
+            calendars.sync.refresh()
+            val room = "description" to JsonPrimitive("Room 942")
+            device.alex.losesAnswer = { "CalendarEvent/set" in it }
+            assertEquals(ChangeResult.Waiting, calendars.events.save { move(alexEvent(lunch), NINA_HOME) })
+            device.alex.losesAnswer = { false }
+            // The delete got no answer and never arrived, and another device wrote to the original since.
+            server.putEvent(JsonObject(event("Lunch") + room), lunch)
+
+            calendars.sync.refresh()
+            calendars.sync.refresh()
+
+            assertEquals(room.second, server.events.getValue(lunch)["description"])
+            assertEquals(emptyList(), ninasTitles())
+        }
+
+    @Test
     fun aMoveThatStillWaitsIsRefusedOnceTheEventIsDeletedElsewhere() =
         runTest {
             val lunch = server.putEvent(event("Lunch"))

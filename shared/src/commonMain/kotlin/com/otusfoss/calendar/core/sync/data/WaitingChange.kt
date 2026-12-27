@@ -58,6 +58,8 @@ internal sealed interface ChangeAction {
     data class Destroy(
         /** Whether the user deleted one event, so that a series made of it since stays. */
         val single: Boolean = false,
+        /** For a move, the event as the copy was made from it; one that reads differently stays. */
+        val copied: JsonObject? = null,
     ) : ChangeAction
 
     /** Makes a calendar its account's default. */

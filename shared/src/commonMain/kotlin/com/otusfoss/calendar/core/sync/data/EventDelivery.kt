@@ -37,7 +37,7 @@ private suspend fun CalendarAccountCalls.send(
         }
 
         is ChangeAction.Destroy -> {
-            destroy(change, action.single, serverId, copy)
+            destroy(change, action, serverId, copy)
         }
 
         ChangeAction.MakeDefault -> {
@@ -130,14 +130,17 @@ private suspend fun CalendarAccountCalls.patch(
 
 private suspend fun CalendarAccountCalls.destroy(
     change: WaitingChange,
-    single: Boolean,
+    action: ChangeAction.Destroy,
     serverId: String,
     copy: DeviceCopy,
 ): Delivery {
-    // A change that nobody was asked about never goes to a whole series.
-    val answer = if (single) eventNow(serverId) else null
-    val series = answer?.list?.firstOrNull()?.takeIf { it.isRecurring }
-    if (series != null) return change.shows(series, accepted = false)
+    val answer = if (action.single || action.copied != null) eventNow(serverId) else null
+    val now = answer?.list?.firstOrNull()
+    // A change that nobody was asked about never goes to a whole series, and an original that
+    // others changed since its copy was made stays, so the move is taken back.
+    val spared =
+        now?.takeIf { (action.single && it.isRecurring) || (action.copied != null && it.json != action.copied) }
+    if (spared != null) return change.shows(spared, accepted = false)
     copy.update { it.markingSent(change.id) }
     val (set, _) = setEvents(destroy = serverId, notify = change.notify, ifInState = answer?.state)
     val error = set.notDestroyed[serverId]
