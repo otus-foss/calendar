@@ -18,6 +18,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** What another device does while the form of an event is open. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -184,7 +185,9 @@ class EventFormSyncTest {
             with(open) { arrives() }
 
             assertFalse(form.canSave)
+            assertTrue(form.lacksRule)
             form.edit { copy(repeat = Repeat.Never) }
             assertEquals(true, form.canSave)
+            assertFalse(form.lacksRule)
         }
 }

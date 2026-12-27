@@ -94,7 +94,8 @@ mail](invitations.md#invitations-that-are-only-in-a-mail). After the answer it s
 answer bar takes the place of the edit bar. The event form stays open over a deleted event, and Save makes it again
 as a new one, without its guests; one time of a series that goes on comes back alone. A rule the app cannot make
 comes back with it, and where that rule would mean something else, such as after the date changed, Save waits until
-another repeat is picked.
+another repeat is picked. A line above the bar then says "This repeat can't be saved again", and its Change repeat
+opens the repeats.
 
 Another device can change an event while a question or a form is open here. Saving puts only the user's own changes
 over the event as it is by then, so a guest taken off elsewhere stays off. What is asked follows the event too: one that

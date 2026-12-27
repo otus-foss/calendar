@@ -23,16 +23,20 @@ import com.otusfoss.core.dateformat.formatLongDay
 import com.otusfoss.core.designsystem.calendar.controls.elements.CalendarChip
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_check
+import com.otusfoss.core.designsystem.resources.symbol_error
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBar
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
 import com.otusfoss.core.designsystem.shared.actionbar.components.BarAction
 import com.otusfoss.core.designsystem.shared.actionbar.components.BarContext
+import com.otusfoss.core.designsystem.shared.actionbar.components.BarNotice
 import com.otusfoss.core.designsystem.shared.actionbar.components.BarToken
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.ConfirmDialog
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
+import com.otusfoss.core.designsystem.shared.rows.components.Collapsible
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
+import com.otusfoss.core.designsystem.theme.tokens.overlays.ActionBarTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 
 /** A new event, or one being changed. The bar says when it is and saves it. */
@@ -47,7 +51,7 @@ fun EventFormScreen(state: EventFormState) {
         pick = picked
     }
     ActionBarHost(
-        bar = form?.let { shown -> { SaveBar(state, shown) } },
+        bar = form?.let { shown -> { FormBar(state, shown) { open(FormPick.Repeat) } } },
         Modifier.fillMaxSize().belowControlPanel(),
     ) { barPadding ->
         Subpage(
@@ -83,6 +87,28 @@ private fun FormCalendarChip(
         FolderColor.nearest(calendar?.color),
         onClick = onPick.takeIf { choosable },
     )
+}
+
+/** The Save bar, under the reason when a repeat the form cannot make again keeps Save off. */
+@Composable
+private fun FormBar(
+    state: EventFormState,
+    form: EventForm,
+    onChangeRepeat: () -> Unit,
+) {
+    Column {
+        Collapsible(state.lacksRule) {
+            BarNotice(
+                Res.drawable.symbol_error,
+                "This repeat can't be saved again",
+                "Change repeat",
+                onChangeRepeat,
+                Modifier.padding(bottom = ActionBarTokens.gap),
+                wraps = true,
+            )
+        }
+        SaveBar(state, form)
+    }
 }
 
 @Composable
