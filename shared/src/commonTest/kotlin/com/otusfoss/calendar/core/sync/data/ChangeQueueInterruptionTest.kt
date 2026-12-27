@@ -154,4 +154,82 @@ class ChangeQueueInterruptionTest {
             assertEquals(false, calendars.sendWaiting())
             assertEquals(emptyList(), server.titles())
         }
+
+    /** Saves a new event, and gives its key with the id the server knows it by. */
+    private suspend fun DeviceCalendars.made(title: String): Pair<EventKey, String> {
+        lateinit var key: EventKey
+        events.save { key = create(ALEX_HOME, event(title)) }
+        return key to server.events.keys.last()
+    }
+
+    @Test
+    fun anEventMadeHereAndDeletedElsewhereBeforeTheNextSyncGoes() =
+        runTest {
+            server.history.omitsShortLived = true
+            val calendars = synced()
+            val (lunch, id) = calendars.made("Lunch")
+            server.removeEvent(id)
+            val walk = server.putEvent(event("Walk"))
+
+            calendars.sync.refresh()
+
+            assertNull(calendars.title(lunch))
+            assertEquals("Walk", calendars.title(alexEvent(walk)))
+            val restarted = start(device).also { it.sync.refresh() }
+            assertNull(restarted.title(lunch))
+        }
+
+    @Test
+    fun anEventDeletedWhileItsChangeIsReadGoesAtTheNextSync() =
+        runTest {
+            val calendars = synced()
+            calendars.made("Walk")
+            calendars.sync.refresh()
+            val (lunch, id) = calendars.made("Lunch")
+            device.alex.beforeAnswer = {
+                if (it == listOf("CalendarEvent/get") && id in server.events) server.removeEvent(id)
+            }
+            calendars.sync.refresh()
+
+            device.alex.beforeAnswer = {}
+            calendars.sync.refresh()
+
+            assertNull(calendars.title(lunch))
+        }
+
+    @Test
+    fun aSyncCutBeforeTheServerSaidWhatIsGoneDeletesNothing() =
+        runTest {
+            server.history.omitsShortLived = true
+            val calendars = synced()
+            val (lunch, id) = calendars.made("Lunch")
+            server.removeEvent(id)
+            device.alex.losesAnswer = { it == listOf("CalendarEvent/get") }
+
+            calendars.sync.refresh()
+
+            assertEquals("Lunch", calendars.title(lunch))
+            device.alex.losesAnswer = { false }
+            calendars.sync.refresh()
+            assertNull(calendars.title(lunch))
+        }
+
+    @Test
+    fun whatWaitsToBeSentStays() =
+        runTest {
+            server.history.omitsShortLived = true
+            val calendars = synced()
+            val (lunch, id) = calendars.made("Lunch")
+            val held = calendars.events.hold { patch(lunch, titled("Dinner")) }
+            lateinit var walk: EventKey
+            calendars.events.hold { walk = create(ALEX_HOME, event("Walk")) }
+            server.removeEvent(id)
+
+            calendars.sync.refresh()
+
+            assertEquals("Dinner", calendars.title(lunch))
+            assertEquals("Walk", calendars.title(walk))
+            held.send()
+            assertNull(calendars.title(lunch))
+        }
 }

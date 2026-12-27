@@ -23,13 +23,30 @@ internal class EventChangeReading(
         name: String,
         state: String,
         answer: AccountAnswer,
-    ): String? = apply(name, state, pageOrNull { answer.changes() })
+    ): String? = apply(name, state, pageOrNull { answer.changes() }?.let { withLost(state, it) })
 
     /** Asks for the changes since [state] and applies them in the same way. */
     suspend fun apply(
         name: String,
         state: String,
     ): String? = apply(name, state, pageOrNull { calls.changes(state) })
+
+    /**
+     * [page] with the events made here that are gone: `/changes` may leave out one made and deleted since [state]
+     * (RFC 8620, section 5.2). An event with a waiting change is left to that change.
+     */
+    private suspend fun withLost(
+        state: String,
+        page: EventChangesPage,
+    ): EventChangesPage {
+        if (page.newState == state) return page
+        val now = copy.read()
+        val waiting = now.waiting.mapTo(HashSet()) { it.target }
+        val listed = page.changed.mapTo(HashSet()) { it.id }
+        val made = now.names[account].orEmpty().filter { (id, target) -> id !in listed && target !in waiting }
+        val lost = made.keys.chunked(calls.getBatch).flatMap { calls.missing(it) }
+        return EventChangesPage(page.oldState, page.newState, page.hasMore, page.changed, page.gone + lost)
+    }
 
     private suspend fun apply(
         name: String,

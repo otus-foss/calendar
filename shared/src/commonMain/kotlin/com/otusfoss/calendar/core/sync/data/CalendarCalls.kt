@@ -154,6 +154,10 @@ internal class CalendarAccountCalls(
     suspend fun events(ids: List<String>): List<CalendarEvent> =
         connection.call(GetMethod(CalendarEventType, accountId, JmapIds.Of(ids))).list
 
+    /** Which of the events [ids], at most [getBatch], the account no longer has. */
+    suspend fun missing(ids: List<String>): List<String> =
+        connection.call(GetMethod(CalendarEventType, accountId, JmapIds.Of(ids), listOf("id"))).notFound
+
     suspend fun eventsWithUid(uid: String): List<CalendarEvent> {
         val filter = JmapFilter.Condition(buildJsonObject { put("uid", JsonPrimitive(uid)) })
         return connection

@@ -11,6 +11,9 @@ class FakeHistory(
     /** `/changes` cannot go back before this state, as after the server lost its history. */
     var forgotten = 0
 
+    /** Whether `/changes` leaves out what was made and deleted since, as RFC 8620, section 5.2 allows. */
+    var omitsShortLived = false
+
     private val log = mutableListOf<Entry>()
 
     fun record(
