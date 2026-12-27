@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.core.events.data
 
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import com.otusfoss.calendar.core.events.domain.after
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.period
 import com.otusfoss.core.jmap.calendars.recurrence.EventOccurrence
@@ -9,6 +10,7 @@ import com.otusfoss.core.jmap.calendars.recurrence.occurrences
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -82,6 +84,12 @@ private fun CalendarEvent.around(
 
 private fun CalendarEvent.firstOccurrence(zone: TimeZone): EventOccurrence? =
     span()?.let { occurrences(it.first.plusDays(-ZONE_DAYS), it.first.plusDays(FIRST_WITHIN), zone).firstOrNull() }
+
+/** The id of this date once its series, which started at [from], starts at [to]. */
+internal fun LocalDateTime.movedAlong(
+    from: LocalDateTime,
+    to: LocalDateTime,
+): LocalDateTime = after(to.toInstant(TimeZone.UTC) - from.toInstant(TimeZone.UTC))
 
 /** The start an event, or an override of one, is written with. */
 internal fun JsonObject.localStart(): LocalDateTime? =

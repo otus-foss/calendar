@@ -89,4 +89,28 @@ class StaleScopeTest {
             assertEquals(listOf("Retro"), events.server.titles())
             assertEquals(listOf(15.minutes), repository.details(repository.listed().single().key).reminders)
         }
+
+    @Test
+    fun aDateThatAnotherDeviceMovedIsNotSaidToBeDeleted() =
+        runTest {
+            events.server.putEvent(series, "s")
+            val repository = with(events) { synced() }
+            val key = repository.listed()[1].key
+            changeElsewhere(JsonObject(series + ("start" to text("2026-10-14T10:30:00"))))
+
+            assertEquals(ChangeResult.Refused, repository.delete(key, SeriesScope.This).send())
+
+            assertEquals(3, repository.listed().size)
+        }
+
+    @Test
+    fun aDateTheSeriesWasEndedBeforeIsDeletedAlready() =
+        runTest {
+            events.server.putEvent(series, "s")
+            val repository = with(events) { synced() }
+            val (_, second, third) = repository.listed().map { it.key }
+            repository.delete(second, SeriesScope.Following).send()
+
+            assertEquals(ChangeResult.Saved, repository.delete(third, SeriesScope.This).send())
+        }
 }

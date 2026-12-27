@@ -3,12 +3,9 @@ package com.otusfoss.calendar.core.events.data
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
-import com.otusfoss.calendar.core.events.domain.after
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -41,8 +38,8 @@ private fun EventSnapshot.renamed(
     val id = key.recurrenceId?.let(LocalDateTime.Formats.ISO::parseOrNull)
     if (stored == null || id == null) return null
     val start = stored.json.localStart()
-    val shift = oldStart?.let { old -> start?.let { it.toInstant(TimeZone.UTC) - old.toInstant(TimeZone.UTC) } }
-    val moved = key.copy(recurrenceId = recurrenceText(shift?.let(id::after) ?: id))
+    val along = if (oldStart != null && start != null) id.movedAlong(oldStart, start) else id
+    val moved = key.copy(recurrenceId = recurrenceText(along))
     return details(moved) ?: continued(key.event, stored, id)
 }
 

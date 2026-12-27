@@ -16,6 +16,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Deletes what [scope] names of [key]'s event, and tells its people. An event or occurrence that is
@@ -29,7 +30,7 @@ internal fun EventChanges.remove(
     val stored = snapshot.events[key.event]
     return when {
         stored == null || (scope != SeriesScope.All && stored.endedWithout(key)) -> true
-        stored.becameSeriesAfter(key) -> false
+        stored.becameSeriesAfter(key) || (scope != SeriesScope.All && stored.renamedSince(key, snapshot.zone)) -> false
         else -> allowedByRule { remove(stored, snapshot.zone, key, scope) }
     }
 }
@@ -52,6 +53,21 @@ private fun EventChanges.remove(
     }
 }
 
+/**
+ * Whether another device moved the series since [key] was read, so its date cannot be told now. A date
+ * that was deleted, or that a series ended before, is gone and not moved.
+ */
+private fun CalendarEvent.renamedSince(
+    key: OccurrenceKey,
+    zone: TimeZone,
+): Boolean {
+    val id = key.recurrenceId?.let(LocalDateTime.Formats.ISO::parseOrNull)
+    if (id == null || !isRecurring || occurrence(key.recurrenceId, zone) != null) return false
+    val excluded = overrides()[recurrenceText(id)]?.get("excluded") == JsonPrimitive(true)
+    val ended = recurrence?.until?.let { it < id && id.time == json.localStart()?.time } == true
+    return !excluded && !ended
+}
+
 /** The patch that takes the occurrence [id], or it and all after it, out of the series. */
 private fun CalendarEvent.without(
     id: LocalDateTime,
@@ -66,7 +82,9 @@ private fun CalendarEvent.without(
 /** Whether a series with an end has no occurrence left. */
 private fun CalendarEvent.isSpent(): Boolean {
     val span = span()?.takeUnless { mayHaveMore() } ?: return false
-    return occurrences(span.first, span.first.plus(1, DateTimeUnit.CENTURY), TimeZone.UTC).isEmpty()
+    // A rule that counts has no last day to read off it, but cannot take a century.
+    val last = span.last ?: span.first.plus(1, DateTimeUnit.CENTURY)
+    return occurrences(span.first.plusDays(-ZONE_DAYS), last.plusDays(ZONE_DAYS), TimeZone.UTC).isEmpty()
 }
 
 /**

@@ -100,7 +100,8 @@ Another device can change an event while a question or a form is open here. Savi
 over the event as it is by then, so a guest taken off elsewhere stays off. What is asked follows the event too: one that
 became a series asks which of its events a change is for, and a change that nobody was asked about never goes to a whole
 series. When a series is ended elsewhere, only its first date stays. A change or deletion of another date, picked before
-that, leaves the one that stays alone, and the form makes the date again as a new event, without its guests.
+that, leaves the one that stays alone, and the form makes the date again as a new event, without its guests. A
+deletion of one date is refused when the series was moved meanwhile, since that date cannot be told any more.
 
 An open page follows its date when another device moves the whole series in time, or splits it with "This and future
 events" and links the two parts, as Otus does. An event that is missing counts as deleted only once its account has
