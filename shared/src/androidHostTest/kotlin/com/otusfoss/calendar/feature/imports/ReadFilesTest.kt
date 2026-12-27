@@ -1,7 +1,10 @@
 package com.otusfoss.calendar.feature.imports
 
+import com.otusfoss.calendar.feature.imports.data.MAX_UNPACKED_BYTES
 import com.otusfoss.calendar.feature.imports.data.readFiles
+import com.otusfoss.calendar.feature.imports.domain.MAX_FILE_BYTES
 import com.otusfoss.calendar.feature.imports.domain.PickedFile
+import com.otusfoss.calendar.feature.imports.domain.readWithinLimit
 import java.io.ByteArrayOutputStream
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
@@ -76,6 +79,31 @@ class ReadFilesTest {
 
         assertEquals(listOf("gone.ics", "photo.jpg", "cut.zip", "photos.zip"), read.unreadable)
         assertEquals(listOf("fine"), read.calendars.map { it.name })
+    }
+
+    @Test
+    fun theFilesOfOneImportShareTheLimit() {
+        val size = MAX_FILE_BYTES / 2 + 1
+
+        val read =
+            readWithinLimit(listOf("first", "second", "third")) { name, room ->
+                val needed = if (name == "third") 1 else size
+                PickedFile(name, ByteArray(needed).takeIf { needed <= room })
+            }
+
+        assertEquals(listOf(true, false, true), read.map { it.bytes != null })
+    }
+
+    @Test
+    fun archivesShareTheLimitForWhatTheyHold() {
+        // Spaces after the calendar make it large, and pack to almost nothing.
+        val large = ByteArray(MAX_UNPACKED_BYTES / 2 + 1) { ' '.code.toByte() }
+        calendar("a").copyInto(large)
+        val files = listOf("One.ics", "Two.ics").map { PickedFile("$it.zip", zip(it to large)) }
+
+        val read = readFiles(files)
+
+        assertEquals(listOf("Two.ics"), read.unreadable)
     }
 
     @Test

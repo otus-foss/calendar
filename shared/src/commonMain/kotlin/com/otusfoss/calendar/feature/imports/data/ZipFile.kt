@@ -13,12 +13,13 @@ internal fun ByteArray.isZip(): Boolean = size >= END_SIZE && int(0) == LOCAL_HE
 
 /**
  * The calendar files in a ZIP archive, as Google exports them; null when it is damaged. An entry
- * that cannot be unpacked, such as an encrypted one, comes without its bytes.
+ * that cannot be unpacked, such as an encrypted one or one [room] has no place for, comes without its
+ * bytes.
  */
-internal fun ByteArray.unzipCalendars(): List<PickedFile>? =
+internal fun ByteArray.unzipCalendars(room: UnpackRoom): List<PickedFile>? =
     try {
         val end = (size - END_SIZE downTo maxOf(0, size - END_SIZE - MAX_COMMENT)).firstOrNull { int(it) == END_RECORD }
-        end?.let { entries(count = short(it + END_COUNT), start = int(it + END_START)) }
+        end?.let { entries(count = short(it + END_COUNT), start = int(it + END_START), room) }
     } catch (expected: IndexOutOfBoundsException) {
         // Its offsets lead outside the file.
         null
@@ -27,19 +28,17 @@ internal fun ByteArray.unzipCalendars(): List<PickedFile>? =
 private fun ByteArray.entries(
     count: Int,
     start: Int,
+    room: UnpackRoom,
 ): List<PickedFile>? {
     var at = start
-    var room = MAX_UNPACKED_BYTES
     val files = mutableListOf<PickedFile>()
     repeat(count) {
         if (int(at) != DIRECTORY_HEADER) return null
         val nameLength = short(at + ENTRY_NAME_LENGTH)
         val name = decodeToString(at + DIRECTORY_SIZE, at + DIRECTORY_SIZE + nameLength)
         if (name.isCalendar()) {
-            files += PickedFile(name.substringAfterLast('/'), unpacked(at, room))
-            // An entry that was tried counts also when it fails, so damaged ones cannot be tried without end.
-            val taken = maxOf(int(at + ENTRY_SIZE), int(at + ENTRY_PACKED_SIZE))
-            if (taken in 0..room) room -= taken
+            files += PickedFile(name.substringAfterLast('/'), unpacked(at, room.left))
+            room.take(maxOf(int(at + ENTRY_SIZE), int(at + ENTRY_PACKED_SIZE)))
         }
         at += DIRECTORY_SIZE + nameLength + short(at + ENTRY_EXTRA_LENGTH) + short(at + ENTRY_COMMENT_LENGTH)
     }
@@ -78,8 +77,19 @@ private fun ByteArray.short(at: Int): Int =
 
 private fun ByteArray.int(at: Int): Int = short(at) or (short(at + 2) shl Short.SIZE_BITS)
 
-/** How much calendar text one archive may unpack to, which reading takes several times over in memory. */
-private const val MAX_UNPACKED_BYTES = 16 * 1024 * 1024
+/** How much calendar text the archives of one import may still unpack to. */
+internal class UnpackRoom {
+    var left = MAX_UNPACKED_BYTES
+        private set
+
+    /** Counts an entry of [size] that was tried, also when it failed, so damaged ones cannot be tried without end. */
+    fun take(size: Int) {
+        if (size in 0..left) left -= size
+    }
+}
+
+/** The most the archives of one import may unpack to, which reading takes several times over in memory. */
+internal const val MAX_UNPACKED_BYTES = 16 * 1024 * 1024
 
 private const val LOCAL_HEADER = 0x04034b50
 private const val DIRECTORY_HEADER = 0x02014b50

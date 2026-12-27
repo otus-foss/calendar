@@ -30,8 +30,9 @@ An account without calendars takes an import too, as long as the user may create
   archive that does not match its checksum.
 - A new calendar keeps the color the file gives it, from `COLOR` or Apple's `X-APPLE-CALENDAR-COLOR`. Without
   one, it gets the color the user's calendars use least.
-- Tasks and other entries that are not events are left out. A file may have up to 64 MB, and the calendar
-  files in an archive may unpack to 16 MB together.
+- Tasks and other entries that are not events are left out.
+- The files of one import may have up to 64 MB together, and the calendar files in its archives may unpack to
+  16 MB together. A file beyond that counts as unreadable.
 - An event whose `uid` the account already has counts as "already here" and is not sent again.
 
 ### How an import is saved
