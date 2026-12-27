@@ -34,9 +34,20 @@ class DefaultCalendarPick(
 
     private suspend fun send(calendar: CalendarKey): ChangeResult {
         val result = calendars.makeDefault(calendar)
-        settings.change { it.answered(calendar, result, calendars.accounts.value.orEmpty()) }
-        if (result == ChangeResult.Waiting && settings.settings.value.defaultCalendar == calendar) waiting = calendar
+        val accounts = calendars.accounts.value.orEmpty()
+        settings.change { it.answered(calendar, result, accounts) }
+        val current = settings.settings.value.defaultCalendar
+        // Taking a pick back can lead to an earlier one, whose answer still is to come.
+        if ((current == calendar && result == ChangeResult.Waiting) || accounts.find(current)?.defaultWaits == true) {
+            waiting = current
+        }
         return result
+    }
+
+    private fun takeBack(accounts: List<CalendarAccount>) {
+        settings.change { it.takenBack(accounts) }
+        val current = settings.settings.value.defaultCalendar
+        waiting = current?.takeIf { accounts.find(it)?.defaultWaits == true }
     }
 
     private fun judge(accounts: List<CalendarAccount>) {
@@ -46,7 +57,7 @@ class DefaultCalendarPick(
         when {
             picked.defaultWaits -> waiting = picked.key
             picked.accountDefault -> settings.change { it.confirmed() }
-            picked.key == waiting -> settings.change { it.takenBack(accounts) }
+            picked.key == waiting -> takeBack(accounts)
         }
     }
 }
@@ -75,9 +86,16 @@ private fun CalendarSettings.without(calendar: CalendarKey) =
 private fun CalendarSettings.confirmedUpTo(calendar: CalendarKey) =
     copy(earlierDefaults = earlierDefaults.dropWhile { it != calendar }.ifEmpty { earlierDefaults })
 
-/** Back to the newest earlier pick that is its account's default, else to the last one confirmed. */
+/**
+ * Back to the newest earlier pick that is its account's default, else to the last one confirmed. One
+ * whose own change still waits is not confirmed yet, so the choices before it stay.
+ */
 private fun CalendarSettings.takenBack(accounts: List<CalendarAccount>): CalendarSettings {
     if (earlierDefaults.isEmpty()) return this
     val held = earlierDefaults.drop(1).lastOrNull { accounts.find(it)?.accountDefault == true }
-    return copy(defaultCalendar = held ?: earlierDefaults.first()).confirmed()
+    return if (held != null && accounts.find(held)?.defaultWaits == true) {
+        copy(defaultCalendar = held, earlierDefaults = earlierDefaults.takeWhile { it != held })
+    } else {
+        copy(defaultCalendar = held ?: earlierDefaults.first()).confirmed()
+    }
 }
