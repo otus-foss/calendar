@@ -2,6 +2,7 @@ package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.sync.domain.HeldChange
+import com.otusfoss.calendar.core.sync.domain.ImpossibleChange
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
@@ -17,7 +18,12 @@ internal class ChangeQueue(
     suspend fun save(make: (CopyState) -> List<WaitingChange>): ChangeResult = send(add(make))
 
     /** Queues what [make] returns, held back until the user can no longer undo it. */
-    suspend fun hold(make: (CopyState) -> List<WaitingChange>): HeldChange = Held(add(make))
+    suspend fun hold(make: (CopyState) -> List<WaitingChange>): HeldChange {
+        val added = add(make)
+        // What the device could not save never shows, so there is nothing to take back.
+        val unsaved = copy.state.value.resultOf(added.map { it.id }) == ChangeResult.Refused
+        return if (unsaved) ImpossibleChange else Held(added)
+    }
 
     /** Sends everything that may go. True when some still wait for the network or the server. */
     suspend fun sendWaiting(): Boolean = sender.send().retry

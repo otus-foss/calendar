@@ -2,6 +2,7 @@ package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
+import com.otusfoss.calendar.core.sync.domain.ImpossibleChange
 import com.otusfoss.calendar.testing.ALEX_HOME
 import com.otusfoss.calendar.testing.TestDevice
 import com.otusfoss.calendar.testing.alexEvent
@@ -12,6 +13,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 
 /** A change the device cannot store is turned down, since the app's next start would not have it. */
 class FullDeviceTest {
@@ -48,6 +50,8 @@ class FullDeviceTest {
 
             val held = calendars.events.hold { delete(alexEvent(lunch)) }
 
+            // Nothing is held, so no toast offers to undo it.
+            assertSame(ImpossibleChange, held)
             assertEquals(ChangeResult.Refused, held.send())
             assertEquals(listOf("Lunch"), calendars.titles())
             assertEquals(listOf("Lunch"), server.titles())
