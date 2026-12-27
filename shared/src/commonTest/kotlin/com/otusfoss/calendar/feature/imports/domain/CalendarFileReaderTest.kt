@@ -100,7 +100,9 @@ class CalendarFileReaderTest {
         val file = read(calendarText(zone, vevent("a"), task, vevent("b")))
 
         assertEquals(
-            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n$zone${vevent("b")}END:VCALENDAR\r\n",
+            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Otus//Otus Calendar//EN\r\n$zone${vevent(
+                "b",
+            )}END:VCALENDAR\r\n",
             file.with(file.events.drop(1)),
         )
     }
@@ -111,5 +113,29 @@ class CalendarFileReaderTest {
 
         assertEquals("First", file.name)
         assertEquals(listOf("a", "b"), file.events.map { it.uid })
+    }
+
+    @Test
+    fun aFileThatIsCutOffOrEndsWhatItDidNotBeginIsNotRead() {
+        val whole = calendarText(vevent("a"))
+        val cut = whole.substringBefore("END:VCALENDAR") + "BEGIN:VEVENT\r\nUID:b\r\n"
+
+        listOf(cut, whole.substringBefore("END:VCALENDAR"), whole.replace("END:VEVENT\r\n", "")).forEach {
+            assertNull(readCalendarFile("cut.ics", it), it)
+        }
+    }
+
+    @Test
+    fun aFoldedLineOfSpacesAloneIsKept() {
+        val note = vevent("a", "A", "DESCRIPTION:one\r\n    \r\n two")
+
+        assertContains(read(calendarText(note)).events.single().text, "DESCRIPTION:one\r\n    \r\n two\r\n")
+    }
+
+    @Test
+    fun aLoneDateKeepsALineBreakInItsIdEscaped() {
+        val date = vevent("one\\ntwo", "Guest", "RECURRENCE-ID:20270105T100000Z")
+
+        assertContains(read(calendarText(date)).events.single().text, "UID:one\\ntwo-20270105T100000Z\r\n")
     }
 }

@@ -89,4 +89,22 @@ class ReadFilesTest {
         assertEquals(listOf("Bad.ics"), read.unreadable)
         assertEquals(listOf("Good"), read.calendars.map { it.name })
     }
+
+    @Test
+    fun aFoldInsideACharacterKeepsTheCharacter() {
+        val bytes = "BEGIN:VCALENDAR\r\nX-WR-CALNAME:Zürich\r\nEND:VCALENDAR\r\n".encodeToByteArray()
+        val inside = bytes.indexOf(0xC3.toByte()) + 1
+        val folded = bytes.copyOf(inside) + "\r\n ".encodeToByteArray() + bytes.copyOfRange(inside, bytes.size)
+
+        assertEquals("Zürich", readFiles(listOf(PickedFile("c.ics", folded))).calendars.single().name)
+    }
+}
+        val archive = zip("Damaged.ics" to large, "Large.ics" to large, "Small.ics" to calendar("b"))
+        (41..49).forEach { archive[it] = 0x7F }
+
+        val read = readFiles(listOf(PickedFile("export.zip", archive)))
+
+        assertEquals(listOf("Damaged.ics", "Large.ics"), read.unreadable)
+        assertEquals(listOf("Small"), read.calendars.map { it.name })
+    }
 }
