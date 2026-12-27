@@ -19,6 +19,11 @@ records why Calendar owns its own.
 `app` makes one `DeviceCalendars` per process and registers it as a `LoginLifecycle`. A second
 one would send held changes early and write over the first one's queue.
 
+On iOS the list of logins, the device stores, and the settings are files in
+`Application Support/stores`, and the database is in `Application Support/cache`. Both folders stay
+out of backups, and their files are readable only after the first unlock. Only plain choices, such
+as the theme and whether the first run is done, stay in user defaults.
+
 ## The cache
 
 `SqlCalendarCache` uses the SQLDelight database `CalendarDatabase`, and each `write {}` is one
