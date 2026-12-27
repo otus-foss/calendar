@@ -27,6 +27,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.TestScope
 import kotlinx.io.IOException
 import kotlin.coroutines.CoroutineContext
@@ -124,6 +125,8 @@ class TestDevice(
     private fun engine() =
         MockEngine(
             MockEngineConfig().apply {
+                // The servers are plain maps, and an import and a sync ask them at the same time.
+                dispatcher = Dispatchers.Default.limitedParallelism(1)
                 addHandler { request ->
                     val server = listOf(alex, nina).first { it.host == request.url.host }
                     if (server.offline) throw IOException("No network")
