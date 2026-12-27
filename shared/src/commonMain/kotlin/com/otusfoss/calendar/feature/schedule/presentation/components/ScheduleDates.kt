@@ -19,20 +19,21 @@ import com.otusfoss.core.designsystem.calendar.month.elements.CalendarDates
 import com.otusfoss.core.designsystem.calendar.month.elements.DateEvent
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
+import kotlinx.datetime.TimeZone
 
 /** A string that names the occurrence, for a list's key or a grid's block. */
 internal val Occurrence.blockId: String
     get() = with(key.event) { "${account.loginId}/${account.accountId}/$id/${key.recurrenceId}" }
 
 /** This event as the month draws it. */
-private fun Occurrence.onDates(): DateEvent =
+private fun Occurrence.onDates(zone: TimeZone): DateEvent =
     DateEvent(
         id = blockId,
         title = shownTitle,
         calendar = with(calendar) { "${account.loginId}/${account.accountId}/$id" },
         color = FolderColor.nearest(color),
         days = time.days,
-        joined = time.joinsDays,
+        joined = time.joinsDays(zone),
         proposed = awaitsAnswer,
         declined = declined,
     )
@@ -60,7 +61,8 @@ internal fun calendarDates(ui: ScheduleUi): CalendarDates {
         selected = shown.first()..shown.last(),
         weekStart = ui.weekStart,
         formatter = LocalDateFormatter.current,
-        events = remember(ui.days) { ui.days.events.map { it.onDates() } },
+        // The events are read again when the device's zone changes.
+        events = remember(ui.days) { ui.days.events.map { it.onDates(TimeZone.currentSystemDefault()) } },
         // While the month lists what is coming, no day is picked.
         showsSelection = ui.view != ScheduleView.Month || ui.upcoming == null,
     )
