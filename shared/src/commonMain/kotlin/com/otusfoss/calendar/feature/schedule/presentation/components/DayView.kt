@@ -94,6 +94,7 @@ private fun Occurrence.block(
         wholeDay = time.allDay,
         proposed = awaitsAnswer,
         declined = declined,
+        busy = busy,
     )
 }
 
