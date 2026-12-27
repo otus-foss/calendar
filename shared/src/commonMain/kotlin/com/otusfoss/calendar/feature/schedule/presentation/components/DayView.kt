@@ -8,12 +8,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.events.domain.Occurrence
-import com.otusfoss.calendar.core.events.presentation.formatTimes
+import com.otusfoss.calendar.core.events.presentation.formatSpokenTimes
 import com.otusfoss.calendar.core.events.presentation.shownTitle
 import com.otusfoss.calendar.core.settings.domain.ScheduleView
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleControls
 import com.otusfoss.calendar.feature.schedule.presentation.ScheduleUi
 import com.otusfoss.calendar.feature.schedule.presentation.step
+import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.dateformat.formatLongDay
 import com.otusfoss.core.designsystem.calendar.grid.components.GridBlock
 import com.otusfoss.core.designsystem.calendar.grid.components.TimeGrid
@@ -53,14 +54,15 @@ private fun DayPage(
     padding: PaddingValues,
 ) {
     val events = days.flatMap { ui.days.on(it).orEmpty() }.associateBy { it.blockId }
+    val dates = LocalDateFormatter.current
     Column(Modifier.fillMaxSize()) {
         // Over several days each column has its own name.
         if (days.size == 1) {
-            PageHeading(LocalDateFormatter.current.formatLongDay(days.single()), Modifier.pageSideInset())
+            PageHeading(dates.formatLongDay(days.single()), Modifier.pageSideInset())
         }
         TimeGrid(
             days = days,
-            blocks = events.map { (id, event) -> event.block(id, ui) },
+            blocks = events.map { (id, event) -> event.block(id, ui, dates) },
             today = ui.today,
             scroll = scroll,
             onBlock = { id -> events[id]?.let(actions.open) },
@@ -75,13 +77,16 @@ private fun DayPage(
 private fun Occurrence.block(
     id: String,
     ui: ScheduleUi,
+    dates: DateFormatter,
 ): GridBlock {
+    val shownPlace = place?.takeIf { it.isNotBlank() }
+    val calendarName = "${ui.calendarNames[calendar].orEmpty()} calendar"
     // The grid's card adds "proposed" and "declined" itself.
-    val spoken = listOf(shownTitle, formatTimes(time), "${ui.calendarNames[calendar].orEmpty()} calendar")
+    val spoken = listOfNotNull(shownTitle, dates.formatSpokenTimes(time), shownPlace, calendarName)
     return GridBlock(
         id = id,
         title = shownTitle,
-        place = place?.takeIf { it.isNotBlank() },
+        place = shownPlace,
         color = FolderColor.nearest(color),
         start = time.start,
         end = time.end,
@@ -101,14 +106,19 @@ private fun opensAt(
     view: ScheduleView,
 ): LocalTime {
     val shown = ui.shownDays(view = view)
-    val firstEvent =
-        shown
-            .flatMap { ui.days.on(it).orEmpty() }
-            .filterNot { it.time.allDay }
-            .minOfOrNull { it.time.start.hour }
+    val firstEvent = shown.flatMap { ui.startHours(it) }.minOrNull()
     val hour = if (ui.today in shown) ui.time.hour else firstEvent ?: MORNING
     return LocalTime((hour - 1).coerceAtLeast(0), minute = 0)
 }
 
 /** The hour the grid opens before when no day it shows has a timed event. */
 private const val MORNING = 9
+
+/** The hour each timed event of [day] starts in there: what began the day before stands from midnight. */
+private fun ScheduleUi.startHours(day: LocalDate): List<Int> =
+    days
+        .on(day)
+        .orEmpty()
+        .map { it.time }
+        .filterNot { it.allDay }
+        .map { if (it.start.date < day) 0 else it.start.hour }

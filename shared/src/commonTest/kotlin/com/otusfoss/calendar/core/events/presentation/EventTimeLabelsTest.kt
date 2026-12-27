@@ -41,6 +41,16 @@ class EventTimeLabelsTest {
     }
 
     @Test
+    fun aScreenReaderHearsBothDaysOfALongerEvent() {
+        val long = timed("2026-10-14T09:00", "2026-10-16T10:00")
+
+        assertEquals("Wed 14 Oct 09:00 to Fri 16 Oct 10:00", dayFirst.formatSpokenTimes(long))
+        assertEquals("All day, Fri 16 Oct to Sat 17 Oct", dayFirst.formatSpokenTimes(days("2026-10-16", "2026-10-17")))
+        assertEquals("22:00 to 02:00", dayFirst.formatSpokenTimes(timed("2026-10-14T22:00", "2026-10-15T02:00")))
+        assertEquals("All day", dayFirst.formatSpokenTimes(days("2026-10-14")))
+    }
+
+    @Test
     fun aTimedEventNoLongerThanANightTakesOneDay() {
         assertFalse(timed("2026-10-14T22:00", "2026-10-15T00:00").spansDays)
         assertFalse(timed("2026-10-14T22:00", "2026-10-15T02:00").spansDays)

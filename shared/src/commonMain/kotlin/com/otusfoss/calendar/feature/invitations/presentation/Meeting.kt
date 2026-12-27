@@ -15,6 +15,7 @@ import com.otusfoss.calendar.feature.invitations.domain.isSameDateAs
 import com.otusfoss.calendar.feature.invitations.domain.ownBusyTimes
 import com.otusfoss.calendar.feature.invitations.domain.typedPeople
 import com.otusfoss.calendar.feature.invitations.domain.without
+import com.otusfoss.core.dateformat.DateFormatter
 
 private fun EventDetails.guests(): List<Attendee> = people.filterNot { it.me || it.organizer }
 
@@ -102,7 +103,7 @@ internal class Meeting(
      */
     val canSend: Boolean get() = state.own != null && answered && changed && typedPeople(state.typed).rest.isEmpty()
 
-    fun columns() = availabilityColumns(time.start.date, others, state.people, known, names)
+    fun columns(dates: DateFormatter) = availabilityColumns(time.start.date, others, state.people, known, names, dates)
 
     /** The event with the people and the time as they are now. */
     fun draft(): EventDraft =

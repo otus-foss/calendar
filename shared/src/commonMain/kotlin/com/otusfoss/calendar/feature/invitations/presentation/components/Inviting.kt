@@ -188,7 +188,7 @@ private fun TimesPage(
         shown =
             DayOfPeople(
                 day = time.start.date,
-                columns = meeting.columns(),
+                columns = meeting.columns(formatter),
                 outline = if (time.allDay) null else time.start..time.end,
                 opensAt = LocalTime((original.start.hour - HOURS_ABOVE).coerceAtLeast(0), minute = 0),
             ),

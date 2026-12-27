@@ -13,6 +13,8 @@ import com.otusfoss.calendar.core.people.domain.Availability
 import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.calendar.feature.invitations.presentation.components.searchDays
+import com.otusfoss.core.dateformat.DateFormatPreference
+import com.otusfoss.core.dateformat.DateFormatter
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -37,6 +39,7 @@ class MeetingTest {
     }
 
     private val state = InvitePeopleState(emptyList())
+    private val dates = DateFormatter(DateFormatPreference.DayMonthYearDots)
 
     // The day after the meeting.
     private val clock =
@@ -56,7 +59,7 @@ class MeetingTest {
         val meeting = meeting(occurrence("alex@home.test", "planning"))
 
         assertFalse(meeting.attendance.userBusy)
-        assertEquals(emptyList(), meeting.columns().single().blocks)
+        assertEquals(emptyList(), meeting.columns(dates).single().blocks)
     }
 
     @Test
@@ -67,7 +70,7 @@ class MeetingTest {
         assertEquals(
             2,
             meeting
-                .columns()
+                .columns(dates)
                 .single()
                 .blocks.size,
         )
@@ -77,7 +80,7 @@ class MeetingTest {
     fun anEventOfACalendarThatDoesNotCountStaysOutOfTheUsersColumn() {
         val meeting = meeting(occurrence("alex@home.test", "dentist").copy(busy = false, counted = false))
 
-        assertEquals(emptyList(), meeting.columns().single().blocks)
+        assertEquals(emptyList(), meeting.columns(dates).single().blocks)
     }
 
     @Test
