@@ -73,6 +73,7 @@ class FakeMail(
                 .filter { it.received() >= after }
                 .sortedByDescending { it.received() }
                 .map { JsonPrimitive(it.key) }
+                .drop(arguments["position"]?.jsonPrimitive?.int ?: 0)
                 .take(arguments.getValue("limit").jsonPrimitive.int)
         return buildJsonObject {
             put("queryState", JsonPrimitive("s${history.state}"))

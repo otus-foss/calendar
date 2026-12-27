@@ -111,14 +111,18 @@ class MailReadingTest {
         }
 
     @Test
-    fun moreChangesThanOnePageBringOnlyTheNewestMails() =
+    fun moreMailsThanOneCallTakesAreAllRead() =
         runTest {
             server.objectLimit = 2
+            repeat(3) { mail.invite("Invitation $it", uid = "u$it") }
             val calendars = synced()
-            repeat(5) { mail.invite("Invitation $it", uid = "u$it") }
+            assertEquals(3, calendars.listed().size)
+
+            (3..7).forEach { mail.invite("Invitation $it", uid = "u$it") }
+            calendars.sync.refresh()
             calendars.sync.refresh()
 
-            assertEquals(2, calendars.listed().size)
+            assertEquals(8, calendars.listed().size)
         }
 
     @Test

@@ -35,8 +35,7 @@ internal class MailReading(
     /** What changed. Null when the login may not read mail. */
     private suspend fun changes(page: () -> MailChanges): MailChanges? {
         val changes = allowed(page)
-        // Without a state this already was the first read.
-        if (changes?.complete == true || copy.read().mail[account]?.state == null) return changes
+        if (changes == null || changes.complete) return changes
         return allowed { calls.recentMails(clock.clock.now()) }
     }
 
