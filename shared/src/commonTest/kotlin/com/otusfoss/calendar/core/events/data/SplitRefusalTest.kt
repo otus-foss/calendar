@@ -10,6 +10,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+
+private val WRITES = setOf("create", "update", "destroy")
 
 /** A save that makes an event to replace part of another, where the server keeps the other one. */
 class SplitRefusalTest {
@@ -51,13 +54,18 @@ class SplitRefusalTest {
             weekly()
             val repository = with(events) { synced() }
             events.device.alex.offline = true
-            renameFromTheSecondWeek(repository)
+            assertEquals(ChangeResult.Waiting, renameFromTheSecondWeek(repository))
 
             with(events) { started() }
+            val sets = events.recordSets()
             keepTheSeries()
             events.device.alex.offline = false
-            events.calendars.sendWaiting()
 
+            assertFalse(events.calendars.sendWaiting())
+            assertFalse(events.calendars.hasWaiting)
+            // The new series is made, the old one refuses to end, and the new one is taken back.
+            assertEquals(listOf("create", "update", "destroy"), sets.map { set -> set.keys.first { it in WRITES } })
+            assertEquals(true, sets.last().telling())
             assertEquals(setOf("s"), server.events.keys)
         }
 
