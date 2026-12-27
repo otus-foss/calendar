@@ -185,6 +185,16 @@ private fun mailHeads(
     mapOf("bodyProperties" to JsonArray(listOf("blobId", "type", "size").map(::JsonPrimitive))),
 )
 
+/** What changed in the mails [since], in a request of its own; the result reads the answer. */
+internal suspend fun CalendarAccountCalls.mailSince(
+    since: String,
+    now: Instant,
+): () -> MailChanges {
+    lateinit var read: (JmapResponse) -> MailChanges
+    val response = connection.send { read = mailChanges(accountId, since, getBatch, now) }
+    return { read(response) }
+}
+
 /**
  * The first read of [mailChanges] in requests of its own, page by page, however few mails the server
  * gives in one call.

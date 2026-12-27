@@ -48,6 +48,15 @@ internal data class MailInvitations(
             .mapNotNull { (uid, versions) -> versions.current()?.let { uid to it } }
             .toMap()
 
+    /** Whether its organizer called off [event], an invitation a mail brought. */
+    fun calledOff(event: CalendarEvent): Boolean {
+        val others =
+            mails
+                .map { it.event }
+                .filter { it.uid == event.uid && it.organizerAddress == event.organizerAddress && !it.isRequest }
+        return event.isCancelledBy(others)
+    }
+
     /** Without the invitations whose [uids] a calendar has, which it remembers. */
     fun answering(uids: Set<String>): MailInvitations {
         val met = mails.mapNotNullTo(HashSet()) { mail -> mail.event.uid?.takeIf { it in uids || it in answered } }

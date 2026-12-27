@@ -39,7 +39,7 @@ class DeviceCalendars(
     internal val copy = DeviceCopy(cache, stores, connections::savedLogins, io, work)
     private val guard = LoginGuard()
     private val orders = LoginLocks()
-    private val sender = ChangeSender(connections, cache, copy, guard, orders, wake, work)
+    private val sender = ChangeSender(connections, cache, copy, guard, orders, wake, work, clock)
     internal val queue = ChangeQueue(copy, sender)
 
     val events = StoredEvents(copy, queue)

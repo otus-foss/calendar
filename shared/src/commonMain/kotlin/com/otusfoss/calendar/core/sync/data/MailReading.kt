@@ -32,6 +32,12 @@ internal class MailReading(
         }
     }
 
+    /** [read] for what arrived since the last sync, outside of one. */
+    suspend fun readNew() {
+        val since = copy.read().mail[account]?.state ?: return
+        if (calls.readsMail) read(calls.mailSince(since, clock.clock.now()))
+    }
+
     /** What changed. Null when the login may not read mail. */
     private suspend fun changes(page: () -> MailChanges): MailChanges? {
         val changes = allowed(page)

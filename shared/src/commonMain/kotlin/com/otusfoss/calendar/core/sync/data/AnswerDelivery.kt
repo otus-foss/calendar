@@ -54,6 +54,16 @@ private suspend fun CalendarAccountCalls.answer(
     }
 }
 
+/** Refuses [change], the answer to a mailed invitation, once its organizer called the meeting off. */
+internal suspend fun calledOff(
+    change: WaitingChange,
+    copy: DeviceCopy,
+): Delivery? {
+    val answer = (change.action as ChangeAction.Create).takeIf { change.answersMail } ?: return null
+    val off = copy.read().mail[change.account]?.calledOff(CalendarEvent(answer.properties)) == true
+    return if (off) refused() else null
+}
+
 /** Whether [event] is what the server made of [create], so nothing is left to send. */
 internal fun CopyState.isMadeBy(
     create: WaitingChange,

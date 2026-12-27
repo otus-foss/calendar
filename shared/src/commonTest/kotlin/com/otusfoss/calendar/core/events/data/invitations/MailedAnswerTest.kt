@@ -208,6 +208,40 @@ class MailedAnswerTest {
         }
 
     @Test
+    fun anOfflineAnswerIsDroppedOnceTheMeetingIsCalledOff() =
+        runTest {
+            mail.invite("Fair planning")
+            val invited = invited(device)
+            device.alex.offline = true
+            invited.answer("Fair planning", Answer.Accepted).send()
+            callOff("Fair planning")
+
+            device.alex.offline = false
+            invited.calendars.sync.refresh()
+
+            assertEquals(emptyList(), sent)
+            assertEquals(emptyList<String>() to emptyList(), invited.titles() to invited.onDays())
+        }
+
+    @Test
+    fun aHeldAnswerIsDroppedOnceASyncReadTheCancellation() =
+        runTest {
+            mail.invite("Fair planning")
+            val invited = invited(device)
+            val held = invited.answer("Fair planning", Answer.Accepted)
+            callOff("Fair planning")
+            invited.calendars.sync.refresh()
+
+            assertEquals(ChangeResult.Refused, held.send())
+            assertEquals(emptyList(), sent)
+            assertEquals(emptyList(), invited.onDays())
+        }
+
+    private fun callOff(title: String) {
+        mail.receive(mailed(invitation(title), method = "cancel", sequence = 1), from = RUBY)
+    }
+
+    @Test
     fun aSeriesIsAnsweredAsAWhole() =
         runTest {
             val weekly = "recurrenceRule" to JsonObject(mapOf("frequency" to JsonPrimitive("weekly")))

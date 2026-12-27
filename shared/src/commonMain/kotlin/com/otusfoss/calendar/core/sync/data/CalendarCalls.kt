@@ -113,6 +113,7 @@ internal class CalendarAccountCalls(
     val getBatch: Int get() = session.getBatch
     val setBatch: Int get() = session.setBatch
     val callBatch: Int get() = session.callBatch
+    val readsMail: Boolean get() = session.readsMail(accountId)
 
     /**
      * Calendars, addresses and, from [eventState], the changes to events, in one request. With them
@@ -132,7 +133,7 @@ internal class CalendarAccountCalls(
                 calendars = call(GetMethod(RawCalendarType, accountId))
                 identities = call(GetMethod(ParticipantIdentityType, accountId))
                 changes = eventState?.let { changeCalls(it) }
-                if (session.readsMail(accountId)) mails = mailChanges(accountId, mailState, getBatch, now)
+                if (readsMail) mails = mailChanges(accountId, mailState, getBatch, now)
             }
         return AccountAnswer(
             calendarList = { response[calendars].list },

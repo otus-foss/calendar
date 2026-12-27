@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.cache.CalendarCache
+import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.login.LoginStoreException
@@ -37,6 +38,7 @@ internal class ChangeSender(
     /** Asks for a later run, once something is left that waits for the network or the server. */
     private val wake: () -> Unit,
     private val work: CoroutineContext,
+    private val clock: DeviceClock,
 ) {
     private val triesLock = Mutex()
     private val tries = QueueTries()
@@ -72,7 +74,7 @@ internal class ChangeSender(
         var unclear = 0
         while (loginId !in run.stopped) {
             val change = copy.read().waiting.nextFor(loginId, run.passed) ?: break
-            when (val delivery = attempt(change)) {
+            when (val delivery = attempt(session, change)) {
                 is Delivery.Answered -> {
                     record(session, change, delivery, run)
                     unclear = 0
@@ -101,9 +103,16 @@ internal class ChangeSender(
         if (run.retry) wake()
     }
 
-    private suspend fun attempt(change: WaitingChange): Delivery =
+    private suspend fun attempt(
+        session: LoginGuard.LoginSession,
+        change: WaitingChange,
+    ): Delivery =
         try {
             val account = connections.callsFor(change.account)
+            // The organizer may have called the meeting off since the last sync.
+            if (change.answersMail && account != null) {
+                MailReading(change.account, account, session, copy, clock).readNew()
+            }
             when {
                 account == null -> outOfReach(change)
                 change.kind == ObjectKind.Event -> account.deliverEvent(change, copy, connections::callsFor)

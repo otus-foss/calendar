@@ -41,6 +41,8 @@ a stranger stays a mail. Calendar lists it all the same, on no day, until the us
 - An answer creates the event with that answer in the chosen calendar and tells the organizer, through
   the queue, so Undo and offline work. When the server has the event by then, as after an answer in
   Mail, the answer goes to that event.
+- Before an answer goes out, the new mails are read. When the organizer has called the meeting off, the
+  answer is refused and no event is made.
 - An invitation that was in a calendar once is remembered, so deleting its event does not bring it back.
 - A repeating one is answered as a whole, since no event can hold the answer to one date yet.
 - Titles, names, and descriptions come from strangers and show as plain text, like every event's.
