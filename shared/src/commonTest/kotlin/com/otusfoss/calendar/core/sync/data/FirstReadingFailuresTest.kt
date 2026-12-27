@@ -72,6 +72,27 @@ class FirstReadingFailuresTest : FirstReadingSetup() {
         }
 
     @Test
+    fun changesTheDeviceCouldNotSaveAreAskedForAgain() =
+        runTest {
+            putOldAndNear()
+            val calendars = app()
+            calendars.sync.refresh()
+            server.events.keys
+                .toList()
+                .take(2 * BATCH)
+                .forEach { server.putEvent(dated("Edited $it", inDays = 2), it) }
+            var pages = 0
+            device.alex.beforeAnswer = { if ("CalendarEvent/changes" in it) cache.locked = ++pages == 1 }
+            calendars.sync.refresh()
+            assertTrue(pages > 1)
+
+            val restarted = app()
+            restarted.sync.refresh()
+
+            assertMatchesServer(restarted)
+        }
+
+    @Test
     fun aLoginThatStoppedLeavesTheOtherOneWhole() =
         runTest {
             putOldAndNear()

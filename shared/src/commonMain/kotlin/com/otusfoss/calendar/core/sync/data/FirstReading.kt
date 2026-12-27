@@ -131,6 +131,7 @@ internal class FirstReading(
                 if (begins != null) {
                     // Rows that no longer open would stay among them.
                     clear(CacheKind.Event, account.accountId)
+                    putEventState(account.accountId, null)
                     putValue(firstReadName(account.accountId), begins)
                 }
                 putEvents(account.accountId, events)
@@ -148,10 +149,11 @@ internal class FirstReading(
         cache.save(account.loginId) {
             if (allSaved) {
                 remove(CacheKind.Event, account.accountId, gone)
-                putEventState(account.accountId, state)
             } else {
-                replaceEvents(account.accountId, events, state)
+                clear(CacheKind.Event, account.accountId)
+                putEvents(account.accountId, events)
             }
+            putEventState(account.accountId, state)
         }
         copy.update { it.withEvents(account, emptyList(), gone) }
     }
