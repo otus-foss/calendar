@@ -77,6 +77,29 @@ internal fun invitation(
             ) + more,
     )
 
+internal val WEEKLY = "recurrenceRule" to JsonObject(mapOf("frequency" to JsonPrimitive("weekly")))
+
+// The dates of a weekly series from the invitation's start.
+internal const val FIRST = "2026-03-02T10:00:00"
+internal const val SECOND = "2026-03-09T10:00:00"
+internal const val THIRD = "2026-03-16T10:00:00"
+
+/** Ruby's weekly series that asks the user to come on [dates] alone. */
+internal fun askedForDatesAlone(vararg dates: String): JsonObject {
+    val others = participant(RUBY, "accepted", owner = true)
+    val asked = JsonObject(mapOf("o" to others, "a" to participant(ME, "needs-action")))
+    val overrides = dates.associateWith { JsonObject(mapOf("participants" to asked)) }
+    return invitation(
+        "Standup",
+        more =
+            arrayOf(
+                "participants" to JsonObject(mapOf("o" to others)),
+                WEEKLY,
+                "recurrenceOverrides" to JsonObject(overrides),
+            ),
+    )
+}
+
 /** One run of the app on a device, with its invitations. */
 internal class Invited(
     val calendars: DeviceCalendars,
