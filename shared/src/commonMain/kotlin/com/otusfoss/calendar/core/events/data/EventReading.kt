@@ -55,8 +55,6 @@ internal class EventReading(
     /** Whether no view shows it: called off, a draft, or declined with its whole series. */
     val hidden: Boolean get() = calledOff || event.isDraft || declinedWithSeries
 
-    val inShownCalendar: Boolean get() = calendar.shownAs.shown
-
     fun occurrence(): Occurrence {
         val rights = calendar.shownAs.access
         val awaits = participation.unanswered && rights.answer
