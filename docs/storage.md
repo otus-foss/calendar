@@ -231,6 +231,9 @@ In one account, the new series goes out with `ifInState`. The patch that ends th
 of "delete this and future events", takes out every date the series has by then. Such a deletion is
 refused when the series no longer has the occurrence.
 
+A change made while the end of a series was held, and written from the series as that end left it,
+would end it again. Undoing the end refuses that change.
+
 What others change after the new series was made, and before the old one ends, does not reach the new one.
 That is the time between two requests, or longer if the connection is lost right there.
 
@@ -299,9 +302,9 @@ changes of the others.
 Some saves make an event to replace part of another: "this and future events" adds a series and then
 ends the old one, and a move to another account adds a copy and then deletes the original. When the
 last change of such a save is refused, what the others made is deleted again, and its people are
-told if making it told them. Nothing is deleted this way where nobody can say whether the last change
-was done: when a login is removed, when the account is out of reach for good, and when an event is gone
-whose change got no answer.
+told if making it told them. What the user has changed since stays. Nothing is deleted this way where
+nobody can say whether the last change was done: when a login is removed, when the account is out of
+reach for good, and when an event is gone whose change got no answer.
 
 An event made and deleted before the server has it is not sent at all: once the delete may go,
 it is dropped with the create and what is between them, so its people hear nothing. A create that

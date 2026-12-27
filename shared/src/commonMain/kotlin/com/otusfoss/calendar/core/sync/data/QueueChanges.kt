@@ -15,13 +15,38 @@ internal fun CopyState.withDependents(ids: Set<String>): Set<String> {
         found = waiting.filter { it.id !in goneIds && (it.needs in goneIds || it.ref in unmade) }
         gone = gone + found
     }
-    return gone.mapTo(HashSet()) { it.id }
+    val all = gone.mapTo(HashSet()) { it.id }
+    // Also the end of a series that goes only because its new series does.
+    val cut = carryingCut(all) - all
+    return if (cut.isEmpty()) all else withDependents(all + cut)
 }
 
-/** With [changes] at the end of the queue. A login that was removed takes none. */
+/**
+ * The later changes that write the rule of a series one of [ids] ends, as it was with that end in it.
+ * Without the ending they would still end it.
+ */
+internal fun CopyState.carryingCut(ids: Set<String>): Set<String> {
+    val ended = HashSet<EventKey>()
+    return waiting.mapNotNullTo(HashSet()) { change ->
+        val update = change.action as? ChangeAction.Update ?: return@mapNotNullTo null
+        if (update.endsBefore == null) {
+            change.id.takeIf { "recurrenceRule" in update.patch && change.eventKey in ended }
+        } else {
+            if (change.id in ids) ended += change.eventKey
+            null
+        }
+    }
+}
+
+/**
+ * With [changes] at the end of the queue. A login that was removed takes none. An event that one of
+ * them writes to is no longer only what an earlier save made, so no refusal of that save deletes it.
+ */
 internal fun CopyState.adding(changes: List<WaitingChange>): CopyState {
     val unknown = changes.filter { it.loginId !in logins }.mapTo(HashSet()) { it.id }
-    val next = copy(waiting = waiting + changes)
+    val written = changes.mapTo(HashSet()) { it.ref }
+    val before = waiting.map { it.copy(onRefusal = it.onRefusal.filterNot { delete -> delete.ref in written }) }
+    val next = copy(waiting = before + changes)
     return if (unknown.isEmpty()) next else next.refusing(unknown)
 }
 

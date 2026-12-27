@@ -63,7 +63,9 @@ internal class ChangeQueue(
         override suspend fun undo() {
             copy.update { state ->
                 val held = state.waiting.filter { it.id in ids && it.held }.mapTo(HashSet()) { it.id }
-                state.takingBack(state.withDependents(held)).copy(awaited = state.awaited - ids)
+                // A change made of the series as the held one had ended it cannot stand, which is told.
+                val told = state.refusing(state.carryingCut(held))
+                told.takingBack(told.withDependents(held)).copy(awaited = told.awaited - ids)
             }
             // What waited behind the held change may go now.
             sender.send(changes.mapTo(HashSet()) { it.loginId })

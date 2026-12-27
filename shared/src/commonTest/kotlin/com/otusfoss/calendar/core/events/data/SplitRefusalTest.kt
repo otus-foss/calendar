@@ -70,6 +70,39 @@ class SplitRefusalTest {
         }
 
     @Test
+    fun aLaterEditKeepsTheNewSeriesWhenTheOldOneCannotBeEnded() =
+        runTest {
+            weekly()
+            val repository = with(events) { synced() }
+            events.device.alex.methodError = { method, arguments ->
+                "serverFail".takeIf { method == "CalendarEvent/set" && "s" in arguments["update"].toString() }
+            }
+            renameFromTheSecondWeek(repository)
+
+            repository.edit(repository.titled("Retro")) { it.copy(title = "Demo") }
+            repeat(3) { events.calendars.sendWaiting() }
+
+            assertEquals(false, events.calendars.hasWaiting)
+            assertEquals(true, "Demo" in server.titles())
+        }
+
+    @Test
+    fun aRefusedSplitTakesAlongAMoveMadeOfTheCutSeries() =
+        runTest {
+            weekly()
+            val repository = with(events) { synced() }
+            events.device.alex.offline = true
+            renameFromTheSecondWeek(repository)
+            repository.edit(repository.titled("Standup")) { it.copy(time = hour(14, hour = 14)) }
+
+            events.device.alex.setError = { _, id -> "forbidden".takeIf { id == "new" } }
+            events.device.alex.offline = false
+            events.calendars.sendWaiting()
+
+            assertEquals(false, "until" in server.events.getValue("s")["recurrenceRule"].toString())
+        }
+
+    @Test
     fun aMoveDoesNotTakeAnOlderCopyForItsOwn() =
         runTest {
             server.putEvent(stored("Lunch"), "s")
