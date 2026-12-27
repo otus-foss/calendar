@@ -50,7 +50,9 @@ internal suspend fun CalendarAccountCalls.createMoved(
     return if (now == null || properties == null) {
         refused()
     } else {
-        copy.update { it.remembering(change, source, now.json) }
+        // An event that is there under the uid already is not the copy, also one this phone never read.
+        val there = eventsWithUid(properties.text("uid").orEmpty()).mapNotNullTo(HashSet()) { it.id }
+        copy.update { it.remembering(change, source, now.json).markingSent(change.id, there) }
         create(change, properties, copy)
     }
 }

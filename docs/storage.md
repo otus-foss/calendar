@@ -237,7 +237,9 @@ copy goes out after the earlier changes of the original. Right before that, the 
 copy is made from it, so what others changed or cancelled comes along. The move is refused when the
 original is gone or a single event repeats by then, and it waits while the original cannot be read. The
 delete remembers what the copy was made from. When the original reads differently by then, it stays, the
-copy is deleted again, and the move counts as refused, so nothing others wrote is lost.
+copy is deleted again, and the move counts as refused, so nothing others wrote is lost. Before the copy
+is created, the other account is asked what it has under the `uid`, so that an older copy there is never
+taken for the new one after a lost reply.
 
 A new calendar shows at once but takes no events until the server has it.
 

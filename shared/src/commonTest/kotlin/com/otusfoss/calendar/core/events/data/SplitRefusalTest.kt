@@ -70,6 +70,22 @@ class SplitRefusalTest {
         }
 
     @Test
+    fun aMoveDoesNotTakeAnOlderCopyForItsOwn() =
+        runTest {
+            server.putEvent(stored("Lunch"), "s")
+            val repository = with(events) { synced() }
+            val nina = events.device.nina
+            nina.accounts.getValue("a").putEvent(stored("Lunch", extra = arrayOf("title" to text("Old copy"))))
+            nina.losesAnswer = { "CalendarEvent/set" in it }
+
+            repository.edit(repository.listed().single()) { it.copy(calendar = NINA_HOME) }
+            nina.losesAnswer = { false }
+            events.calendars.sync.refresh()
+
+            assertEquals(listOf("Lunch"), server.titles())
+        }
+
+    @Test
     fun aMoveThatCannotDeleteTheOriginalLeavesNoCopy() =
         runTest {
             server.putEvent(stored("Lunch"), "s")
