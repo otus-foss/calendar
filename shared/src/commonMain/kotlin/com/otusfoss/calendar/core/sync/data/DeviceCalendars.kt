@@ -83,6 +83,16 @@ class DeviceCalendars(
         return state.takeIf { whole }
     }
 
+    /**
+     * Whether an event of [account] that is not here may only be unread: the device could not read all
+     * it keeps of the login, or has yet to read the account in full again.
+     */
+    internal suspend fun mayBeUnread(account: AccountKey): Boolean {
+        val state = copy.read()
+        if (account in state.accounts) return wholeCopyOf(setOf(account)) == null
+        return state.loginsUnread || state.logins[account.loginId]?.unread == true
+    }
+
     /** Whether a change waits to reach its server, also one still held for Undo. */
     val hasWaiting: Boolean get() =
         copy.state.value.waiting

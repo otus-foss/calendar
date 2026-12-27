@@ -39,8 +39,7 @@ internal data class FormDraft(
         FormQuestion.Scope(fitsOneEvent(), following = !(guests && onlyReminders))
 
     /** Whether [found] is another date than the opened one: its series was ended, which keeps only the first. */
-    fun wentWithSeries(found: EventDetails): Boolean =
-        repeats && !found.occurrence.repeats && found.occurrence.time.start.date != opened.first
+    fun wentWithSeries(found: EventDetails): Boolean = repeats && found.otherDate
 
     /** The rule belongs to the series, one event cannot move calendars, and keeps no reminder of its own. */
     fun fitsOneEvent(): Boolean = ruleFollows && form.calendar == opened.calendar && form.reminders == opened.reminders
@@ -154,7 +153,7 @@ private fun EventForm.encoded(): List<String> =
             allDay.toString(),
             place,
             repeat.encoded(),
-            reminders.joinToString(",") { it.toIsoString() },
+            reminders.encoded(),
             reminderPicked.toString(),
         )
 
@@ -176,9 +175,11 @@ private fun decodedForm(fields: List<String>): EventForm {
     )
 }
 
-private fun decodedReminders(text: String) = text.split(",").filter { it.isNotEmpty() }.map(Duration::parseIsoString)
+internal fun List<Duration>.encoded(): String = joinToString(",") { it.toIsoString() }
 
-private fun Repeat.encoded(): String =
+internal fun decodedReminders(text: String) = text.split(",").filter { it.isNotEmpty() }.map(Duration::parseIsoString)
+
+internal fun Repeat.encoded(): String =
     when (this) {
         Repeat.Never -> {
             "never"
@@ -206,7 +207,7 @@ private fun Repeat.encoded(): String =
         }
     }
 
-private fun decodedRepeat(text: String): Repeat {
+internal fun decodedRepeat(text: String): Repeat {
     val parts = text.split(" ")
     return when (parts.first()) {
         "daily" -> Repeat.Daily

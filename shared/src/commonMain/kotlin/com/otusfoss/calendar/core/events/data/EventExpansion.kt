@@ -64,6 +64,17 @@ internal fun CalendarEvent.occurrenceAt(
     return there.firstOrNull { it.recurrenceId == id } ?: there.firstOrNull()
 }
 
+/** The occurrence whose id names [day]; a single event counts when it starts then. */
+internal fun CalendarEvent.occurrenceOn(
+    day: LocalDate,
+    zone: TimeZone,
+): EventOccurrence? =
+    if (isRecurring) {
+        around(day, zone).firstOrNull { it.recurrenceId?.date == day }
+    } else {
+        occurrence(null, zone).takeIf { json.localStart()?.date == day }
+    }
+
 private fun CalendarEvent.around(
     day: LocalDate,
     zone: TimeZone,

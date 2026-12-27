@@ -45,7 +45,8 @@ internal class EventSnapshot(
         }
 
     /** What the page of [key] shows; null when it is gone or was called off. */
-    fun details(key: OccurrenceKey): EventDetails? = reading(key)?.takeUnless { it.calledOff }?.details()
+    fun details(key: OccurrenceKey): EventDetails? =
+        reading(key)?.takeUnless { it.calledOff }?.let { it.details().copy(otherDate = it.stored.endedWithout(key)) }
 }
 
 /**

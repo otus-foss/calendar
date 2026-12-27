@@ -14,7 +14,8 @@ data class EventDetails(
     val reminders: List<Duration> = emptyList(),
     /** Everyone taking part, the organizer first; none for an event of the user alone. */
     val people: List<Attendee> = emptyList(),
+    /** Whether anyone besides the organizer takes part, in it or in another date of its series. */
+    val hasGuests: Boolean = people.any { !it.me && !it.organizer },
+    /** Whether it is all that is left of a series that was ended, and not the date that was asked for. */
+    val otherDate: Boolean = false,
 )
-
-/** Whether anyone besides the user and the organizer takes part. */
-val EventDetails.hasGuests: Boolean get() = people.any { !it.me && !it.organizer }

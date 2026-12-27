@@ -59,7 +59,7 @@ internal class EventReading(
         val own = event.isOrigin && (participation.organizes || !participation.hasPeople)
         val counted = calendars.counts(event, calendars.holding(key, event).ifEmpty { listOf(calendar) })
         return Occurrence(
-            key = OccurrenceKey(key, occurrence.recurrenceId?.let(::recurrenceText)),
+            key = occurrence.keyIn(key),
             calendar = calendar.shownAs.key,
             title = event.title,
             time = occurrence.time(),
@@ -77,7 +77,13 @@ internal class EventReading(
 
     // The rule names its weekdays as this date shows them, and [EventEdit] writes them back by the same days.
     fun details(): EventDetails =
-        EventDetails(occurrence(), stored.repeat(event.dayShift(zone)), reminders(), participation.people())
+        EventDetails(
+            occurrence(),
+            stored.repeat(event.dayShift(zone)),
+            reminders(),
+            participation.people(),
+            hasGuests = stored.hasGuests(),
+        )
 
     fun reminders(): List<Duration> = event.reminderTimes(calendars.holding(key, event))
 }
@@ -89,6 +95,9 @@ internal fun CalendarEvent.reminderTimes(calendars: List<EventCalendar>): List<D
         .mapNotNull { it.before }
         .distinct()
         .sorted()
+
+/** The key of this occurrence of the event [event]. */
+internal fun EventOccurrence.keyIn(event: EventKey) = OccurrenceKey(event, recurrenceId?.let(::recurrenceText))
 
 /** A recurrence id as keys and overrides write it, seconds included. */
 internal fun recurrenceText(id: LocalDateTime): String = LocalDateTime.Formats.ISO.format(id)

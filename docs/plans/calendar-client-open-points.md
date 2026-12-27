@@ -209,8 +209,6 @@ features. These are smaller:
   to the new date. With Undo after that, the server can refuse the edit.
 - When the server refuses a change made offline, a later one can bring part of it back: a second event
   after a refused move of the whole series, or a date's old value with that date's next change.
-- If one date of a series in a hidden calendar is deleted elsewhere while its form is open, Save can
-  make the series a second time.
 - A change to one date is refused when another device has just taken back that date's last change.
 - Some calendar apps ask again about a date when only its place changes. Once the user accepts such a date,
   nothing tells it from the others, so a swipe on the Invitations list then declines the whole series.

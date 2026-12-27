@@ -18,19 +18,15 @@ import com.otusfoss.calendar.core.events.domain.EventRepository
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.events.domain.after
-import com.otusfoss.calendar.core.events.domain.hasGuests
 import com.otusfoss.calendar.core.settings.domain.SettingsRepository
 import com.otusfoss.calendar.core.time.DeviceClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atTime
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 
@@ -65,15 +61,6 @@ class EventFormSources(
         val picked = known.filter { it.key == own }
         val stays = had != null || (own != null && picked.isEmpty())
         return (picked.defaultCalendar(choice) ?: known.takeUnless { stays }?.defaultCalendar(choice))?.key
-    }
-
-    /** Whether other times of the series [key] is one of lie within a year of [day]. */
-    internal suspend fun seriesGoesOn(
-        key: OccurrenceKey,
-        day: LocalDate,
-    ): Boolean {
-        val days = day.minus(1, DateTimeUnit.YEAR)..day.plus(1, DateTimeUnit.YEAR)
-        return events.occurrences(days).first().any { it.key.event == key.event }
     }
 
     private fun nextHour(): LocalDateTime {
@@ -143,7 +130,8 @@ class EventFormState(
         }
 
     /** An existing event waits for its stored values, so a save never drops who is invited. */
-    val canSave: Boolean get() = calendar?.access?.editEvents == true && (key == null || gone || stored != null)
+    val canSave: Boolean get() =
+        choices.calendars.any { it.key == form?.calendar } && (key == null || gone || stored != null)
 
     val today: LocalDate get() = sources.clock.today()
 
@@ -159,8 +147,10 @@ class EventFormState(
                 sources.events.event(key).collect { found ->
                     val there = found?.takeUnless { draft?.wentWithSeries(it) == true }
                     // One time of a series that goes on comes back alone, so the series is not made twice.
-                    val series = draft?.takeIf { there == null && it.repeats }
-                    goneAlone = series != null && (found != null || sources.seriesGoesOn(key, series.opened.first))
+                    goneAlone =
+                        there == null &&
+                        draft?.repeats == true &&
+                        (found != null || sources.events.event(OccurrenceKey(key.event)).first() != null)
                     gone = there == null
                     stored = there ?: stored
                     open()

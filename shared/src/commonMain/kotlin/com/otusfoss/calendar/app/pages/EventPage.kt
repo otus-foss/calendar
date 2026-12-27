@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.otusfoss.calendar.app.CalendarPage
@@ -27,7 +28,10 @@ internal fun EventPage(
 ) {
     val services = context.states.services
     val scope = rememberCoroutineScope()
-    val state = remember(page) { EventState(page.key, services.events, services.calendars, scope, services.changes) }
+    val build = { restored: List<String> ->
+        EventState(page.key, services.events, services.calendars, scope, services.changes, restored)
+    }
+    val state = rememberSaveable(page, saver = listSaver(save = { it.saved() }, restore = build)) { build(emptyList()) }
     CloseWhenGone(page, state, context)
     // An answer given here leaves the page, which stays the invitation while it slides away.
     var leaving by remember(page) { mutableStateOf(false) }

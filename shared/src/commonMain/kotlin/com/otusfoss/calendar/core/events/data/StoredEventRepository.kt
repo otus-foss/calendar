@@ -21,6 +21,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -50,9 +53,16 @@ class StoredEventRepository(
             .flowOn(work)
 
     override fun event(key: OccurrenceKey): Flow<EventDetails?> =
-        // A move is recorded before the events show it but can arrive after them, so it is read here.
-        combine(snapshots, moves.all) { snapshot, _ -> snapshot.follow(key, moves.all.value) }
-            .distinctUntilChanged()
+        flow {
+            val followed = FollowedOccurrence(key)
+            // A move is recorded before the events show it but can arrive after them, so it is read here.
+            // The status ends the wait for an account to be read, which need not change an event.
+            val read =
+                combine(snapshots, moves.all, devices.copy.status) { snapshot, _, _ ->
+                    followed.read(snapshot, moves.all.value)
+                }
+            emitAll(read.filter { it != null || !devices.mayBeUnread(key.event.account) })
+        }.distinctUntilChanged()
             .flowOn(work)
 
     override fun picked(key: OccurrenceKey) {
