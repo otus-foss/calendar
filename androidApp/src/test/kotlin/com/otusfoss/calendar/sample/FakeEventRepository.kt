@@ -38,9 +38,13 @@ class FakeEventRepository(
                 .sortedWith(OccurrenceOrder)
         }
 
+    /** A [key] without a date finds any date of its series, as the stored events do. */
     override fun event(key: OccurrenceKey): Flow<EventDetails?> =
         combine(events, details) { all, own ->
-            all.firstOrNull { it.key == key }?.let { own[key] ?: EventDetails(it, reminders = listOf(15.minutes)) }
+            val found =
+                all.firstOrNull { it.key == key }
+                    ?: all.firstOrNull { key.recurrenceId == null && it.key.event == key.event }
+            found?.let { own[key] ?: own[it.key] ?: EventDetails(it, reminders = listOf(15.minutes)) }
         }
 
     override fun picked(key: OccurrenceKey) = Unit
