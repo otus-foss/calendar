@@ -47,6 +47,14 @@ class AttendanceTest {
     }
 
     @Test
+    fun anotherDateOfTheMeetingsSeriesKeepsTheUserBusy() {
+        fun date(day: String) =
+            occurrence("standup", busy = true).let { it.copy(key = it.key.copy(recurrenceId = day)) }
+
+        assertEquals(listOf(meeting), ownBusyTimes(listOf(date("14"), date("15")), date("14")))
+    }
+
+    @Test
     fun anOwnWholeDayEventFillsNoHoursOfATimedMeeting() {
         val whole = EventTime.wholeDays(meeting.start.date)
         val fair = occurrence("fair", busy = true).copy(time = whole)
