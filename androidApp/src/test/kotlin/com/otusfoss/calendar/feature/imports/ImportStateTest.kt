@@ -5,12 +5,14 @@ import com.otusfoss.calendar.feature.imports.domain.ImportCalendar
 import com.otusfoss.calendar.feature.imports.domain.ImportResult
 import com.otusfoss.calendar.feature.imports.domain.ImportTarget
 import com.otusfoss.calendar.feature.imports.domain.OpenedFiles
+import com.otusfoss.calendar.feature.imports.domain.PickedFile
 import com.otusfoss.calendar.feature.imports.domain.PlannedFile
 import com.otusfoss.calendar.feature.imports.presentation.ImportState
 import com.otusfoss.calendar.sample.FakeCalendarRepository
 import com.otusfoss.calendar.sample.FakeCalendarSync
 import com.otusfoss.calendar.sample.SampleCalendars
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -27,7 +29,7 @@ class ImportStateTest {
     private val toasts = ToastState()
     private var opened = OpenedFiles(emptyList(), emptyList())
 
-    private fun TestScope.state() =
+    private fun TestScope.state(read: suspend (List<PickedFile>) -> OpenedFiles = { opened }) =
         ImportState(
             importer,
             FakeCalendarRepository(),
@@ -35,7 +37,8 @@ class ImportStateTest {
             toasts,
             backgroundScope,
             picker = { emptyList() },
-        ) { opened }
+            read,
+        )
 
     private fun said() = toasts.messages.map { it.text }
 
@@ -61,6 +64,22 @@ class ImportStateTest {
 
             assertEquals(listOf("Family"), state.draft?.files?.map { it.name })
             assertEquals(listOf("Couldn't read photo.jpg"), said())
+        }
+
+    @Test
+    fun aFileThatTakesLongerDoesNotReplaceOneOpenedAfterIt() =
+        runTest {
+            val slow = CompletableDeferred<OpenedFiles>()
+            val small = OpenedFiles(listOf(calendarFile("Small", 1)), emptyList())
+            val state = state { if (it.single().name == "large.ics") slow.await() else small }
+            listOf("large.ics", "small.ics").forEach { name -> state.open { listOf(PickedFile(name, null)) } }
+            runCurrent()
+            state.dismiss()
+
+            slow.complete(OpenedFiles(listOf(calendarFile("Large", 1)), emptyList()))
+            runCurrent()
+
+            assertNull(state.draft)
         }
 
     @Test

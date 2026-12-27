@@ -61,4 +61,11 @@ class ImportPlanTest {
 
         assertEquals(ImportTarget.Nowhere, plan(known = setOf("a", "b"), picked = ImportTarget.NewCalendar).target)
     }
+
+    @Test
+    fun aPickedNewCalendarThatTheAccountNoLongerTakesWaitsForAnotherPick() {
+        val fixed = account.copy(mayCreateCalendar = false)
+
+        assertEquals(ImportTarget.Unset, plan(fixed, picked = ImportTarget.NewCalendar).target)
+    }
 }

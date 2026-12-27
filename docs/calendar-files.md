@@ -11,8 +11,10 @@ in the files with a place for it: a new calendar, an existing one, or "Don't imp
 `feature/imports`.
 
 The import stays with the account the sheet opened for. When a sync takes that account or a picked calendar
-away while the sheet is open, its row says "None" and Import waits for another choice. Without an account, a file's
-row opens the choice of account too.
+away while the sheet is open, or the right to make the new calendar the user picked, its row says "None" and
+Import waits for another choice. Without an account, a file's row opens the choice of account too.
+
+When files are opened one after another, the one opened last wins, and a slower, earlier one is ignored.
 
 An account without calendars takes an import too, as long as the user may create calendars in it.
 `CalendarRepository.accounts` lists it once its login was read. Lists of calendars leave it out with

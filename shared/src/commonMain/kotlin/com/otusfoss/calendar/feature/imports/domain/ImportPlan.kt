@@ -43,7 +43,8 @@ val List<PlannedFile>.ready: Boolean get() = any { it.imports } && none { it.tar
 /**
  * The import of [files] into [account], which already has the events [known]; without an account
  * every file waits for one. A file goes where the user [picked] while the account offers that, else
- * into a new calendar. When the account itself no longer has the picked calendar, the user picks again.
+ * into a new calendar. When the account itself no longer has the picked calendar, or takes no new one
+ * after the user picked that, the user picks again.
  * One without anything new goes nowhere, so importing it again leaves no empty calendar.
  */
 fun plannedImport(
@@ -62,6 +63,7 @@ fun plannedImport(
 private fun CalendarAccount.target(picked: ImportTarget?): ImportTarget =
     when {
         picked == ImportTarget.Nowhere || picked in importTargets -> requireNotNull(picked)
+        picked == ImportTarget.NewCalendar -> ImportTarget.Unset
         picked is ImportTarget.Existing && picked.calendar.account == key -> ImportTarget.Unset
         mayCreateCalendar -> ImportTarget.NewCalendar
         else -> usualCalendar()
