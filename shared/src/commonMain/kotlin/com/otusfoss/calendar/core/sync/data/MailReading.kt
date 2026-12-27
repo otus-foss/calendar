@@ -3,11 +3,13 @@ package com.otusfoss.calendar.core.sync.data
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.jmap.JmapException
+import com.otusfoss.core.jmap.JmapResponse
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.isCancellation
 import com.otusfoss.core.jmap.calendars.isRequest
 import com.otusfoss.core.jmap.calendars.singleEvent
 import com.otusfoss.core.jmap.isTemporary
+import kotlin.time.Instant
 
 /**
  * Finds the invitations in one account's mail that its server put into no calendar. It runs after the
@@ -41,8 +43,9 @@ internal class MailReading(
     /** What changed. Null when the login may not read mail. */
     private suspend fun changes(page: () -> MailChanges): MailChanges? {
         val changes = allowed(page)
-        if (changes == null || changes.complete) return changes
-        return allowed { calls.recentMails(clock.clock.now()) }
+        // A refused first read is not tried again. Refused changes are, as the recent mails.
+        val refused = changes == null && copy.read().mail[account]?.state == null
+        return if (refused || changes?.complete == true) changes else allowed { calls.recentMails(clock.clock.now()) }
     }
 
     private inline fun allowed(read: () -> MailChanges): MailChanges? =
@@ -100,3 +103,13 @@ private fun List<CalendarEvent>.invitationOf(mail: MailHead): CalendarEvent? =
             it.organizerAddress != null &&
             it.organizerAddress == mail.sender?.trim()?.lowercase()
     }
+
+/** What changed in the mails [since], in a request of its own; the result reads the answer. */
+private suspend fun CalendarAccountCalls.mailSince(
+    since: String,
+    now: Instant,
+): () -> MailChanges {
+    lateinit var read: (JmapResponse) -> MailChanges
+    val response = connection.send { read = mailChanges(accountId, since, getBatch, now) }
+    return { read(response) }
+}

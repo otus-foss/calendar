@@ -42,7 +42,7 @@ internal class ChangeSender(
     /** Asks for a later run, once something is left that waits for the network or the server. */
     private val wake: () -> Unit,
     private val work: CoroutineContext,
-    private val clock: DeviceClock,
+    private val clock: DeviceClock = DeviceClock(),
 ) {
     private val triesLock = Mutex()
     private val tries = QueueTries()

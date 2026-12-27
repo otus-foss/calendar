@@ -11,8 +11,8 @@ import com.otusfoss.calendar.testing.NINA_HOME
 import com.otusfoss.calendar.testing.TestDevice
 import com.otusfoss.calendar.testing.alexEvent
 import com.otusfoss.calendar.testing.event
-import com.otusfoss.calendar.testing.title
 import com.otusfoss.calendar.testing.start
+import com.otusfoss.calendar.testing.title
 import com.otusfoss.calendar.testing.titled
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject

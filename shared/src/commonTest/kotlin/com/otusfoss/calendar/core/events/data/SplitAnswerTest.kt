@@ -134,7 +134,13 @@ class SplitAnswerTest {
             events.calendars.sync.refresh()
 
             assertEquals(emptyList(), sets)
-            assertEquals(more.keys, server.events.getValue("s").getValue("relatedTo").jsonObject.keys)
+            assertEquals(
+                more.keys,
+                server.events
+                    .getValue("s")
+                    .getValue("relatedTo")
+                    .jsonObject.keys,
+            )
             assertSplit()
         }
 

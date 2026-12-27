@@ -4,8 +4,8 @@ import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.edited
-import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
 import com.otusfoss.core.jmap.calendars.recurrence.endedBefore
+import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
 import com.otusfoss.core.jmap.calendars.recurrence.splitAt
 import com.otusfoss.core.json.types.patchTokens
 import kotlinx.datetime.LocalDateTime
@@ -94,19 +94,30 @@ internal fun ChangeAction.Create.splitFrom(
  */
 internal fun ChangeAction.Create.movedFrom(now: CalendarEvent): JsonObject? {
     val source = moved ?: return properties
-    val patch = source.change.comparedWith(now).takeUnless { source.single && now.isRecurring } ?: return null
-    val changed = now.json.patched(patch.fittedTo(now.json))
-    return JsonObject(changed.forAnotherAccount() + properties.filterKeys { it in PLACED })
+    val placed = properties.filterKeys { it in PLACED }
+    return source.change
+        .comparedWith(now)
+        .takeUnless { source.single && now.isRecurring }
+        ?.let { JsonObject(now.json.patched(it.fittedTo(now.json)).forAnotherAccount() + placed) }
 }
 
 /**
  * [onto], for a patch that may end the series: the dates it takes out are those that [now] has, also
  * the ones that others changed since. Null as well when the series has no such date any more.
  */
-internal fun ChangeAction.Update.comparedWith(now: CalendarEvent): JsonObject? {
+internal fun ChangeAction.Update.comparedWith(now: CalendarEvent): JsonObject? =
     // What was meant for one guest never goes to whoever has their key by now.
-    if (now.json.givesAway(people)) return null
-    val before = endsBefore ?: return onto(now.json)
+    when {
+        now.json.givesAway(people) -> null
+        endsBefore == null -> onto(now.json)
+        else -> endedOn(now, endsBefore)
+    }
+
+/** [comparedWith] for the patch that ends the series before [before]. */
+private fun ChangeAction.Update.endedOn(
+    now: CalendarEvent,
+    before: String,
+): JsonObject? {
     val own = copy(patch = patch.linkByLink(now.json))
     val links = own.patch.filterKeys { patchTokens(it).first() == "relatedTo" }
     return try {

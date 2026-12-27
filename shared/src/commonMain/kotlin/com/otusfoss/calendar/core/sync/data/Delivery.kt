@@ -59,7 +59,9 @@ internal fun JmapException.delivery(): Delivery =
         QueueFailure.RetryLater -> Delivery.Later(problem().takeUnless { isStateMismatch })
 
         QueueFailure.WaitForUser -> Delivery.Blocked(problem())
+
         QueueFailure.Refused -> refused()
+
         QueueFailure.Unclear -> Delivery.Unclear
     }
 
