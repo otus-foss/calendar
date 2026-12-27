@@ -42,6 +42,9 @@ no upload that large: upload the part, have the server read it with `CalendarEve
 with `CalendarEvent/set`. A new calendar is made once the first part was read. Nobody in the events gets a
 message, and the calendar's default reminders are not added.
 
+An event that names no organizer, or the user as its organizer, comes without its guests. The server would
+otherwise mail them at the next change, although the file alone says who they are.
+
 An event the server refuses for its `uid` counts as "already here" only when a sync then shows it.
 
 A part the server fails on is passed over, and the toast says how many events could not be imported. If

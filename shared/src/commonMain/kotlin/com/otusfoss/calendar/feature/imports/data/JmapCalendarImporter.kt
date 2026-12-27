@@ -14,6 +14,7 @@ import com.otusfoss.calendar.feature.imports.domain.ImportResult
 import com.otusfoss.calendar.feature.imports.domain.loneDateUid
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.bareAddress
 import com.otusfoss.core.jmap.calendars.calendarPatch
 import com.otusfoss.core.jmap.calendars.storableProperties
 import com.otusfoss.core.jmap.login.LoginStoreException
@@ -45,9 +46,15 @@ class JmapCalendarImporter(
         withContext(work) {
             // The sheet may have counted before the account's events arrived.
             if (devices.wholeCopyOf(setOf(account)) == null) devices.sync.refresh()
+            val user =
+                devices.copy
+                    .read()
+                    .accounts[account]
+                    ?.addresses
+                    .orEmpty()
             val tally = ImportTally(files.sumOf { it.events.size }, knownUids(account))
             try {
-                devices.withAccount(account) { calls -> files.forEach { calls.import(it, tally) } }
+                devices.withAccount(account) { calls -> files.forEach { calls.import(it, user, tally) } }
             } catch (expected: JmapException.Unsupported) {
                 tally.unsupported = true
             } catch (expected: JmapException) {
@@ -75,6 +82,7 @@ class JmapCalendarImporter(
 
     private suspend fun CalendarAccountCalls.import(
         import: FileImport,
+        user: List<String>,
         tally: ImportTally,
     ) {
         var calendarId = (import.into as? ImportCalendar.Existing)?.id
@@ -86,7 +94,7 @@ class JmapCalendarImporter(
             if (read.isEmpty()) return@forEach
             val id = calendarId ?: createdCalendar(import.into) ?: return
             calendarId = id
-            save(read, id, tally)
+            save(read, id, user, tally)
         }
     }
 
@@ -119,11 +127,12 @@ class JmapCalendarImporter(
     private suspend fun CalendarAccountCalls.save(
         events: List<CalendarEvent>,
         calendarId: String,
+        user: List<String>,
         tally: ImportTally,
     ) {
         val result =
             try {
-                createEvents(events.map { it.importedInto(calendarId) })
+                createEvents(events.map { it.importedInto(calendarId, user) })
             } catch (expected: JmapException.MethodError) {
                 return
             }
@@ -178,8 +187,29 @@ private fun CalendarEvent.knownUids(): List<String> {
 private val CalendarEvent.isWhole: Boolean
     get() = json.text("@type") == "Event" && json.text("start") != null
 
-/** What the file says, in [calendarId] alone. The calendar's default alerts stay out of it. */
-private fun CalendarEvent.importedInto(calendarId: String): JsonObject {
+/**
+ * What the file says, in [calendarId] alone. The calendar's default alerts stay out of it. So do the
+ * people of an event that names no organizer or one of the [user]'s addresses: at a later change the
+ * server would mail them as the user's guests.
+ */
+private fun CalendarEvent.importedInto(
+    calendarId: String,
+    user: List<String>,
+): JsonObject {
+    val organizer = organizer?.bareAddress()
+    val usersOwn = organizer == null || user.any { it.equals(organizer, ignoreCase = true) }
+    val said = if (usersOwn) storableProperties.withoutPeople() else storableProperties
     val here = JsonObject(mapOf(calendarId to JsonPrimitive(true)))
-    return JsonObject(storableProperties + mapOf("calendarIds" to here, "useDefaultAlerts" to JsonPrimitive(false)))
+    return JsonObject(said + mapOf("calendarIds" to here, "useDefaultAlerts" to JsonPrimitive(false)))
 }
+
+/** Without who takes part, in the event and in the changes of its dates. */
+private fun JsonObject.withoutPeople(): JsonObject {
+    val kept = filterKeys { it.substringBefore('/') !in PEOPLE }
+    val dates = kept[DATES] as? JsonObject ?: return JsonObject(kept)
+    val changed = dates.mapValues { (_, patch) -> (patch as? JsonObject)?.withoutPeople() ?: patch }
+    return JsonObject(kept + (DATES to JsonObject(changed)))
+}
+
+private val PEOPLE = setOf("participants", "organizerCalendarAddress", "replyTo")
+private const val DATES = "recurrenceOverrides"

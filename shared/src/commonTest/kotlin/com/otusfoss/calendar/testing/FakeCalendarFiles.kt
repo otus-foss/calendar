@@ -58,9 +58,23 @@ class FakeCalendarFiles {
                         "id" to JsonNull,
                         "calendarIds" to JsonNull,
                         "method" to JsonPrimitive("publish"),
-                    ),
+                    ) + people(lines),
                 )
             }.let(::JsonArray)
+
+    /** The organizer and the guests, only for an event that names them. */
+    private fun people(lines: List<String>): Map<String, JsonElement> {
+        val guests =
+            lines
+                .filter { it.startsWith("ATTENDEE:") }
+                .map { JsonObject(mapOf("calendarAddress" to JsonPrimitive(it.substringAfter(':')))) }
+        val organizer = lines.value("ORGANIZER")?.let { "organizerCalendarAddress" to JsonPrimitive(it) }
+        val attending = guests.withIndex().associate { (index, guest) -> "g$index" to guest }
+        return listOfNotNull(
+            organizer,
+            ("participants" to JsonObject(attending)).takeIf { guests.isNotEmpty() },
+        ).toMap()
+    }
 
     private fun List<String>.value(name: String): String? =
         firstOrNull { it.startsWith("$name:") || it.startsWith("$name;") }?.substringAfter(':')

@@ -190,7 +190,19 @@ class JmapCalendarImporterTest {
             assertEquals(ImportResult(), import(vevent("a", "Guest", "RECURRENCE-ID:20270105T100000Z")))
             assertEquals(0, server.calls("CalendarEvent/set"))
         }
-}
+
+    @Test
+    fun guestsStayOnlyWithAnEventSomebodyElseOrganizes() =
+        runTest {
+            val guest = "ATTENDEE:mailto:bob@cal.test"
+
+            import(
+                vevent("none", "None", guest),
+                vevent("mine", "Mine", "ORGANIZER:mailto:Alex@cal.test", guest),
+                vevent("theirs", "Theirs", "ORGANIZER:mailto:nina@cal.test", guest),
+            )
+
+            val withGuests = account.events.values.filter { "participants" in it }
             assertEquals(listOf(JsonPrimitive("Theirs")), withGuests.map { it["title"] })
         }
 }
