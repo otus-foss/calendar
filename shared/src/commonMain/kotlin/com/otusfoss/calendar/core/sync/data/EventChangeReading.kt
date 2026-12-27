@@ -43,11 +43,16 @@ internal class EventChangeReading(
         page: EventChangesPage,
     ): EventChangesPage {
         if (page.newState == state) return page
-        val now = copy.read()
-        val waiting = now.waiting.mapTo(HashSet()) { it.target }
+        val made = copy.read().names[account].orEmpty()
         val listed = page.changed.mapTo(HashSet()) { it.id }
-        val made = now.names[account].orEmpty().filter { (id, target) -> id !in listed && target !in waiting }
-        val lost = made.keys.chunked(calls.getBatch).flatMap { calls.missing(it) }
+        val missing =
+            made.keys
+                .filterNot { it in listed }
+                .chunked(calls.getBatch)
+                .flatMap { calls.missing(it) }
+        // Read after the requests, so a change saved while they ran counts too.
+        val waiting = copy.read().waiting.mapTo(HashSet()) { it.target }
+        val lost = missing.filterNot { made[it] in waiting }
         return EventChangesPage(page.oldState, page.newState, page.hasMore, page.changed, page.gone + lost)
     }
 

@@ -2,6 +2,7 @@ package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
+import com.otusfoss.calendar.core.sync.domain.HeldChange
 import com.otusfoss.calendar.testing.ALEX_HOME
 import com.otusfoss.calendar.testing.Gate
 import com.otusfoss.calendar.testing.TestDevice
@@ -165,7 +166,6 @@ class ChangeQueueInterruptionTest {
     @Test
     fun anEventMadeHereAndDeletedElsewhereBeforeTheNextSyncGoes() =
         runTest {
-            server.history.omitsShortLived = true
             val calendars = synced()
             val (lunch, id) = calendars.made("Lunch")
             server.removeEvent(id)
@@ -198,9 +198,30 @@ class ChangeQueueInterruptionTest {
         }
 
     @Test
+    fun anEditSavedWhileTheCheckRunsStillReachesItsEvent() =
+        runTest {
+            val calendars = synced()
+            val (lunch, id) = calendars.made("Lunch")
+            val json = server.events.getValue(id)
+            // The server says the event is gone, and has it again a moment later.
+            server.events.remove(id)
+            server.putEvent(event("Walk"))
+            lateinit var held: HeldChange
+            device.alex.beforeAnswer = {
+                if (it == listOf("CalendarEvent/get")) held = calendars.events.hold { patch(lunch, titled("Dinner")) }
+            }
+            calendars.sync.refresh()
+
+            device.alex.beforeAnswer = {}
+            server.events[id] = json
+
+            assertEquals(ChangeResult.Saved, held.send())
+            assertEquals("Dinner", calendars.title(lunch))
+        }
+
+    @Test
     fun aSyncCutBeforeTheServerSaidWhatIsGoneDeletesNothing() =
         runTest {
-            server.history.omitsShortLived = true
             val calendars = synced()
             val (lunch, id) = calendars.made("Lunch")
             server.removeEvent(id)
@@ -217,7 +238,6 @@ class ChangeQueueInterruptionTest {
     @Test
     fun whatWaitsToBeSentStays() =
         runTest {
-            server.history.omitsShortLived = true
             val calendars = synced()
             val (lunch, id) = calendars.made("Lunch")
             val held = calendars.events.hold { patch(lunch, titled("Dinner")) }
