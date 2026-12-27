@@ -303,7 +303,9 @@ When the answer to a request is lost, or the app closes between send and answer:
 
 - an event is read before its patch or its destroy goes out again. When it already is as the change
   wants it, the change is done and not sent twice. For the end of a split series, the link to the new
-  series says so, whatever others changed since;
+  series says so, whatever others changed or linked since. For an answer to one date, the server keeps
+  none that equals the series', so the change is done when the date had another answer of its own
+  before and follows the series now;
 - an event create is first looked up by its `uid`, so it is not made twice;
 - a calendar create is first looked up by its name among calendars the account did not have;
 - a patch of a calendar is sent again, which changes nothing more.

@@ -38,7 +38,7 @@ private fun outcomeOf(
 ): Delivery? =
     when {
         now == null -> change.gone(serverId, accepted = false, keepsMade = true)
-        now.json.holds(action.patch.fittedTo(now.json)) -> change.shows(now)
+        now.json.holds(action.patch.fittedTo(now.json)) || action.foldedIntoSeries(now.json) -> change.shows(now)
         else -> null
     }
 

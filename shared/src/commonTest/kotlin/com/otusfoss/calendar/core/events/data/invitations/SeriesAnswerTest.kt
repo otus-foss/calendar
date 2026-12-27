@@ -207,6 +207,22 @@ class SeriesAnswerTest {
         }
 
     @Test
+    fun aDateAcceptedAgainWhoseReplyWasLostIsNotSentTwice() =
+        runTest {
+            val id = acceptedSeries(SECOND to "declined")
+            val invited = invited(device)
+            device.alex.losesAnswer = { "CalendarEvent/set" in it }
+            invited.repository.answer(occurrence(id, SECOND), Answer.Accepted, ALEX_HOME, SeriesScope.This).send()
+            device.alex.losesAnswer = { false }
+            device.alex.requests.clear()
+
+            invited.calendars.sync.refresh()
+
+            assertEquals(0, device.alex.calls("CalendarEvent/set"))
+            assertEquals(emptyMap(), ownAnswers(id))
+        }
+
+    @Test
     fun oneWeekIsAcceptedWhileTheOthersStillWait() =
         runTest {
             val id = series("needs-action")

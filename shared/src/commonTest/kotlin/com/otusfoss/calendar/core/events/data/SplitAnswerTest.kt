@@ -121,6 +121,24 @@ class SplitAnswerTest {
         }
 
     @Test
+    fun aSplitStaysAfterAnotherDeviceLinkedTheOldSeries() =
+        runTest {
+            loseTheEnd(done = true)
+            renameFromTheSecondWeek()
+            val old = server.events.getValue("s")
+            val links = old.getValue("relatedTo").jsonObject
+            val more = JsonObject(links + ("other" to links.values.first()))
+            server.putEvent(JsonObject(old + ("relatedTo" to more)), "s")
+            val sets = events.recordSets()
+
+            events.calendars.sync.refresh()
+
+            assertEquals(emptyList(), sets)
+            assertEquals(more.keys, server.events.getValue("s").getValue("relatedTo").jsonObject.keys)
+            assertSplit()
+        }
+
+    @Test
     fun theNewSeriesStaysWhenTheOldOneIsGone() =
         runTest {
             loseTheEnd(done = true)

@@ -107,13 +107,14 @@ internal fun ChangeAction.Update.comparedWith(now: CalendarEvent): JsonObject? {
     // What was meant for one guest never goes to whoever has their key by now.
     if (now.json.givesAway(people)) return null
     val before = endsBefore ?: return onto(now.json)
-    val links = patch.filterKeys { patchTokens(it).first() == "relatedTo" }
+    val own = copy(patch = patch.linkByLink(now.json))
+    val links = own.patch.filterKeys { patchTokens(it).first() == "relatedTo" }
     return try {
         val ending = now.endedBefore(LocalDateTime.parse(before))
-        ending?.let { JsonObject(it + links).fittedTo(now.json) } ?: onto(now.json)
+        ending?.let { JsonObject(it + links).fittedTo(now.json) } ?: own.onto(now.json)
     } catch (expected: IllegalArgumentException) {
         // A linked series is there already, so the old one ends all the same.
-        if (links.isEmpty()) null else onto(now.json)
+        if (links.isEmpty()) null else own.onto(now.json)
     }
 }
 

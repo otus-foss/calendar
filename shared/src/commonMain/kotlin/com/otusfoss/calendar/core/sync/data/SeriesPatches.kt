@@ -45,6 +45,29 @@ internal fun ChangeAction.Update.onto(now: JsonObject): JsonObject? {
     return fitted.takeUnless { movesUnknown || nothingLeft }
 }
 
+/**
+ * Whether [now] shows this change to single dates although the server kept nothing of it, as it drops
+ * an answer that equals the series'. Only a date that had another one of its own tells, since without
+ * that a change that never arrived looks the same.
+ */
+internal fun ChangeAction.Update.foldedIntoSeries(now: JsonObject): Boolean =
+    patch.isNotEmpty() &&
+        patch.all { (key, value) ->
+            val path = patchTokens(key)
+            path.size > WHOLE_DATE && path.first() == DATES && foldedInto(now, path[1], path[WHOLE_DATE], value)
+        }
+
+private fun ChangeAction.Update.foldedInto(
+    now: JsonObject,
+    date: String,
+    property: String,
+    value: JsonElement,
+): Boolean {
+    val had = (datesBefore?.get(date) as? JsonObject)?.get(property) ?: return false
+    val series = patchTokens(property).fold(now as JsonElement?) { at, name -> (at as? JsonObject)?.get(name) }
+    return had != value && series == value && (now.dates()[date] as? JsonObject)?.get(property) == null
+}
+
 /** The address of each participant of this event that [patch] writes into, by their key. */
 internal fun JsonObject.peopleWrittenBy(patch: JsonObject): Map<String, String> =
     patch.entries
