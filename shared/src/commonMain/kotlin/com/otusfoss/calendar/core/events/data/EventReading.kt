@@ -57,6 +57,7 @@ internal class EventReading(
         val awaits = participation.unanswered && rights.answer
         // What another organizes belongs to them, though a server would take the change.
         val own = event.isOrigin && (participation.organizes || !participation.hasPeople)
+        val counted = calendars.counts(event, calendars.holding(key, event).ifEmpty { listOf(calendar) })
         return Occurrence(
             key = OccurrenceKey(key, occurrence.recurrenceId?.let(::recurrenceText)),
             calendar = calendar.shownAs.key,
@@ -65,7 +66,8 @@ internal class EventReading(
             place = event.place,
             color = calendar.shownAs.color,
             repeats = stored.isRecurring,
-            busy = !awaits && !declined && event.freeBusyStatus != "free",
+            busy = counted && !awaits && !declined && event.freeBusyStatus != "free",
+            counted = counted,
             awaitsAnswer = awaits,
             declined = declined,
             access = EventAccess(edit = rights.editEvents && own, answer = participation.invited && rights.answer),

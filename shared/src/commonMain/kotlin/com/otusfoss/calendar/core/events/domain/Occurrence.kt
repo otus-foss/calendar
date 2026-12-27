@@ -47,6 +47,8 @@ data class Occurrence(
     val repeats: Boolean = false,
     /** Whether it keeps the user busy. */
     val busy: Boolean = true,
+    /** Whether its calendar counts it as the user's own time; one shared with them for viewing does not. */
+    val counted: Boolean = true,
     /** Whether its organizer waits for the user's answer, so it is only proposed yet. */
     val awaitsAnswer: Boolean = false,
     /** Whether the user declined it. One declined with its whole series is not listed at all. */

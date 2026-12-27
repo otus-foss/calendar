@@ -35,6 +35,9 @@ internal class Participation(
 
     val unanswered: Boolean = invited && mine?.participationStatus == ParticipationStatus.NeedsAction.value
 
+    /** Whether the user organizes it, or said they come or may come. */
+    val attends: Boolean = organizes || mine?.participationStatus in COMING
+
     /** Who organizes it; null when nobody does. */
     val organizer: Person?
         get() =
@@ -64,6 +67,8 @@ internal class Participation(
     private fun isMyAddress(address: String): Boolean =
         addresses.any { it.bareAddress().equals(address.bareAddress(), ignoreCase = true) }
 }
+
+private val COMING = setOf(ParticipationStatus.Accepted.value, ParticipationStatus.Tentative.value)
 
 private val EventParticipant.person: Person get() = Person(email.orEmpty(), name)
 

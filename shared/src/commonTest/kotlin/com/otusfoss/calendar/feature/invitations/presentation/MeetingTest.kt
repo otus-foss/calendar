@@ -56,6 +56,13 @@ class MeetingTest {
     }
 
     @Test
+    fun anEventOfACalendarThatDoesNotCountStaysOutOfTheUsersColumn() {
+        val meeting = meeting(occurrence("alex@home.test", "dentist").copy(busy = false, counted = false))
+
+        assertEquals(emptyList(), meeting.columns().single().blocks)
+    }
+
+    @Test
     fun theSendButtonNamesOnePersonAndCountsSeveral() {
         assertNull(meeting().sendContext(SendInvites))
 

@@ -22,7 +22,13 @@ internal data class EventCalendar(
     val own: Boolean,
     /** The server's object, which holds the default alerts. */
     val stored: Calendar? = null,
-)
+) {
+    /**
+     * Which of its events are the user's own time: `all`, `attending`, or `none`. Unless the server says
+     * otherwise, the user's own calendars count and those shared with them do not.
+     */
+    val availability: String get() = stored?.includeInAvailability ?: if (own) "all" else "none"
+}
 
 /** Every account's calendars, as events are read against them. */
 internal data class EventCalendars(
@@ -40,6 +46,15 @@ internal data class EventCalendars(
             .flatMap { it.addresses }
             .map { it.bareAddress().lowercase() }
             .toSet()
+
+    /** Whether [event] is the user's own time, which it is when one of the [holding] calendars says so. */
+    fun counts(
+        event: CalendarEvent,
+        holding: List<EventCalendar>,
+    ): Boolean {
+        val attends by lazy { Participation(event, ownAddresses().toList()).attends }
+        return holding.any { it.availability == "all" || (it.availability == "attending" && attends) }
+    }
 
     /** Those of its calendars [event] is in that the device has. */
     fun holding(

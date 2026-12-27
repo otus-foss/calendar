@@ -38,7 +38,9 @@ internal class Meeting(
 
     /** The user's other events in their column. Whole-day ones would fill it beside a timed meeting. */
     private val others =
-        occurrences.filter { !it.isSameDateAs(event) && (event.time.allDay || !it.time.allDay) }
+        occurrences
+            .filter { it.counted && !it.isSameDateAs(event) }
+            .filter { event.time.allDay || !it.time.allDay }
     private val own = ownBusyTimes(occurrences, event)
     private val known =
         asked.orEmpty().without(

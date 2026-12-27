@@ -71,7 +71,8 @@ class StoredEventRepository(
                     .shown(time.days)
                     .map { it.occurrence() }
                     .sortedWith(ListOrder)
-                    .filter { (it.busy || it.awaitsAnswer) && it.time.clashesWith(time) && it.identity != left }
+                    .filter { it.counted && (it.busy || it.awaitsAnswer) }
+                    .filter { it.time.clashesWith(time) && it.identity != left }
             }.distinctUntilChanged()
             .flowOn(work)
 
