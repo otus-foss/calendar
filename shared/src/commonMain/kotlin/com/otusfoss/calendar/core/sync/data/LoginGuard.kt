@@ -104,11 +104,14 @@ internal class LoginGuard {
         private val login: Login,
         private val generation: Long,
     ) {
-        /** Runs [save], unless the login changed since the session began. */
+        /**
+         * Runs [save], unless the login changed since the session began. It then finishes even when
+         * the caller is canceled, so what reached the disk also shows.
+         */
         suspend fun <T> commit(save: suspend () -> T): T =
             login.writes.withLock {
                 lock.withLock { login.require(generation) }
-                save()
+                withContext(NonCancellable) { save() }
             }
     }
 }
