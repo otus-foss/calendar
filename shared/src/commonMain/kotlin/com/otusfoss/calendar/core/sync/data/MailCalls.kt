@@ -68,7 +68,7 @@ private data class MailboxHead(
  * reads calendar files. A request is refused whole when the session lacks one of its capabilities.
  */
 internal fun JmapSession.readsMail(accountId: String): Boolean =
-    accountId == accountFor(JmapCapability.CALENDARS) &&
+    accountId == ownCalendarAccount() &&
         capabilities.containsAll(MAIL_READING) &&
         accounts[accountId]?.capabilities.orEmpty().containsAll(MAIL_READING)
 

@@ -148,6 +148,8 @@ that the session changed, and the login is read once more.
 
 `MailReading` finds the [invitations that are only in a mail](invitations.md#invitations-that-are-only-in-a-mail).
 It runs for the login's own account, when that has mail and `urn:ietf:params:jmap:calendars:parse`.
+An account another user shares is never the login's own, also when the login has no calendar account
+of its own.
 
 - The request of step 3 also has `Email/changes` from the saved state, with `Email/get` for the new
   mails. A round without new mail costs nothing more.
