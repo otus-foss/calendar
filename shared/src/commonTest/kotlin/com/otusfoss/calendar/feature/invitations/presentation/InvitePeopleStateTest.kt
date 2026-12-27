@@ -52,4 +52,12 @@ class InvitePeopleStateTest {
 
         assertNull(state.moved)
     }
+
+    @Test
+    fun whatIsNoAddressYetStaysBesideAChipThatGoesBackIntoTheField() {
+        state.type("eli@studio")
+        state.edit(0)
+
+        assertEquals("eli@studio, Nina Rossi <nina@studio.test>", state.typed)
+    }
 }

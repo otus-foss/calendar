@@ -82,7 +82,9 @@ internal class InvitePeopleState(
         commit()
         val person = people.getOrNull(index) ?: return
         people = people - person
-        typed = person.name?.let { "$it <${person.email}>" } ?: person.email
+        val address = person.name?.let { "$it <${person.email}>" } ?: person.email
+        // What was typed and is no address yet stays in front of it.
+        typed = listOf(typed.trim(), address).filter { it.isNotEmpty() }.joinToString()
     }
 
     fun showTimes() {
