@@ -96,6 +96,15 @@ class MailReadingTest {
         }
 
     @Test
+    fun theFirstReadGoesBackNinetyDays() =
+        runTest {
+            mail.receive(mailed(invitation("89 days old"), "inside"), from = RUBY, at = "2025-12-03T08:00:00Z")
+            mail.receive(mailed(invitation("91 days old"), "outside"), from = RUBY, at = "2025-12-01T08:00:00Z")
+
+            assertEquals(setOf("89 days old"), synced().listed())
+        }
+
+    @Test
     fun whenTheServerLostTrackTheRecentMailsAreReadAgain() =
         runTest {
             val lost = mail.invite("Deleted since", uid = "u1")
