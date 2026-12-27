@@ -1,7 +1,10 @@
 package com.otusfoss.calendar.core.sync.data
 
+import com.otusfoss.calendar.core.calendars.domain.CalendarKey
+import com.otusfoss.calendar.testing.ALEX_ACCOUNT
 import com.otusfoss.calendar.testing.event
 import com.otusfoss.calendar.testing.mailed
+import com.otusfoss.calendar.testing.rights
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -97,6 +100,44 @@ class MailInvitationsTest {
 
         assertEquals(listOf("Running"), kept.mails.map { it.event.title })
     }
+
+    @Test
+    fun aNewerWordCountsAlsoWhenItsOwnTimeIsOver() {
+        val original = mail("Original")
+        val moved = mail("Moved", sequence = 1, start = "2026-03-02T07:00:00")
+        val calledOff = mail("Original", "cancel", sequence = 1, start = "")
+
+        assertEquals(listOf("Moved"), kept(original, moved))
+        assertEquals(emptyList(), kept(original, calledOff))
+    }
+
+    @Test
+    fun aMailedInvitationIsPlacedInACalendarTheUserAddedAndMayAnswerIn() {
+        val calendars =
+            listOf("shared" to false, "work" to true, "art" to true).associate { (id, added) ->
+                val calendar =
+                    mapOf(
+                        "id" to JsonPrimitive(id),
+                        "name" to JsonPrimitive(id),
+                        "isSubscribed" to JsonPrimitive(added),
+                        "isDefault" to JsonPrimitive(id == "shared"),
+                        "myRights" to rights(mayRead = true),
+                    )
+                CalendarKey(ALEX_ACCOUNT, id) to JsonObject(calendar)
+            }
+        val mail = mapOf(ALEX_ACCOUNT to MailInvitations(mails = listOf(mail("Fair"))))
+
+        val placed = CopyState(calendars = calendars, mail = mail).mailedInvitations().values.single()
+
+        assertEquals(setOf("art"), placed.calendarIds)
+    }
+
+    private fun kept(vararg mails: InvitationMail): List<String> =
+        MailInvitations(mails = mails.toList())
+            .pruned(now, zone)
+            .pending()
+            .values
+            .map { it.title }
 
     @Test
     fun onlySoManyMailsAreKept() {
