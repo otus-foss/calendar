@@ -92,7 +92,7 @@ private fun Suggestion(
 ) {
     PersonPickRow(
         person.label,
-        person.name?.let { person.email },
+        person.email.takeIf { it != person.label },
         PickMark(selected = highlighted),
         onPick,
         Modifier.keptInView(highlighted),
