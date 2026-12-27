@@ -252,4 +252,9 @@ class EventPropertiesTest {
             lines.drop(3).filterNot { it.endsWith("VALARM") },
         )
     }
+
+    @Test
+    fun aLengthThatNamesNoAmountIsNotWrittenAsNone() {
+        assertEquals(listOf(null, null, ""), listOf("PT", "P", "PT0S").map { EventLength.parse(it)?.text })
+    }
 }

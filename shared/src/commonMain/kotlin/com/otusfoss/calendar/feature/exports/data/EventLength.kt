@@ -41,5 +41,5 @@ internal class EventLength private constructor(
 
 private inline fun String.ifNotEmpty(change: (String) -> String): String = if (isEmpty()) this else change(this)
 
-private val DURATION = Regex("""P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)(?:\.\d+)?S)?)?""")
+private val DURATION = Regex("""P(?!$)(?:(\d+)W)?(?:(\d+)D)?(?:T(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)(?:\.\d+)?S)?)?""")
 private const val DAYS_IN_WEEK = 7
