@@ -18,7 +18,8 @@ import org.junit.Test
 class DeletedUnderFormTest {
     private val walkthrough = SampleEvents.walkthrough
 
-    private val weekly = walkthrough.copy(repeats = true)
+    private val weekly =
+        walkthrough.copy(key = walkthrough.key.copy(recurrenceId = "2026-10-14T11:00:00"), repeats = true)
     private val nextWeek =
         weekly.copy(
             key = weekly.key.copy(recurrenceId = "2026-10-21T11:00:00"),
