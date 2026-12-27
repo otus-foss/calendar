@@ -186,6 +186,15 @@ class InvitationsScreenTest {
     }
 
     @Test
+    fun anAccountThatNeverSyncedKeepsAnEmptyListFromReadingAsEmpty() {
+        val status = SyncStatus(loaded = true, complete = false, problem = SyncProblem.Server)
+        show(FakeInvitationRepository(emptyList()), FakeCalendarSync(status))
+
+        compose.onNodeWithText("Couldn't load invitations").assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
+    }
+
+    @Test
     fun aListFromBeforeAFailedSyncSaysSo() {
         show(sync = FakeCalendarSync(SyncStatus(loaded = true, problem = SyncProblem.Offline)))
 

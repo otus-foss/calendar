@@ -49,12 +49,14 @@ class SyncProblemsTest {
             assertEquals(setOf("Run"), calendars.titles())
             assertEquals(SyncProblem.Offline, calendars.sync.status.value.problem)
             assertTrue(calendars.sync.status.value.loaded)
+            assertFalse(calendars.sync.status.value.complete)
 
             device.alex.offline = false
             calendars.sync.refresh()
 
             assertEquals(setOf("Lunch", "Run"), calendars.titles())
             assertNull(calendars.sync.status.value.problem)
+            assertTrue(calendars.sync.status.value.complete)
         }
 
     @Test

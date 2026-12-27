@@ -115,9 +115,13 @@ private fun NoInvitations(
 ) {
     val problem = sync.problem
     when {
+        // A login that has yet to sync may hold invitations, so the list is not known to be empty.
+        problem != null && !sync.complete -> LoadFailure(problem, onRetry)
+
         sync.loaded -> EmptyState("No invitations", null, Res.drawable.symbol_mail)
-        problem != null -> LoadFailure(problem, onRetry)
+
         sync.running -> EmptyState("Loading invitations", null, Res.drawable.symbol_mail)
+
         else -> EmptyState("No invitations", null, Res.drawable.symbol_mail)
     }
 }

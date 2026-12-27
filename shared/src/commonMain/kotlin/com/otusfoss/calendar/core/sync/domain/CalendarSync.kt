@@ -18,6 +18,8 @@ data class SyncStatus(
     val problem: SyncProblem? = null,
     /** Whether there is a login to sync. One that could not be read counts. */
     val connected: Boolean = true,
+    /** Whether every login has synced once, so nothing is missing for want of a first sync. */
+    val complete: Boolean = loaded,
 )
 
 /** Why the device's copy may be behind. */
