@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -150,7 +151,8 @@ class InvitationsScreenTest {
     fun theBandBehindASwipedRowReachesTheSidesOfTheScreen() {
         show()
 
-        val swiped = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
+        // The swiping box comes first; the row inside it offers the swipes too.
+        val swiped = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).onFirst()
         val page = compose.onRoot().getUnclippedBoundsInRoot()
         assertEquals(page.left, swiped.getUnclippedBoundsInRoot().left)
         assertEquals(page.right, swiped.getUnclippedBoundsInRoot().right)
