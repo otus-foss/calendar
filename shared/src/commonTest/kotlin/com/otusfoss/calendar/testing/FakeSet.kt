@@ -99,8 +99,8 @@ internal class FakeSet(
     }
 
     /**
-     * What Stalwart refuses: a date that does not fit its series, a calendar it does not have, and a
-     * second event with one `uid`.
+     * What Stalwart refuses: a date that does not fit its series, a calendar it does not have, a `uid`
+     * it has no room for, and a second event with one `uid`.
      */
     private fun createError(event: JsonObject?): String? {
         val calendars =
@@ -113,15 +113,24 @@ internal class FakeSet(
         return when {
             event == null -> "invalidProperties"
             calendars.any { it !in account.calendars } -> "invalidProperties"
+            isTooLong(uid) -> "invalidProperties"
             account.events.values.any { it["uid"] == uid } -> "invalidProperties"
             else -> null
         }
     }
 
-    /** Names the `uid` when that is what another event has. */
+    private fun isTooLong(uid: JsonElement?) = uid.toString().length > UID_ROOM
+
+    /** Names the `uid` when another event has it, or it is too long. */
     private fun taken(event: JsonObject?): Map<String, JsonElement> {
         val twice = event != null && account.events.values.any { it["uid"] == event["uid"] }
-        return if (twice) mapOf("properties" to JsonArray(listOf(JsonPrimitive("uid")))) else emptyMap()
+        return if (twice ||
+            isTooLong(event?.get("uid"))
+        ) {
+            mapOf("properties" to JsonArray(listOf(JsonPrimitive("uid"))))
+        } else {
+            emptyMap()
+        }
     }
 
     /** What Stalwart refuses: an event it does not have, a patch, and a date that then does not fit. */
@@ -152,3 +161,6 @@ internal class FakeSet(
             put("notDestroyed", JsonObject(notDestroyed))
         }
 }
+
+/** The longest `uid` it stores, with its quotes. */
+private const val UID_ROOM = 255

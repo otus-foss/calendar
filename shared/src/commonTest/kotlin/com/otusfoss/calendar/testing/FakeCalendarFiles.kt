@@ -12,6 +12,9 @@ import kotlinx.serialization.json.jsonPrimitive
 class FakeCalendarFiles {
     val uploads = mutableListOf<String>()
 
+    /** The most bytes one upload may have. */
+    var uploadLimit = Int.MAX_VALUE
+
     /** The events of files that came another way, such as in a mail. */
     private val others = mutableListOf<List<JsonObject>>()
 

@@ -138,4 +138,59 @@ class JmapCalendarImporterTest {
 
             assertEquals(setOf("a"), JmapCalendarImporter(synced()).knownUids(ALEX_ACCOUNT))
         }
+
+    @Test
+    fun aUidTheServerRefusesWithoutHavingTheEventCounts() =
+        runTest {
+            assertEquals(ImportResult(imported = 1, failed = 1), import(vevent("u".repeat(300)), vevent("b")))
+        }
+
+    @Test
+    fun aPartTooLargeToUploadIsCutDownAndOneEventTooLargeIsPassedOver() =
+        runTest {
+            server.files.uploadLimit = 500
+            val small = (1..4).map { vevent("e$it") }.toTypedArray()
+
+            val result = import(vevent("big", "x".repeat(600)), *small)
+
+            assertEquals(ImportResult(imported = 4, failed = 1), result)
+            assertEquals(1, server.calls("Calendar/set"))
+        }
+
+    @Test
+    fun eventsTheDeviceHadNotReadYetMakeNoCalendar() =
+        runTest {
+            account.putEvent(JsonObject(mapOf("uid" to JsonPrimitive("a"))))
+            val file = requireNotNull(readCalendarFile("f.ics", calendarText(vevent("a"))))
+            val importer = JmapCalendarImporter(start(device), EmptyCoroutineContext)
+
+            val result = importer.import(ALEX_ACCOUNT, listOf(FileImport(file, file.events, new)))
+
+            assertEquals(ImportResult(), result)
+            assertEquals(0, server.calls("Calendar/set"))
+        }
+
+    @Test
+    fun anEventOfAnEarlierFileMakesNoSecondCalendar() =
+        runTest {
+            val file = requireNotNull(readCalendarFile("f.ics", calendarText(vevent("a"))))
+            val importer = JmapCalendarImporter(synced(), EmptyCoroutineContext)
+            val twice = List(2) { FileImport(file, file.events, new) }
+
+            assertEquals(ImportResult(imported = 1), importer.import(ALEX_ACCOUNT, twice))
+            assertEquals(1, server.calls("Calendar/set"))
+        }
+
+    @Test
+    fun aLoneDateTheAccountHasIsNotImportedAgain() =
+        runTest {
+            val date = mapOf("uid" to "a", "recurrenceId" to "2027-01-05T10:00:00")
+            account.putEvent(JsonObject(date.mapValues { JsonPrimitive(it.value) }))
+
+            assertEquals(ImportResult(), import(vevent("a", "Guest", "RECURRENCE-ID:20270105T100000Z")))
+            assertEquals(0, server.calls("CalendarEvent/set"))
+        }
+}
+            assertEquals(listOf(JsonPrimitive("Theirs")), withGuests.map { it["title"] })
+        }
 }

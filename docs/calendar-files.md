@@ -36,10 +36,13 @@ An account without calendars takes an import too, as long as the user may create
 
 ### How an import is saved
 
-`JmapCalendarImporter` needs the server. It sends parts of at most 100 events: upload the part, have the
-server read it with `CalendarEvent/parse`, and save the answer with `CalendarEvent/set`. A new calendar is
-made once the first part was read. Nobody in the events gets a message, and the calendar's default
-reminders are not added.
+`JmapCalendarImporter` needs the server. It first leaves out what the account has by then, after a sync when
+the device had not read all events. It sends parts of at most 100 events, smaller ones when the server takes
+no upload that large: upload the part, have the server read it with `CalendarEvent/parse`, and save the answer
+with `CalendarEvent/set`. A new calendar is made once the first part was read. Nobody in the events gets a
+message, and the calendar's default reminders are not added.
+
+An event the server refuses for its `uid` counts as "already here" only when a sync then shows it.
 
 A part the server fails on is passed over, and the toast says how many events could not be imported. If
 the connection ends, what was saved stays. Importing the file again adds only the rest.

@@ -75,6 +75,7 @@ class FakeCalendarServer(
                                 put("maxObjectsInGet", JsonPrimitive(objectLimit))
                                 put("maxObjectsInSet", JsonPrimitive(objectLimit))
                                 put("maxCallsInRequest", JsonPrimitive(MAX_CALLS))
+                                put("maxSizeUpload", JsonPrimitive(files.uploadLimit))
                             },
                         CALENDARS to JsonObject(emptyMap()),
                     ) + fileReading() + mailReading(accounts.values.firstOrNull { it.mail != null }),
