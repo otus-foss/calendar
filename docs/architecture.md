@@ -135,6 +135,9 @@ its CSS name; any other color a server sends shows as the nearest of the eight a
 user picks one. New calendar is offered while some account's calendars capability says
 `mayCreateCalendar`.
 
+Where the app asks for a calendar, a row whose name another row also has says under it whose it is: the account's
+name, or the account's address when the account names match too.
+
 A default calendar picked in Settings is saved on the device and as its account's default on the
 server, and goes back on both if the server refuses it, also when the refusal comes later (see
 [storage](storage.md#the-default-calendar)). The reminder stays on the device.
