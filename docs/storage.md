@@ -229,6 +229,14 @@ refused when the series no longer has the occurrence.
 What others change after the new series was made, and before the old one ends, does not reach the new one.
 That is the time between two requests, or longer if the connection is lost right there.
 
+### Moves of an event that others changed
+
+A move into another account remembers where the event was and what the move changes (`MoveSource`). The
+copy goes out after the earlier changes of the original. Right before that, the original is read, and the
+copy is made from it, so what others changed or cancelled comes along. The move is refused when the
+original is gone or a single event repeats by then, and it waits while the original cannot be read. What
+others change between the copy and the delete of the original is lost, as after a split.
+
 A new calendar shows at once but takes no events until the server has it.
 
 `save` and `HeldChange.send` return what became of the change, and their caller tells the user.

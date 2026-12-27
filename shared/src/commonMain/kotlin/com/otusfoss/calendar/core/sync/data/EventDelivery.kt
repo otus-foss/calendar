@@ -26,6 +26,7 @@ private suspend fun CalendarAccountCalls.send(
         is ChangeAction.Create -> {
             unmade(change, copy)
                 ?: action.split?.let { createSplit(change, action, it, copy, reach) }
+                ?: action.moved?.let { createMoved(change, action, it, copy, reach) }
                 ?: answerStored(change, copy)
                 ?: calledOff(change, copy)
                 ?: create(change, action.properties, copy)

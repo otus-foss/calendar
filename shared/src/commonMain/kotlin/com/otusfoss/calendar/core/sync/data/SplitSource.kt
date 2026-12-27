@@ -4,6 +4,7 @@ import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.edited
+import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
 import com.otusfoss.core.jmap.calendars.recurrence.endedBefore
 import com.otusfoss.core.jmap.calendars.recurrence.splitAt
 import com.otusfoss.core.json.types.patchTokens
@@ -37,6 +38,28 @@ internal data class SplitSource(
     val ref: ObjectRef get() = ObjectRef(account, ObjectKind.Event, target)
 }
 
+/**
+ * Where an event that moved to another account was, and what the move [change]s. Other devices may
+ * change it before the copy is made, so the copy is made from what it is then.
+ */
+@Serializable
+internal data class MoveSource(
+    val loginId: String,
+    val accountId: String,
+    /** The event's id on this device. */
+    val target: String,
+    val change: ChangeAction.Update,
+    /** Whether the user moved one event, so that a series made of it since stays. */
+    val single: Boolean,
+) {
+    constructor(event: EventKey, change: ChangeAction.Update, single: Boolean) :
+        this(event.account.loginId, event.account.accountId, event.id, change, single)
+
+    val account: AccountKey get() = AccountKey(loginId, accountId)
+
+    val ref: ObjectRef get() = ObjectRef(account, ObjectKind.Event, target)
+}
+
 /** This later part of a series as an event of its own, where [asksAgain] takes the answers back. */
 internal fun CalendarEvent.asNewSeries(
     asksAgain: Boolean,
@@ -63,6 +86,17 @@ internal fun ChangeAction.Create.splitFrom(
     return rest
         ?.takeUnless { alone && isCancelled(series.json.dates()[source.at]) }
         ?.let { JsonObject(it.asNewSeries(asksAgain, source.own).json + placed) }
+}
+
+/**
+ * What this creates for an event that moved here, made from [now], the event as its old server has
+ * it. Null when the move can no longer be made as the user meant it.
+ */
+internal fun ChangeAction.Create.movedFrom(now: CalendarEvent): JsonObject? {
+    val source = moved ?: return properties
+    val patch = source.change.comparedWith(now).takeUnless { source.single && now.isRecurring } ?: return null
+    val changed = now.json.patched(patch.fittedTo(now.json))
+    return JsonObject(changed.forAnotherAccount() + properties.filterKeys { it in PLACED })
 }
 
 /**

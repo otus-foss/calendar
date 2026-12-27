@@ -47,8 +47,8 @@ class EventChanges internal constructor(
     ): EventKey = create(calendar, event, notify, split = null)
 
     /**
-     * [create] for the later part of a series, which was [split] from it, or for an invitation that was
-     * only in a mail, with the user's [answer].
+     * [create] for the later part of a series, which was [split] from it, for an invitation that was
+     * only in a mail, with the user's [answer], or for the copy of an event that [moved] here.
      */
     internal fun create(
         calendar: CalendarKey,
@@ -56,6 +56,7 @@ class EventChanges internal constructor(
         notify: Boolean,
         split: SplitSource?,
         answer: ParticipationStatus? = null,
+        moved: MoveSource? = null,
     ): EventKey {
         val key = EventKey(calendar.account, deviceId())
         val properties =
@@ -65,7 +66,7 @@ class EventChanges internal constructor(
                 event.forEach { (name, value) -> put(name, value) }
                 put(CALENDAR_IDS, only(calendar))
             }
-        add(key, ChangeAction.Create(properties, split = split, answer = answer), notify)
+        add(key, ChangeAction.Create(properties, split = split, moved = moved, answer = answer), notify)
         return key
     }
 
@@ -133,7 +134,11 @@ class EventChanges internal constructor(
             add(event, ChangeAction.Update(JsonObject(emptyMap())), notify)
             return event
         }
-        val moved = create(to, JsonObject(shown.json.patched(patch) - SERVER_SET), notify)
+        val people = shown.json.peopleWrittenBy(patch)
+        val change = ChangeAction.Update(patch, shown.json.datesBefore(patch), people = people)
+        val source = MoveSource(event, change, single = !shown.isRecurring)
+        val copy = shown.json.patched(patch).forAnotherAccount()
+        val moved = create(to, copy, notify, split = null, moved = source)
         delete(event, notify)
         return moved
     }
@@ -168,5 +173,7 @@ private fun WaitingChange.deletion(): WaitingChange =
 
 internal const val CALENDAR_IDS = "calendarIds"
 
-/** What a server sets on an event, so a copy for another account leaves it behind. */
+/** This event without what its server set, for a copy in another account. */
+internal fun JsonObject.forAnotherAccount(): JsonObject = JsonObject(this - SERVER_SET)
+
 private val SERVER_SET = setOf("id", "isOrigin", "baseEventId", "utcStart", "utcEnd")

@@ -32,6 +32,8 @@ internal sealed interface ChangeAction {
         val knownIds: Set<String> = emptySet(),
         /** The series this is the later part of; null for any other event. */
         val split: SplitSource? = null,
+        /** The event of another account this is the copy of, when it moved here; null for any other. */
+        val moved: MoveSource? = null,
         /** The user's answer, when this is an invitation that was only in a mail; null for any other event. */
         val answer: ParticipationStatus? = null,
     ) : ChangeAction
@@ -97,8 +99,11 @@ internal data class WaitingChange(
 
     val ref: ObjectRef get() = ObjectRef(account, kind, target)
 
-    /** The objects whose earlier changes go first: its own, and the series it is split from. */
-    val follows: List<ObjectRef> get() = listOfNotNull(ref, (action as? ChangeAction.Create)?.split?.ref)
+    /** The objects whose earlier changes go first: its own, and the one it is made from. */
+    val follows: List<ObjectRef> get() {
+        val create = action as? ChangeAction.Create
+        return listOfNotNull(ref, create?.split?.ref, create?.moved?.ref)
+    }
 }
 
 /** One object of one account; changes to it go out in the order they were made. */

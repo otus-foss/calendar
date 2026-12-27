@@ -11,9 +11,12 @@ import com.otusfoss.calendar.testing.NINA_HOME
 import com.otusfoss.calendar.testing.TestDevice
 import com.otusfoss.calendar.testing.alexEvent
 import com.otusfoss.calendar.testing.event
+import com.otusfoss.calendar.testing.title
 import com.otusfoss.calendar.testing.start
 import com.otusfoss.calendar.testing.titled
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -159,6 +162,42 @@ class EventMoveTest {
                     ?.get(alexEvent(lunch))
                     ?.uid,
             )
+        }
+
+    @Test
+    fun aMoveTakesAlongWhatAnotherDeviceChangedSinceTheLastSync() =
+        runTest {
+            val lunch = server.putEvent(event("Lunch"))
+            val calendars = start(device)
+            calendars.sync.refresh()
+            val room = "description" to JsonPrimitive("Room 942")
+            server.putEvent(JsonObject(event("Lunch") + room), lunch)
+
+            calendars.events.save { move(alexEvent(lunch), NINA_HOME, titled("Team lunch")) }
+
+            val moved =
+                device.nina.accounts
+                    .getValue("a")
+                    .events.values
+                    .single()
+            assertEquals("Team lunch" to room.second, moved.title() to moved["description"])
+            assertEquals(emptyList(), server.titles())
+        }
+
+    @Test
+    fun aMoveThatStillWaitsIsRefusedOnceTheEventIsDeletedElsewhere() =
+        runTest {
+            val lunch = server.putEvent(event("Lunch"))
+            val calendars = start(device)
+            calendars.sync.refresh()
+            device.nina.offline = true
+            calendars.events.save { move(alexEvent(lunch), NINA_HOME) }
+            server.removeEvent(lunch)
+
+            device.nina.offline = false
+            calendars.sync.refresh()
+
+            assertEquals(emptyList(), ninasTitles())
         }
 
     /** Moves an event to Nina, where the answer to the delete of the original is lost. */
