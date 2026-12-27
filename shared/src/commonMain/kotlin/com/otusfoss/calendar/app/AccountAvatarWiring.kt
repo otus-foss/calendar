@@ -37,7 +37,7 @@ internal class CalendarAccountAvatars(
 
 /** The picture the sidebar shows for the account [id], for the other Otus app; null for a generated one. */
 suspend fun CalendarServices.accountPicture(id: String): ByteArray? {
-    val account = accounts.accounts().firstOrNull { it.id == id } ?: return null
+    val account = accounts.account(id) ?: return null
     return account.ownAddresses
         .firstOrNull()
         ?.let { ownAvatars().avatar(id, it, account.name) }
