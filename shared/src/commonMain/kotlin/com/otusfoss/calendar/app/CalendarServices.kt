@@ -118,7 +118,8 @@ class CalendarServices(
     internal val accounts: AccountRepository by lazy {
         // Reminders forget through a check where there are any, so none runs across a removal.
         val lifecycles = listOf(deviceCalendars, avatars, reminders ?: shownReminders, serverPeople)
-        JmapAccountRepository(client, connections, logins, CalendarAccountService, lifecycles, io)
+        val removals = stores.sealed("removals", true)
+        JmapAccountRepository(client, connections, logins, CalendarAccountService, lifecycles, io, removals = removals)
     }
 
     /** The device's copy of the calendars, its sync, and the queue of changes; see docs/storage.md. */

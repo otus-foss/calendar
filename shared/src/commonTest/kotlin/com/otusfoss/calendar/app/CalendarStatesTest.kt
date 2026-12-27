@@ -5,6 +5,7 @@ import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.core.jmap.login.LoginStoreException
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,6 +56,27 @@ class CalendarStatesTest {
             advanceUntilIdle()
 
             assertEquals(studio, states.chosenAccount)
+        }
+
+    @Test
+    fun aRemovalAnEarlierProcessLeftIsFinished() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            Dispatchers.setMain(dispatcher)
+            val logins = InMemoryLoginStore()
+            logins.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
+            val removals = InMemoryStringMapStore().apply { write(mapOf("ada" to "")) }
+            val stores =
+                CalendarDeviceStores(
+                    sealed = { name, _ -> if (name == "removals") removals else InMemoryStringMapStore() },
+                )
+
+            CalendarServices(logins, stores = stores, io = dispatcher, computing = dispatcher)
+                .accounts
+                .finishRemovals()
+
+            assertEquals(emptyList(), logins.logins())
+            assertEquals(emptyMap(), removals.read())
         }
 
     /** The states of a device with an account per name in [logins]. */

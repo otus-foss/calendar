@@ -72,6 +72,8 @@ fun App(
         sidebar.close()
     }
     SyncOnScreen(services)
+    // Outlives the screen, as a removal the user starts does.
+    LaunchedEffect(services) { services.work.launch { services.accounts.finishRemovals() } }
     val onboarding = rememberOnboarding(services, firstRun)
     AppTheme(settings) {
         Box(Modifier.fillMaxSize()) {

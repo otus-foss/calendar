@@ -52,6 +52,7 @@ so every object is kept by account too.
 | `people` | Each login's contacts and directory entries, for the people search | soon after (`apply`) |
 | `refusals` | What kind of change was refused, while the user has not been told | at once (`commit`) |
 | `refused_forms` | What was typed for a refused event, until the user has dealt with it | at once (`commit`) |
+| `removals` | The logins whose removal is under way, which the next start finishes | at once (`commit`) |
 
 An event made on this device gets a `device:` id. The server later gives it another, and the name
 store keeps the first one as its key, also after the cache is lost. A JMAP id holds no colon, so
@@ -345,8 +346,8 @@ Other failures:
   removal that stops before that, as when the screen it started on closes, loses none of them. A change still waiting for it is lost, and so
   is one of another login that needs it, such as the delete of a move into the removed login, so the
   event stays where it was. The question before a removal on the Accounts page counts the login's
-  waiting changes and refused forms and says that they will be lost. When the app ends after the
-  credentials went and before the rest, the next start drops the rest.
+  waiting changes and refused forms and says that they will be lost. When the app ends in the middle
+  of a removal, the next start finishes it.
 - **A cache that cannot be erased** stops the removal (`LoginLifecycleException`).
 - **A broken database**: after a lasting failure the cache continues in memory until the next
   start, and sync reads everything again. A locked database fails only that operation.
