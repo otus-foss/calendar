@@ -1,11 +1,14 @@
 package com.otusfoss.calendar.core.events.data.invitations
 
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
+import com.otusfoss.calendar.core.events.data.Participation
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.testing.ALEX_ACCOUNT
 import com.otusfoss.calendar.testing.ALEX_HOME
 import com.otusfoss.calendar.testing.TestDevice
+import com.otusfoss.core.jmap.JmapJson
+import com.otusfoss.core.jmap.calendars.CalendarEvent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -141,4 +144,18 @@ class InvitationAnswerTest {
             .getValue(id)
             .getValue("calendarIds")
             .jsonObject.keys
+
+    @Test
+    fun aGuestWhoGivesTheUsersAddressAsTheirEmailIsNotTheUser() {
+        val participants =
+            """{"participants": {
+                "ruby": {"name": "Ruby", "calendarAddress": "mailto:ruby@example.org", "email": "ada@example.org"},
+                "ada": {"name": "Ada", "calendarAddress": "mailto:ada@example.org"}}}"""
+        val event = CalendarEvent(JmapJson.parseToJsonElement(participants).jsonObject)
+
+        val seen = Participation(event, listOf("ada@example.org"))
+
+        assertEquals("Ada", seen.mine?.name)
+        assertEquals(listOf("Ada"), seen.people().filter { it.me }.map { it.person.name })
+    }
 }

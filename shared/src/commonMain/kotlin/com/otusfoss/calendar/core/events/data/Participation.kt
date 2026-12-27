@@ -3,12 +3,14 @@ package com.otusfoss.calendar.core.events.data
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.people.domain.Attendee
 import com.otusfoss.calendar.core.people.domain.Person
+import com.otusfoss.calendar.core.sync.data.identityOf
 import com.otusfoss.calendar.core.sync.data.patched
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.EventParticipant
 import com.otusfoss.core.jmap.calendars.ParticipationStatus
 import com.otusfoss.core.jmap.calendars.bareAddress
 import com.otusfoss.core.jmap.calendars.isOrganizer
+import com.otusfoss.core.jmap.calendars.participation
 
 /** Who takes part in [event], seen by the user who has [addresses]. */
 internal class Participation(
@@ -18,8 +20,10 @@ internal class Participation(
     // A participant without an address, such as a room, is not one of the people.
     private val listed = event.participants.values.filter { it.email != null }
 
-    /** The user's own entry; null when they take no part. */
-    val mine: EventParticipant? = listed.firstOrNull(::isMine)
+    private val identities = addresses.map { identityOf(it) }
+
+    /** The user's own entry, the one that their answer goes to; null when they take no part. */
+    val mine: EventParticipant? = event.participation(identities)?.value
 
     /** Whether the user organizes it, by one of their addresses. */
     val organizes: Boolean =
@@ -70,7 +74,8 @@ internal class Participation(
         return listOfNotNull(leader) + guests
     }
 
-    private fun isMine(participant: EventParticipant): Boolean = addresses.any(participant::hasAddress)
+    private fun isMine(participant: EventParticipant): Boolean =
+        participant == mine || identities.any(participant::isSameAs)
 
     private fun isMyAddress(address: String): Boolean =
         addresses.any { it.bareAddress().equals(address.bareAddress(), ignoreCase = true) }
