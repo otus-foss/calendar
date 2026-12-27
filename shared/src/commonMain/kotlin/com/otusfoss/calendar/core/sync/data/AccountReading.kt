@@ -73,21 +73,25 @@ internal class AccountReading(
             this
         }
 
-    /** Applies [page], the changes since [state], and those after it. False when the server cannot say. */
+    /**
+     * Applies [page], the changes since [state], and those after it. False when the server cannot say.
+     * Once a page did not reach the disk, the saved state stays before it, so a restart reads it again.
+     */
     private suspend fun apply(
         state: String,
         page: EventChangesPage?,
         pages: Int = 1,
+        saved: Boolean = true,
     ): Boolean {
         if (page == null) return false
-        keep(page)
+        val kept = keep(page, saveState = saved)
         return when {
             !page.hasMore -> true
 
             // A server that does not move on, or never ends, would be asked forever.
             page.newState == state || pages == MAX_PAGES -> false
 
-            else -> apply(page.newState, pageOrNull { calls.changes(page.newState) }, pages + 1)
+            else -> apply(page.newState, pageOrNull { calls.changes(page.newState) }, pages + 1, kept)
         }
     }
 
@@ -103,14 +107,20 @@ internal class AccountReading(
             null
         }
 
-    private suspend fun keep(page: EventChangesPage) =
+    /** True when the page and its state are on the disk. */
+    private suspend fun keep(
+        page: EventChangesPage,
+        saveState: Boolean,
+    ): Boolean =
         session.commit {
-            cache.save(account.loginId) {
-                remove(CacheKind.Event, account.accountId, page.gone)
-                putEvents(account.accountId, page.changed)
-                putValue(eventStateName(account.accountId), page.newState)
-            }
+            val written =
+                cache.save(account.loginId) {
+                    remove(CacheKind.Event, account.accountId, page.gone)
+                    putEvents(account.accountId, page.changed)
+                    if (saveState) putValue(eventStateName(account.accountId), page.newState)
+                }
             copy.update { it.withEvents(account, page.changed, page.gone) }
+            saveState && written
         }
 
     private suspend fun readAll() {

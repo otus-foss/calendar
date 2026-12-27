@@ -61,17 +61,20 @@ internal suspend fun CalendarCache.readValue(
         null
     }
 
-/** Saves [changes]; a disk that cannot keeps its old copy, and the next sync tries again. */
+/**
+ * Saves [changes]; a disk that cannot keeps its old copy, and the next sync tries again. False when
+ * it did not, since what came from the server shows without the copy.
+ */
 internal suspend fun CalendarCache.save(
     loginId: String,
     changes: CacheWrite.() -> Unit,
-) {
+): Boolean =
     try {
         write(loginId, changes)
+        true
     } catch (expected: CacheStorageException) {
-        // What came from the server shows without the copy.
+        false
     }
-}
 
 /** The set value that says a sync of the login has finished. */
 internal const val SYNCED = "synced"

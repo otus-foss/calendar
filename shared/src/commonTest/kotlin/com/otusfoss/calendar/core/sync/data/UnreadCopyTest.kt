@@ -1,8 +1,10 @@
 package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.cache.CacheKind
+import com.otusfoss.calendar.core.cache.CacheStorageException
 import com.otusfoss.calendar.core.cache.CacheWrite
 import com.otusfoss.calendar.core.cache.CachedObject
+import com.otusfoss.calendar.core.cache.CalendarCache
 import com.otusfoss.calendar.core.cache.InMemoryCalendarCache
 import com.otusfoss.calendar.core.cache.SealedCalendarCache
 import com.otusfoss.calendar.core.calendars.data.StoredCalendarRepository
@@ -101,6 +103,38 @@ class UnreadCopyTest {
             restarted.sync.refresh()
 
             assertEquals(listOf("Lunch"), restarted.titles())
+        }
+
+    @Test
+    fun aPageThatDidNotReachTheDiskIsReadAgainAfterARestart() =
+        runTest {
+            // The writes since the changes were asked for: the calendars, then each page.
+            var writes: Int? = null
+            val cache =
+                object : CalendarCache by kept {
+                    override suspend fun write(
+                        loginId: String,
+                        changes: CacheWrite.() -> Unit,
+                    ) {
+                        writes = writes?.plus(1)
+                        if (writes == 2) throw CacheStorageException(IllegalStateException("locked"))
+                        kept.write(loginId, changes)
+                    }
+                }
+            val device = TestDevice(cache = cache)
+            val server = device.alex.accounts.getValue("a")
+            start(device).sync.refresh()
+            device.alex.objectLimit = 1
+            device.alex.beforeAnswer = { names ->
+                if ("CalendarEvent/changes" in names && writes == null) writes = 0
+            }
+            listOf("One", "Two").forEach { server.putEvent(event(it)) }
+            start(device).sync.refresh()
+
+            val restarted = start(device)
+            restarted.sync.refresh()
+
+            assertEquals(setOf("One", "Two"), restarted.titles().toSet())
         }
 
     @Test
