@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.cache.CalendarCache
+import com.otusfoss.calendar.core.sync.domain.SyncProblem
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
@@ -23,6 +24,9 @@ internal class SendRun {
 
     /** Whether something waits that a later try may deliver. */
     var retry = false
+
+    /** What kept a change from going out, which a sync tells the user. */
+    var problem: SyncProblem? = null
 }
 
 /**
@@ -80,11 +84,13 @@ internal class ChangeSender(
                     unclear = 0
                 }
 
-                Delivery.Later -> {
+                is Delivery.Later -> {
+                    run.problem = delivery.problem
                     run.stop(loginId, retry = true)
                 }
 
-                Delivery.Blocked -> {
+                is Delivery.Blocked -> {
+                    run.problem = delivery.problem
                     run.stop(loginId, retry = false)
                 }
 
@@ -121,7 +127,7 @@ internal class ChangeSender(
         } catch (error: JmapException) {
             error.delivery()
         } catch (expected: LoginStoreException) {
-            Delivery.Blocked
+            Delivery.Blocked(SyncProblem.SignIn)
         }
 
     private suspend fun record(
@@ -149,8 +155,13 @@ internal class ChangeSender(
         run.passed += change.id
         // A failure counts only while the server it went to takes other requests.
         val last = takesRequests(change) && triesLock.withLock { tries.reachedLimit(change.id) }
-        val outcome = if (last) outcomeOf(change) else Delivery.Later
-        if (outcome is Delivery.Answered) record(session, change, outcome, run) else run.retry = true
+        val outcome = if (last) outcomeOf(change) else Delivery.Later()
+        if (outcome is Delivery.Answered) {
+            record(session, change, outcome, run)
+        } else {
+            run.problem = SyncProblem.Server
+            run.retry = true
+        }
     }
 
     /** What the tries of [change] led to: refused unless the server took one of them after all. */
@@ -160,9 +171,9 @@ internal class ChangeSender(
             val tried = copy.read().waiting.firstOrNull { it.id == change.id && it.kind == ObjectKind.Event }
             tried?.let { connections.callsFor(it.account)?.outcomeOf(it, copy) } ?: refused()
         } catch (expected: JmapException) {
-            Delivery.Later
+            Delivery.Later()
         } catch (expected: LoginStoreException) {
-            Delivery.Later
+            Delivery.Later()
         }
 
     private suspend fun takesRequests(change: WaitingChange): Boolean =

@@ -90,8 +90,10 @@ internal class JmapCalendarSync(
             guard.sessionWhileSaved(login.id) { session ->
                 orders.of(login.id).withLock {
                     session.commit { copy.adopt(login) }
-                    sender.drain(session, login.id, SendRun())
-                    read(login, session)
+                    val sent = SendRun()
+                    sender.drain(session, login.id, sent)
+                    // A server can answer reads and still take no changes.
+                    read(login, session) ?: sent.problem
                 }
             }
         } catch (error: JmapException) {

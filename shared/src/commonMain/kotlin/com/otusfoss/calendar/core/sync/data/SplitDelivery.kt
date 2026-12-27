@@ -30,6 +30,6 @@ internal suspend fun CalendarAccountCalls.createSplit(
 /** A failed reading [here], in the account of the change, may say that its server takes nothing now. */
 private fun JmapException.unread(here: Boolean): Delivery {
     val delivery = delivery()
-    val stops = delivery == Delivery.Later || delivery == Delivery.Blocked
+    val stops = delivery is Delivery.Later || delivery is Delivery.Blocked
     return if (here && stops) delivery else Delivery.Unread
 }

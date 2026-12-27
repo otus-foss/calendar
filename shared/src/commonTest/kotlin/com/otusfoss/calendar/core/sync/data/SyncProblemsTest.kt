@@ -7,6 +7,7 @@ import com.otusfoss.calendar.core.cache.CalendarCache
 import com.otusfoss.calendar.core.cache.InMemoryCalendarCache
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
 import com.otusfoss.calendar.testing.ALEX
+import com.otusfoss.calendar.testing.ALEX_HOME
 import com.otusfoss.calendar.testing.Gate
 import com.otusfoss.calendar.testing.NINA
 import com.otusfoss.calendar.testing.TestDevice
@@ -111,6 +112,22 @@ class SyncProblemsTest {
 
             assertEquals(setOf("Lunch", "Dinner"), calendars.titles())
             assertEquals(fullReads, device.alex.calls("CalendarEvent/query"))
+        }
+
+    @Test
+    fun aServerThatReadsButTakesNoChangesIsTold() =
+        runTest {
+            val calendars = start(device)
+            calendars.sync.refresh()
+            device.alex.methodError = { method, _ -> "serverUnavailable".takeIf { method == "CalendarEvent/set" } }
+            calendars.events.save { create(ALEX_HOME, event("Lunch")) }
+
+            calendars.sync.refresh()
+            assertEquals(SyncProblem.Server, calendars.sync.status.value.problem)
+
+            device.alex.methodError = { _, _ -> null }
+            calendars.sync.refresh()
+            assertNull(calendars.sync.status.value.problem)
         }
 
     @Test
