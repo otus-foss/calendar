@@ -40,6 +40,16 @@ class JmapAvailabilitySourceTest {
         }
 
     @Test
+    fun aPeriodThatEndsBeforeItStartsLeavesThePersonUnknown() =
+        runTest {
+            server.busy["m"] = listOf(period("2026-03-02T10:00:00Z", "2026-03-02T09:00:00Z"))
+
+            val answer = source().of(listOf(RUBY), DAY, ALEX_ACCOUNT)
+
+            assertEquals(Availability.Unknown, answer[RUBY])
+        }
+
+    @Test
     fun periodsThatOverlapOrTouchAreOneAndTentativeCounts() =
         runTest {
             server.busy["m"] =

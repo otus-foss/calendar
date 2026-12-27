@@ -11,13 +11,15 @@ import kotlin.time.Instant
 
 /**
  * What of these periods falls between [from] and [until], as the clock in [zone] shows it. A
- * tentative period counts as busy.
+ * tentative period counts as busy. A period that ends before it starts says nothing about the rest, so
+ * the whole answer is unknown.
  */
 internal fun List<BusyPeriod>.known(
     from: Instant,
     until: Instant,
     zone: TimeZone,
-): Availability.Known {
+): Availability {
+    if (any { it.end < it.start }) return Availability.Unknown
     val within = filter { it.start < until && it.end > from && it.end > it.start }
     return Availability.Known(
         times = within.map { it.onClock(zone) }.joined(),
