@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import com.otusfoss.calendar.MainActivity
+import com.otusfoss.calendar.core.people.domain.Person
+import com.otusfoss.calendar.feature.schedule.ScheduleScene
 import com.otusfoss.calendar.feature.search.presentation.SearchState
 import com.otusfoss.calendar.sample.SampleEvents
 import com.otusfoss.calendar.sample.SamplePeople
@@ -105,6 +107,28 @@ class SearchScreenTest {
     }
 
     @Test
+    fun aPickSurvivesAnAddressThatIsNowWrittenDifferently() {
+        show()
+        compose.searchFor("gallery")
+        val capitalized = SamplePeople.nina.copy(email = SamplePeople.nina.email.uppercase())
+        compose.runOnUiThread { state.narrow { copy(people = setOf(capitalized)) } }
+        compose.settle()
+        compose.tap("People: Nina Rossi")
+        compose.press("Done")
+        assertEquals(listOf(SamplePeople.nina), state.query.people.toList())
+    }
+
+    @Test
+    fun thePeopleSheetBuildsOnlyTheRowsThatFitOnIt() {
+        val guests = List(MANY) { Person("guest$it@example.test", "Guest $it") }
+        with(ScheduleScene(found = LiveSearch(people = guests))) { compose.show() }
+        compose.searchFor("gallery")
+        compose.press("People")
+        compose.onNodeWithText("Guest 0").assertExists()
+        compose.onNodeWithText("Guest ${MANY - 1}").assertDoesNotExist()
+    }
+
+    @Test
     fun theDateSheetOffersComingDays() {
         show()
         compose.searchFor("gallery")
@@ -171,5 +195,9 @@ class SearchScreenTest {
         show(ThemeBase.Light)
         compose.searchFor("gallery")
         compose.screenshot("search-results-light")
+    }
+
+    private companion object {
+        const val MANY = 500
     }
 }

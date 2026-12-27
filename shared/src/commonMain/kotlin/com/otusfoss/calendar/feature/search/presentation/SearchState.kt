@@ -8,6 +8,7 @@ import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.calendars
+import com.otusfoss.calendar.core.calendars.domain.follow
 import com.otusfoss.calendar.core.calendars.domain.withCalendars
 import com.otusfoss.calendar.core.events.domain.EventQuery
 import com.otusfoss.calendar.core.events.domain.EventSearch
@@ -19,6 +20,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.map
@@ -55,7 +57,7 @@ class SearchState(
     var query by mutableStateOf(saved.query)
         private set
 
-    /** Everyone the user has events with, for the People sheet. */
+    /** Everyone the user has events with, for the People sheet; listed while the search is [open]. */
     var everyone by mutableStateOf(emptyList<Person>())
         private set
 
@@ -109,7 +111,10 @@ class SearchState(
                 if (read != null) narrow { pickedFrom(offeredOf(read, chosen)) }
             }
         }
-        scope.launch { search.people.collect { everyone = it } }
+        // Listing them reads every event, so a closed search does without.
+        scope.launch {
+            snapshotFlow { open }.collectLatest { if (it) search.people.collect { people -> everyone = people } }
+        }
     }
 
     /** What to keep so the search is as it was after another page, or after the process stopped. */
@@ -187,4 +192,5 @@ private fun offeredOf(
 
 /** Without picks of calendars that are not [offered] any more, which would filter without showing it. */
 private fun EventQuery.pickedFrom(offered: List<CalendarAccount>): EventQuery =
-    copy(calendars = calendars intersect offered.calendars.map { it.key }.toSet())
+    // A calendar made on this device keeps its pick when the server gives it its own key.
+    copy(calendars = calendars.mapNotNullTo(mutableSetOf()) { offered.follow(it)?.key })
