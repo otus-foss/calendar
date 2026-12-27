@@ -7,6 +7,12 @@ import kotlin.time.Instant
 /** The most alarms set at once. Android allows an app 500. */
 const val ALARM_LIMIT: Int = 64
 
+/**
+ * The most reminders on screen at once. Android drops what an app posts past its own limit, 25 on
+ * Android 11, without a word.
+ */
+const val NOTIFICATION_LIMIT: Int = 20
+
 /** The device's notifications, as reminders use them. */
 interface ReminderNotifications {
     /** Whether the device lets reminders show. */

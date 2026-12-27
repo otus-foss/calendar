@@ -87,6 +87,24 @@ class ReminderCheckTest {
         }
 
     @Test
+    fun oneWithoutRoomOnScreenShowsOnceThereIsRoom() =
+        runTest {
+            repeat(NOTIFICATION_LIMIT) { put("Standup $it") }
+            put("Lunch", alert("-PT15M"))
+            val reminders = reminders(synced())
+            reminders.check()
+
+            now = at("2026-03-02T10:01:00Z")
+            reminders.check()
+            assertEquals(NOTIFICATION_LIMIT, phone.titles().size)
+            assertEquals(false, "Lunch" in phone.titles())
+
+            phone.clearShade()
+            reminders.check()
+            assertEquals(listOf("Lunch"), phone.titles())
+        }
+
+    @Test
     fun onePastBeforeTheDeviceKnewItStaysQuiet() =
         runTest {
             val calendars = synced()

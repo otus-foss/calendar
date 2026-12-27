@@ -50,6 +50,10 @@ limits how often an app's alarms fire, so reminders a few minutes apart can arri
 
 ## Notifications
 
+At most 20 reminders show at once, the latest due first, because Android drops what an app posts
+past its own limit without an error. One without room is not noted as shown, so it shows at a later
+check once there is room.
+
 One channel, "Reminders", of high importance. A notification shows the title, the time, and the
 place; it opens the event, and goes when the event ends. On a locked screen the device's setting
 decides whether it shows in full or only as "Reminder".

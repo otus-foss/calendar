@@ -26,4 +26,7 @@ internal class FakePhone : ReminderNotifications {
     }
 
     fun titles(): List<String> = showing.values.toList()
+
+    /** The user clears the shade. */
+    fun clearShade() = showing.clear()
 }

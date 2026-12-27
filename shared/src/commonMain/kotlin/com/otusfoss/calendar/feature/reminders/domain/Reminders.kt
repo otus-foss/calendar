@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDateTime
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -54,9 +55,13 @@ class Reminders(
                 val reminders = sources.events.reminders(device.clock)
                 val now = device.clock.clock.now()
                 val due = if (device.notifications.allowed) reminders.filter { it.at <= now } else emptyList()
-                if (device.notifications.allowed) post(due, now)
+                val waiting = if (device.notifications.allowed) post(due, now) else emptySet()
                 // Noted also while notifications are off, so one that comes due then still sounds later.
-                shown.add(due, planned = reminders.filter { it.at >= now }, now = now)
+                shown.add(
+                    due.filterNot { it.subject in waiting },
+                    planned = reminders.filter { it.at >= now },
+                    now = now,
+                )
                 device.alarms.set(wakeTimes(reminders, now))
                 days.value = reminderDays(now, device.clock.zone())
             }
@@ -79,23 +84,30 @@ class Reminders(
      * came due sounds; one that was past before, as of an event saved just now or right after
      * signing in, is only noted as shown. One on screen is brought up to date without a sound, one
      * the user cleared stays away, and one whose event no longer holds it goes, as when the event
-     * moved to later.
+     * moved to later. At most [NOTIFICATION_LIMIT] show, the latest due first. Returns the events
+     * that had no room, which are not noted as shown, so they show once there is room.
      */
     private suspend fun post(
         due: List<Reminder>,
         now: Instant,
-    ) {
+    ): Set<Pair<Any, LocalDateTime>> {
         val showing = device.notifications.showing()
         val events =
             due.groupBy { it.subject }.values.map { ofEvent ->
                 val latest = ofEvent.maxBy { it.at }
                 latest.copy(copies = ofEvent.flatMap { it.keys }.distinct() - latest.occurrence.key)
             }
-        events.forEach { reminder ->
-            val sounds = (reminder.at >= now || shown.knew(reminder)) && reminder !in shown
-            if (sounds || reminder.keys.any { it in showing }) device.notifications.show(reminder, silent = !sounds)
-        }
-        (showing - events.map { it.occurrence.key }.toSet()).forEach(device.notifications::remove)
+        val wanted =
+            events
+                .map { it to ((it.at >= now || shown.knew(it)) && it !in shown) }
+                .filter { (reminder, sounds) -> sounds || reminder.keys.any { it in showing } }
+                .sortedByDescending { (reminder, _) -> reminder.at }
+        val fitting = wanted.take(NOTIFICATION_LIMIT)
+        // Taken down first, so the ones that follow find room.
+        (showing - fitting.map { (reminder, _) -> reminder.occurrence.key }.toSet())
+            .forEach(device.notifications::remove)
+        fitting.forEach { (reminder, sounds) -> device.notifications.show(reminder, silent = !sounds) }
+        return wanted.drop(NOTIFICATION_LIMIT).map { (reminder, _) -> reminder.subject }.toSet()
     }
 
     /**
