@@ -65,7 +65,8 @@ copy is more than five minutes old, and removing the login removes its entries. 
 `SealedCalendarCache` seals every object's JSON and every named value with Core's `TextCipher`,
 tied to its login, account, kind, and id, so a row copied over another does not open. Login ids,
 account ids, kinds, and object ids stay readable, because the database finds rows by them. The
-device stores must be `SealedMapStore`s: a waiting change and a refused form carry event text.
+device stores must be `SealedMapStore`s: a waiting change and a refused form carry event text. Calendar
+sealed them from the start, so they pass `adoptsUnsealed = false` and building them loads no key.
 
 A text that does not open reads as missing. A missing event state means the next sync reads that
 account in full. So that no event stays missing, an account loses its state when one of its event

@@ -25,7 +25,10 @@ internal fun iosCalendarServices(): CalendarServices {
         avatarStore = FileAvatarStore("$caches/avatars-v1"),
         stores =
             CalendarDeviceStores(
-                sealed = { name, _ -> SealedMapStore(UserDefaultsMap("otus.calendar.$name"), cipher, name) },
+                // Sealed from the start, so there is nothing to take in and the key can wait for a read.
+                sealed = { name, _ ->
+                    SealedMapStore(UserDefaultsMap("otus.calendar.$name"), cipher, name, adoptsUnsealed = false)
+                },
                 settings = UserDefaultsMap("otus.calendar.settings"),
                 cache =
                     deviceCalendarCache(
