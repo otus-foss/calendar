@@ -54,6 +54,11 @@ Mail's card too.
 - A typed address becomes a chip when it has a name, an `@`, and a domain with a dot.
 - The addresses and the login of the event's account are the user's own. They are never suggested,
   and typing one leaves no chip. An address of the user's other account is like anyone's.
+- A guest's calendar address counts as that guest, also where their email is another one. Other
+  addresses of the user that are already guests stay on the event, though "To" does not show them.
+- An event counts as the user's own time, for "You", "See times", and "Also at this time", when one of
+  its calendars has it in `includeInAvailability`. Where the server does not say, the user's own
+  calendars do and those shared with them do not.
 - Availability is asked once per person, for two weeks from the event. A server that has not
   answered after five seconds counts as not telling, so the person is "unknown".
 - The server of a guest who was already invited counts the event itself, so the event's hour is taken
@@ -66,4 +71,5 @@ Mail's card too.
 - The Send button names the person, or counts the people with the first two of their pictures. On the
   times page its label says what sending does, such as "Move to 10:15 and send". Where that does not fit
   it reads "Send invites" over "Move to 10:15". "Save", for taking people off, names nobody.
-- Sending saves the event through `EventRepository.save`. A series asks which events change.
+- Sending saves the event through `EventRepository.save`. A series asks which events change. A server
+  tells nobody about a single event that has ended, so no toast says invites were sent.

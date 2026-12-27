@@ -120,7 +120,7 @@ private fun rememberSend(
             val draft = current.draft()
             val invites = current.invites
             val refusal = if (invites) Refusal.SendInvites else Refusal.SaveEvent
-            val success = "Invites sent".takeIf { invites }
+            val success = "Invites sent".takeIf { current.delivers }
             sources.changes.submit(refusal, success) { sources.events.save(draft, scope) }
             onSent()
         }
@@ -213,11 +213,14 @@ private fun TimesLine(
     ) { if (line != null) ValueButton("See times", "See times", onSeeTimes) }
 }
 
-/** The days shown and searched: the event's, and two weeks from it, or from today for a past one. */
-private fun searchDays(
+/**
+ * The days shown and searched: from the event's, to two weeks from it, or from today for a past one.
+ * No day before it is asked for, since a server answers only for about a year at once.
+ */
+internal fun searchDays(
     time: EventTime,
     today: LocalDate,
-): LocalDateRange = minOf(time.start.date, today)..maxOf(time.lastDay, today).plus(DatePeriod(days = SEARCH_DAYS))
+): LocalDateRange = time.start.date..maxOf(time.lastDay, today).plus(DatePeriod(days = SEARCH_DAYS))
 
 /** When each of [people] is busy over [days]; null while someone is still being asked about. */
 @Composable

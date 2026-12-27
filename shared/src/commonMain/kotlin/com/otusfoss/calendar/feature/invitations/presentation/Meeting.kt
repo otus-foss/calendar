@@ -21,6 +21,13 @@ private fun EventDetails.guests(): List<Attendee> = people.filterNot { it.me || 
 /** Who was invited before this page, without the user. */
 internal fun EventDetails.invited(): List<Person> = guests().map { it.person }
 
+/** The calendar address of each guest whose email is another one, both in lowercase. */
+internal fun EventDetails.calendarAddresses(): Map<String, String> =
+    guests()
+        .mapNotNull { guest ->
+            guest.calendarAddress?.let { guest.person.email.lowercase() to it.lowercase() }
+        }.toMap()
+
 /**
  * The meeting as the invite page shows it: with the people in "To", at the time picked. [asked] is
  * null while their servers are still being asked.
@@ -43,10 +50,14 @@ internal class Meeting(
             .filter { event.time.allDay || !it.time.allDay }
     private val own = ownBusyTimes(occurrences, event)
     private val known =
-        asked.orEmpty().without(
-            occurrences.filter { it.isSameDateAs(event) }.map { it.time }.toSet() + event.time,
-            details.guests(),
-        )
+        asked
+            .orEmpty()
+            // A guest who was taken off the line again keeps their answer here, and no longer counts.
+            .filterKeys { it in state.people }
+            .without(
+                occurrences.filter { it.isSameDateAs(event) }.map { it.time }.toSet() + event.time,
+                details.guests(),
+            )
 
     val time: EventTime = state.moved ?: event.time
     val attendance = attendance(time, own, state.people, known)
@@ -74,10 +85,13 @@ internal class Meeting(
     /** Whether sending asks someone to come: someone new, or everyone to another time. */
     val invites: Boolean
         get() {
-            val there = invited.map { it.email.lowercase() }
+            val there = invited.map { it.email.lowercase() } + details.calendarAddresses().values
             val coming = (sending + state.typedNewcomers).map { it.email.lowercase() }
             return state.moved != null || !there.containsAll(coming)
         }
+
+    /** Whether sending tells anyone. A server says nothing about a single event that has ended. */
+    val delivers: Boolean get() = invites && (event.repeats || time.end > clock.now())
 
     /** Whether sending only takes people off the meeting. */
     val onlyRemoves: Boolean get() = changed && !invites

@@ -73,6 +73,22 @@ class EventSavingTest {
         }
 
     @Test
+    fun invitingSomeoneKeepsTheUsersOtherAddressAmongTheGuests() =
+        runTest {
+            server.addresses = listOf("alex@cal.test", "other@cal.test")
+            val guests = people(organizer("alex@cal.test"), guest("other@cal.test", "accepted"))
+            server.putEvent(stored("Review", extra = arrayOf(guests)), "r")
+            val repository = with(events) { synced() }
+
+            repository.edit(repository.titled("Review")) { it.copy(people = listOf(nina)) }
+
+            assertEquals(
+                listOf("alex@cal.test", "other@cal.test", "nina@home.test"),
+                repository.details(repository.titled("Review").key).people.map { it.person.email },
+            )
+        }
+
+    @Test
     fun savingWhatIsThereSendsNothing() =
         runTest {
             server.putEvent(stored("Change", "2026-10-25T02:30:00"))

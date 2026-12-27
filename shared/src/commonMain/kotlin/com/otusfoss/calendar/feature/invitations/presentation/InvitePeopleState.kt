@@ -39,6 +39,9 @@ internal class InvitePeopleState(
     /** The user's own addresses in the event's account, in lowercase. None of them is ever added. */
     var own by mutableStateOf(emptySet<String>())
 
+    /** The calendar address of each guest whose email is another one, both in lowercase. */
+    var calendarAddresses by mutableStateOf(emptyMap<String, String>())
+
     /** Who the typed text would add. */
     val typedNewcomers: List<Person> get() = newcomers(typedPeople(typed).people)
 
@@ -69,7 +72,8 @@ internal class InvitePeopleState(
 
     /** Those of [more] the line takes: the ones not in it yet who are not the user. */
     private fun newcomers(more: List<Person>): List<Person> {
-        val there = own + people.map { it.email.lowercase() }
+        val lined = people.map { it.email.lowercase() }
+        val there = own + lined + lined.mapNotNull { calendarAddresses[it] }
         return more.distinctBy { it.email.lowercase() }.filterNot { it.email.lowercase() in there }
     }
 

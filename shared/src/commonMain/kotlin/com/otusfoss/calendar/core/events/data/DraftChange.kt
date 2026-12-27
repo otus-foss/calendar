@@ -27,6 +27,9 @@ internal class DraftChange(
     val repeat: Boolean = draft.repeat != shown.repeat && draft.repeat !is Repeat.Custom
     val people: Boolean = draft.people.addresses() != shown.guests().addresses()
 
+    /** The user's other addresses among the guests. No picker shows them, so no edit takes them off. */
+    val ownGuests: List<Person> = shown.people.filter { it.me && !it.organizer }.map { it.person }
+
     /** Into another account, where it is made anew. */
     val account: Boolean = target.shownAs.key.account != source.shownAs.key.account
 

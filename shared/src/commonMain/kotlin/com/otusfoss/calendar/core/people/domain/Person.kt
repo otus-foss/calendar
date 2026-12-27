@@ -24,4 +24,6 @@ data class Attendee(
     val organizer: Boolean = false,
     /** Whether this is the user. */
     val me: Boolean = false,
+    /** The address their calendar knows them by, where it is not the one of [person]. */
+    val calendarAddress: String? = null,
 )

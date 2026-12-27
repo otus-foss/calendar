@@ -116,7 +116,9 @@ internal class EventEdit(
                 if (change.title) title(draft.title)
                 if (change.time) time(draft.time.start, draft.time.end, reading.zone, draft.time.allDay)
                 if (change.place) place(draft.place)
-                if (change.people && organizer != null) people(organizer, draft.people.invitees())
+                if (change.people && organizer != null) {
+                    people(organizer, (change.ownGuests + draft.people).invitees())
+                }
                 if (change.time || change.account) askAgain()
             }
         return if (alone) next else next.reminding(draft.reminders)

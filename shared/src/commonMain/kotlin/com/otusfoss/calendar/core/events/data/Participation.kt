@@ -58,7 +58,15 @@ internal class Participation(
         val guests =
             listed
                 .filterNot(event::isOrganizer)
-                .map { Attendee(it.person, it.answer, organizer = false, me = isMine(it)) }
+                .map {
+                    Attendee(
+                        it.person,
+                        it.answer,
+                        organizer = false,
+                        me = isMine(it),
+                        calendarAddress = it.otherAddress,
+                    )
+                }
         return listOfNotNull(leader) + guests
     }
 
@@ -71,6 +79,9 @@ internal class Participation(
 private val COMING = setOf(ParticipationStatus.Accepted.value, ParticipationStatus.Tentative.value)
 
 private val EventParticipant.person: Person get() = Person(email.orEmpty(), name)
+
+private val EventParticipant.otherAddress: String?
+    get() = calendarAddress?.bareAddress()?.takeIf { !it.equals(email, ignoreCase = true) }
 
 private val EventParticipant.answer: Answer?
     get() =
