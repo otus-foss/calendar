@@ -13,6 +13,7 @@ import com.otusfoss.core.designsystem.resources.symbol_calendar_add_on
 import com.otusfoss.core.designsystem.resources.symbol_calendar_month
 import com.otusfoss.core.designsystem.resources.symbol_person
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
+import com.otusfoss.core.designsystem.shared.controls.elements.ChipRole
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.folders.elements.FolderColorSwatch
 import com.otusfoss.core.designsystem.shared.people.components.AvatarStackChip
@@ -46,7 +47,7 @@ private fun PeoplePill(
     onClick: () -> Unit,
 ) {
     if (people.isEmpty()) {
-        Chip(SearchFilter.People.title, onClick) { Symbol(Res.drawable.symbol_person) }
+        Chip(SearchFilter.People.title, onClick, role = ChipRole.Button) { Symbol(Res.drawable.symbol_person) }
         return
     }
     val hidden = people.size - ControlTokens.CHIP_AVATAR_LIMIT
@@ -67,7 +68,7 @@ private fun DatePill(
     val days = state.query.days
     val label =
         days?.let { dates.formatSearchDays(it, state.clock.today(), firstDayOfWeek(dates.localeIdentifier)) }
-    Chip(label ?: SearchFilter.Date.title, onClick, selected = days != null) {
+    Chip(label ?: SearchFilter.Date.title, onClick, selected = days != null, role = ChipRole.Button) {
         Symbol(Res.drawable.symbol_calendar_add_on)
     }
 }
@@ -79,7 +80,7 @@ private fun CalendarsPill(
 ) {
     val single = picked.singleOrNull()
     val label = single?.name ?: "Calendars".let { if (picked.isEmpty()) it else "$it · ${picked.size}" }
-    Chip(label, onClick, selected = picked.isNotEmpty()) {
+    Chip(label, onClick, selected = picked.isNotEmpty(), role = ChipRole.Button) {
         if (single == null) {
             Symbol(Res.drawable.symbol_calendar_month)
         } else {
