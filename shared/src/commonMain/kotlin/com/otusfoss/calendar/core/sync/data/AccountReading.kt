@@ -24,8 +24,17 @@ internal class AccountReading(
 ) {
     /** With [full], the events are read in full, whatever state is saved. */
     suspend fun read(full: Boolean) {
-        val saved = if (full) null else cache.readValue(account.loginId, eventStateName(account.accountId))
-        val answer = calls.read(saved, copy.read().mail[account]?.state, clock.clock.now())
+        var saved = if (full) null else cache.readValue(account.loginId, eventStateName(account.accountId))
+        val mailState = copy.read().mail[account]?.state
+        val answer =
+            try {
+                calls.read(saved, mailState, clock.clock.now())
+            } catch (error: JmapException.ResponseTooLarge) {
+                if (saved == null) throw error
+                // The changed events come with this answer. A full read asks for them in parts.
+                saved = null
+                calls.read(null, mailState, clock.clock.now())
+            }
         val reread = keep(answer)
         if (saved == null || reread || !apply(saved, pageOrNull { answer.changes() })) readAll()
         answer.mailPage?.let { MailReading(account, calls, session, copy, clock).read(it) }
@@ -68,16 +77,17 @@ internal class AccountReading(
     private suspend fun apply(
         state: String,
         page: EventChangesPage?,
+        pages: Int = 1,
     ): Boolean {
         if (page == null) return false
         keep(page)
         return when {
             !page.hasMore -> true
 
-            // A server that does not move on would be asked forever.
-            page.newState == state -> false
+            // A server that does not move on, or never ends, would be asked forever.
+            page.newState == state || pages == MAX_PAGES -> false
 
-            else -> apply(page.newState, pageOrNull { calls.changes(page.newState) })
+            else -> apply(page.newState, pageOrNull { calls.changes(page.newState) }, pages + 1)
         }
     }
 
@@ -88,6 +98,8 @@ internal class AccountReading(
             // Stalwart answers a state it does not know with `invalidArguments`, so any lasting error
             // means reading in full; `serverPartialFail` asks for that itself.
             if (error.isTemporary && error.type != "serverPartialFail") throw error
+            null
+        } catch (expected: JmapException.ResponseTooLarge) {
             null
         }
 
@@ -108,9 +120,18 @@ internal class AccountReading(
             found = ids()
             tries++
         }
-        val events = found.ids.chunked(calls.getBatch).flatMap { calls.events(it) }
+        val events = found.ids.chunked(calls.getBatch).flatMap { events(it) }
         replace(events, found.state.takeIf { found.stable }, found.stable)
     }
+
+    /** The events [ids], asked for in halves while one answer would be too large. */
+    private suspend fun events(ids: List<String>): List<CalendarEvent> =
+        try {
+            calls.events(ids)
+        } catch (error: JmapException.ResponseTooLarge) {
+            if (ids.size == 1) throw error
+            ids.chunked((ids.size + 1) / 2).flatMap { events(it) }
+        }
 
     /** Every event id, page by page until a page is empty. */
     private suspend fun ids(): EventIds {
@@ -118,7 +139,11 @@ internal class AccountReading(
         val ids = LinkedHashSet(first.ids)
         var page = first
         var position = 0L
+        var pages = 1
         while (page.ids.isNotEmpty()) {
+            if (++pages > MAX_PAGES || ids.size > MAX_EVENT_IDS) {
+                throw JmapException.MethodError("serverFail", "The list of events does not end")
+            }
             position += page.ids.size
             page = calls.eventIds(position, withState = false)
             // Events that changed between pages may have moved past the position asked for.
@@ -153,3 +178,7 @@ internal class AccountReading(
 
 /** How often a full read starts over when events change while it pages. */
 private const val FULL_READ_TRIES = 3
+
+/** The most pages of changes or ids, and the most ids, so that a server cannot keep a sync running. */
+private const val MAX_PAGES = 1_000
+private const val MAX_EVENT_IDS = 100_000

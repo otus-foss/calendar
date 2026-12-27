@@ -5,6 +5,7 @@ import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
 import com.otusfoss.calendar.testing.ALEX
+import com.otusfoss.calendar.testing.NINA
 import com.otusfoss.calendar.testing.TestDevice
 import com.otusfoss.calendar.testing.alexEvent
 import com.otusfoss.calendar.testing.event
@@ -16,6 +17,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -87,6 +89,62 @@ class CalendarSyncTest {
 
             assertEquals(11, calendars.titles().size)
             assertNull(calendars.sync.status.value.problem)
+        }
+
+    @Test
+    fun eventsTooLargeForOneAnswerAreReadInParts() =
+        runTest {
+            val large = "description" to JsonPrimitive("x".repeat(LARGE))
+            val calendars = start(device)
+
+            (1..4).forEach { server.putEvent(JsonObject(event("Event $it") + large)) }
+            calendars.sync.refresh()
+            assertEquals(4, calendars.titles().size)
+
+            (5..8).forEach { server.putEvent(JsonObject(event("Event $it") + large)) }
+            calendars.sync.refresh()
+            assertEquals(8, calendars.titles().size)
+            assertNull(calendars.sync.status.value.problem)
+        }
+
+    @Test
+    fun aListOfChangesThatNeverEndsIsReadInFullInstead() =
+        runTest {
+            val ids = (1..2).map { server.putEvent(event("Event $it")) }
+            start(device).sync.refresh()
+            device.alex.objectLimit = 1
+            val restarted = start(device)
+            device.alex.beforeAnswer = { names ->
+                if ("CalendarEvent/changes" in names) ids.forEach { server.putEvent(event("Changed $it"), it) }
+            }
+
+            restarted.sync.refresh()
+
+            assertEquals(2, restarted.titles().size)
+            assertNull(restarted.sync.status.value.problem)
+        }
+
+    @Test
+    fun aListOfIdsThatNeverEndsLeavesTheOtherLoginsAlone() =
+        runTest {
+            val device = TestDevice(ALEX, NINA)
+            device.nina.accounts
+                .getValue("a")
+                .putEvent(event("Run"))
+            var made = 0
+            device.alex.beforeAnswer = { names ->
+                val events =
+                    device.alex.accounts
+                        .getValue("a")
+                        .events
+                if ("CalendarEvent/query" in names) events["x${++made}"] = event("Bait")
+            }
+            val calendars = start(device)
+
+            calendars.sync.refresh()
+
+            assertEquals(listOf("Run"), calendars.titles().values.toList())
+            assertEquals(SyncProblem.Server, calendars.sync.status.value.problem)
         }
 
     @Test
@@ -230,5 +288,8 @@ class CalendarSyncTest {
 
     private companion object {
         const val MANY = 10_000
+
+        /** Four events of this size do not fit into one answer. */
+        const val LARGE = 5 * 1024 * 1024
     }
 }
