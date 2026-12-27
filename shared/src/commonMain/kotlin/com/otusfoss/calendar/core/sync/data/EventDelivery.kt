@@ -103,6 +103,7 @@ private suspend fun CalendarAccountCalls.update(
     return when {
         now == null -> change.gone(serverId, accepted = false)
         patch == null -> change.shows(now, accepted = false)
+        action.leavesNothingOf(now) -> remove(change, serverId, copy, answer.state)
         now.json.holds(patch) -> change.shows(now)
         else -> patch(change, serverId, patch, copy, answer.state)
     }
@@ -140,9 +141,22 @@ private suspend fun CalendarAccountCalls.destroy(
     // others changed since its copy was made stays, so the move is taken back.
     val spared =
         now?.takeIf { (action.single && it.isRecurring) || (action.copied != null && it.json != action.copied) }
-    if (spared != null) return change.shows(spared, accepted = false)
+    return if (spared != null) {
+        change.shows(spared, accepted = false)
+    } else {
+        remove(change, serverId, copy, answer?.state)
+    }
+}
+
+/** With [state], only while no event of the account changed since then. */
+private suspend fun CalendarAccountCalls.remove(
+    change: WaitingChange,
+    serverId: String,
+    copy: DeviceCopy,
+    state: String?,
+): Delivery {
     copy.update { it.markingSent(change.id) }
-    val (set, _) = setEvents(destroy = serverId, notify = change.notify, ifInState = answer?.state)
+    val (set, _) = setEvents(destroy = serverId, notify = change.notify, ifInState = state)
     val error = set.notDestroyed[serverId]
     // Already gone is what the change asked for.
     return if (error == null || error.type == NOT_FOUND) change.gone(serverId, accepted = true) else refused(error)

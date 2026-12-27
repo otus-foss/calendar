@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.core.sync.data
 
+import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.json.types.patchPath
 import com.otusfoss.core.json.types.patchTokens
 import kotlinx.serialization.json.JsonElement
@@ -9,6 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 internal const val DATES = "recurrenceOverrides"
 private const val START = "start"
+private const val RULE = "recurrenceRule"
 
 /** The path length of all that one date of a series changes: the map's name and the date. */
 internal const val WHOLE_DATE = 2
@@ -25,19 +27,26 @@ internal fun JsonObject.datesBefore(patch: JsonObject): JsonObject? {
 
 /**
  * This change as it applies to [now], the event as its server has it, since other devices may have
- * changed the series after this was made. A date that was cancelled stays cancelled, and one that was
- * changed keeps what this says nothing of. Null when nothing is left to do for the user: it was only
- * about cancelled dates, or it moves the series, and with it dates that this device did not know.
+ * changed the series after this was made. A date that was cancelled stays cancelled, so does one the
+ * series no longer has, and one that was changed keeps what this says nothing of. Null when nothing is
+ * left to do for the user: it was only about such dates, or it moves the series, and with it dates that
+ * others changed since.
  */
 internal fun ChangeAction.Update.onto(now: JsonObject): JsonObject? {
     val known = datesBefore ?: return patch
     val dates = now.dates()
     val cancelled = dates.keys.filterTo(HashSet()) { isCancelled(dates[it]) && !isCancelled(known[it]) }
-    val (lost, kept) = patch.byDate().partition { it.date in cancelled && !isCancelled(it.value) }
+    val entries = patch.byDate()
+    // A change of the start or the rule writes dates the series does not have yet.
+    if (START !in patch && RULE !in patch) {
+        cancelled += entries.mapNotNull { it.date }.filterNot { CalendarEvent(now).hasDate(it) }
+    }
+    val (lost, kept) = entries.partition { it.date in cancelled && !isCancelled(it.value) }
     val fitted = JsonObject(kept.associate { it.key to it.over(dates[it.date], known[it.date]) }).fittedTo(now)
-    val movesUnknown = START in patch && (cancelled.isNotEmpty() || dates.keys.any { it !in known })
+    // A move writes every date anew, as this device knew it.
+    val movesChanged = START in patch && now.changedDates(known)
     val nothingLeft = fitted.isEmpty() && (lost + kept).any { it.value !is JsonNull }
-    return fitted.takeUnless { movesUnknown || nothingLeft }
+    return fitted.takeUnless { movesChanged || nothingLeft }
 }
 
 /**

@@ -37,8 +37,11 @@ private fun outcomeOf(
     serverId: String,
 ): Delivery? =
     when {
-        now == null -> change.gone(serverId, accepted = false, keepsMade = true)
+        // An ending that took everything out left no event to look at.
+        now == null -> change.gone(serverId, accepted = action.endsBefore != null, keepsMade = true)
+
         now.json.holds(action.patch.fittedTo(now.json)) || action.foldedIntoSeries(now.json) -> change.shows(now)
+
         else -> null
     }
 

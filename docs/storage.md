@@ -200,11 +200,13 @@ A change that writes to single dates of a series, or moves the series, remembers
 changed when it was made (`datesBefore`). Before it goes out, the event is read again, and the two are
 compared:
 
-- a date that somebody cancelled meanwhile stays cancelled. A change that was only about it is refused;
+- a date that somebody cancelled meanwhile stays cancelled, and so does one the series no longer has,
+  as after somebody ended the series before it. A change that was only about such dates is refused;
 - a date that somebody changed keeps what this change says nothing of. What both changed is as this
   change wants it, and a deletion always counts;
-- a series is not moved while it has a date that the device did not know, or that was cancelled
-  meanwhile, since that date would come back at the new time. The change is refused.
+- a series is not moved while it has a date that the device did not know, or one that reads otherwise
+  than it did, since the move writes every date anew. Answers do not count, as a move asks everyone
+  again. The change is refused.
 
 The patch then goes out with `ifInState`. When another change came in between, it waits for the next run.
 Patches that name no date, no participant and no end of a series carry no state: what they set replaces
@@ -220,6 +222,8 @@ old series is read and split again:
   series, except for what the split itself changed;
 - the split is refused, before any guest hears of it, when the old series is gone or no longer has that
   occurrence, or when its account is. So is one that makes a cancelled date an event of its own;
+- when the earlier dates were all cancelled meanwhile, the new series takes all that is left, and the
+  old one is destroyed. "Delete this and future events" destroys it too;
 - while the old series cannot be read, the split waits, however often that fails. The login's other changes
   go on.
 

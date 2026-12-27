@@ -12,6 +12,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Where a new series was split from another one, and how. Other devices may change the old series
@@ -76,9 +77,11 @@ internal fun ChangeAction.Create.splitFrom(
 ): JsonObject? {
     val source = split ?: return properties
     val alone = source.changes["recurrenceRule"] is JsonNull
+    val uid = properties.text("uid").orEmpty()
     val rest =
         try {
-            series.splitAt(LocalDateTime.parse(source.at), source.changes, properties.text("uid").orEmpty()).following
+            val split = series.splitAt(LocalDateTime.parse(source.at), source.changes, uid)
+            split.following ?: series.whole(split.patch, uid)
         } catch (expected: IllegalArgumentException) {
             null
         }
@@ -87,6 +90,24 @@ internal fun ChangeAction.Create.splitFrom(
         ?.takeUnless { alone && isCancelled(series.json.dates()[source.at]) }
         ?.let { JsonObject(it.asNewSeries(asksAgain, source.own).json + placed) }
 }
+
+/**
+ * All of this series as a new event with [patch], which changes every date of it. It is for a split that
+ * nothing comes before any more, since the earlier dates were cancelled after the user made it.
+ */
+private fun CalendarEvent.whole(
+    patch: JsonObject,
+    uid: String,
+): CalendarEvent =
+    CalendarEvent(JsonObject(json.patched(patch).forAnotherAccount() - OWN_VERSION + ("uid" to JsonPrimitive(uid))))
+
+/** Whether nothing of [series] stays once this change ends it, so the event itself goes. */
+internal fun ChangeAction.Update.leavesNothingOf(series: CalendarEvent): Boolean =
+    try {
+        endsBefore != null && series.endedBefore(LocalDateTime.parse(endsBefore)) == null
+    } catch (expected: IllegalArgumentException) {
+        false
+    }
 
 /**
  * What this creates for an event that moved here, made from [now], the event as its old server has
@@ -128,6 +149,9 @@ private fun ChangeAction.Update.endedOn(
         if (links.isEmpty()) null else own.onto(now.json)
     }
 }
+
+/** What belongs to the stored event and not to a new one made of it. */
+private val OWN_VERSION = setOf("created", "updated", "sequence", "method", "relatedTo")
 
 /** What an event gets when it is put into a calendar. */
 private val PLACED = setOf("@type", "calendarIds")
