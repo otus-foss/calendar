@@ -478,6 +478,8 @@ Not drawn, or waiting for a decision:
 - CalDAV (Calendar #11), email to attendees (#6), auto-accept rules (#10), snoozing a reminder.
 - Everything that joins the two apps (#5) besides copying a sign-in: opening calendar files from a mail, answering an invitation in
   Mail, going from an event to its mail, and mentioning an event in a mail.
-- OAuth. Sign-in uses an app password as in Mail.
+- - OAuth. Sign-in uses an app password. Sign-in with a provider is in Mail on Android only; see
+  Core's [decision
+  0024](https://github.com/otus-foss/core/blob/main/docs/decisions/0024-provider-sign-in.md).
 - Settings for density, first day of the week, working hours, and default length. The week starts by
   the device's region.
