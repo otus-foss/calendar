@@ -224,7 +224,7 @@ class CalendarServices(
 
     /**
      * The avatars of the user's own addresses. Calendar offers no setting to load pictures from
-     * websites, so it never asks them.
+     * websites, so it asks one only for an address whose avatar is set to its website icon.
      */
     internal fun ownAvatars(): JmapOwnAvatars = JmapOwnAvatars(connections, avatars) { AvatarOptions() }
 }
