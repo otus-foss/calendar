@@ -20,7 +20,7 @@ internal fun CopyState.shownEvents(): Map<EventKey, CalendarEvent> {
         when (val action = change.action) {
             is ChangeAction.Create -> shown[key] = CalendarEvent(action.properties)
             is ChangeAction.Update -> shown[key]?.let { shown[key] = CalendarEvent(it.json.patched(action.patch)) }
-            ChangeAction.Destroy -> shown.remove(key)
+            is ChangeAction.Destroy -> shown.remove(key)
             ChangeAction.MakeDefault -> Unit
         }
     }
@@ -36,7 +36,7 @@ internal fun CopyState.shownCalendars(): Map<CalendarKey, JsonObject> {
         when (val action = change.action) {
             is ChangeAction.Create -> shown + (key to action.pending(change.target))
             is ChangeAction.Update -> shown[key]?.let { shown + (key to it.patched(action.patch)) } ?: shown
-            ChangeAction.Destroy -> shown - key
+            is ChangeAction.Destroy -> shown - key
             ChangeAction.MakeDefault -> shown.withDefault(key)
         }
     }

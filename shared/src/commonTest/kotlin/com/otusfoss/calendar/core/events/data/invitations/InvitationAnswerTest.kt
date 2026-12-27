@@ -62,6 +62,22 @@ class InvitationAnswerTest {
         }
 
     @Test
+    fun aWaitingAnswerNeverGoesToTheGuestWhoTookTheKey() =
+        runTest {
+            val id = device.account.putEvent(invitation("Fair planning"))
+            val invited = invited(device)
+            device.alex.offline = true
+            invited.repository.answer(occurrence(id), Answer.Declined, ALEX_HOME).send()
+            device.account.putEvent(invitation("Fair planning", me = "eli@studio.test"), id)
+
+            device.alex.offline = false
+            invited.calendars.sync.refresh()
+
+            assertEquals("needs-action", device.myAnswer(id))
+            assertEquals(emptyList(), sent)
+        }
+
+    @Test
     fun anAnswerCanBeChanged() =
         runTest {
             val id = device.account.putEvent(invitation("Fair planning"))

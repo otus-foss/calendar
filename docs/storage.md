@@ -184,6 +184,15 @@ Changes of one object go out in the order they were made, one sender per login a
 change is accepted, the object is read back and replaces the change in
 one step, so nothing flickers.
 
+### Deletes and guests that others changed
+
+A delete of one event reads it again before it goes out. When the event repeats by then, the delete is
+refused, since nobody was asked about a series. It goes out with `ifInState`.
+
+A change to a participant, such as an answer, remembers the address behind the participant's key
+(`people`). When the key names someone else by then, the change is refused. Otherwise it goes out with
+`ifInState`.
+
 ### Dates that others changed
 
 A change that writes to single dates of a series, or moves the series, remembers what the dates
@@ -197,7 +206,8 @@ compared:
   meanwhile, since that date would come back at the new time. The change is refused.
 
 The patch then goes out with `ifInState`. When another change came in between, it waits for the next run.
-Other patches carry no state: what they set replaces what others set.
+Patches that name no date, no participant and no end of a series carry no state: what they set replaces
+what others set.
 
 ### Splits of a series that others changed
 

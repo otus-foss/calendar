@@ -47,11 +47,16 @@ internal sealed interface ChangeAction {
         val datesBefore: JsonObject? = null,
         /** The first occurrence it takes out, when it ends a series. */
         val endsBefore: String? = null,
+        /** The address of each participant the patch writes into, by their key, as it was then. */
+        val people: Map<String, String> = emptyMap(),
     ) : ChangeAction
 
     @Serializable
     @SerialName("destroy")
-    data object Destroy : ChangeAction
+    data class Destroy(
+        /** Whether the user deleted one event, so that a series made of it since stays. */
+        val single: Boolean = false,
+    ) : ChangeAction
 
     /** Makes a calendar its account's default. */
     @Serializable
@@ -126,7 +131,7 @@ internal fun List<WaitingChange>.nextFor(
  */
 internal fun List<WaitingChange>.takenBack(create: WaitingChange): Set<String>? {
     val same = filter { it.ref == create.ref }
-    val end = same.indexOfFirst { it.action == ChangeAction.Destroy }
+    val end = same.indexOfFirst { it.action is ChangeAction.Destroy }
     // An organizer waits to hear the answer, also of a user who deletes the event right after.
     if (end < 0 || create.answersMail) return null
     val chain = same.take(end + 1)

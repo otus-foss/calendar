@@ -22,7 +22,7 @@ internal suspend fun CalendarAccountCalls.outcomeOf(
         when (val action = change.action) {
             is ChangeAction.Create -> found(change, copy.read())?.let { change.shows(it) }
             is ChangeAction.Update -> outcomeOf(change, action, eventNow(serverId).list.firstOrNull(), serverId)
-            ChangeAction.Destroy -> if (eventNow(serverId).list.isEmpty()) change.gone(serverId, true) else null
+            is ChangeAction.Destroy -> if (eventNow(serverId).list.isEmpty()) change.gone(serverId, true) else null
             ChangeAction.MakeDefault -> null
         }
     } catch (error: JmapException) {

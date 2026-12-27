@@ -70,6 +70,8 @@ internal fun ChangeAction.Create.splitFrom(
  * the ones that others changed since. Null as well when the series has no such date any more.
  */
 internal fun ChangeAction.Update.comparedWith(now: CalendarEvent): JsonObject? {
+    // What was meant for one guest never goes to whoever has their key by now.
+    if (now.json.givesAway(people)) return null
     val before = endsBefore ?: return onto(now.json)
     val links = patch.filterKeys { patchTokens(it).first() == "relatedTo" }
     return try {

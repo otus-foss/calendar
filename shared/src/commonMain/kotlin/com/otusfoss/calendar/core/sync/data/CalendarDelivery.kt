@@ -18,7 +18,7 @@ internal suspend fun CalendarAccountCalls.deliverCalendar(
         ChangeAction.MakeDefault -> makeDefault(change)
 
         // The app does not delete calendars.
-        ChangeAction.Destroy -> refused()
+        is ChangeAction.Destroy -> refused()
     }
 
 private suspend fun CalendarAccountCalls.create(

@@ -3,6 +3,7 @@ package com.otusfoss.calendar.core.sync.data
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.core.jmap.calendars.ParticipationStatus
+import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
 import com.otusfoss.core.json.types.overlappingPatchPath
 import com.otusfoss.core.json.types.patchTokens
 import kotlinx.serialization.json.JsonObject
@@ -81,14 +82,18 @@ class EventChanges internal constructor(
         if (patch.isEmpty()) return
         require(overlappingPatchPath(patch.keys) == null) { "a patch cannot name a path and one inside it" }
         patch.keys.forEach(::patchTokens)
-        val dates = state.shownEvents()[event]?.json?.datesBefore(patch)
-        add(event, ChangeAction.Update(patch, dates, endsBefore), notify)
+        val shown = state.shownEvents()[event]?.json
+        val people = shown?.peopleWrittenBy(patch).orEmpty()
+        add(event, ChangeAction.Update(patch, shown?.datesBefore(patch), endsBefore, people), notify)
     }
 
     fun delete(
         event: EventKey,
         notify: Boolean = false,
-    ) = add(event, ChangeAction.Destroy, notify)
+    ) {
+        val shown = state.shownEvents()[event]
+        add(event, ChangeAction.Destroy(single = shown != null && !shown.isRecurring), notify)
+    }
 
     /**
      * Puts [event] into [to] with [patch] applied. Within an account that is one patch and the key
@@ -159,7 +164,7 @@ class EventChanges internal constructor(
 
 /** The delete of what this creates, which tells its people if the create told them. */
 private fun WaitingChange.deletion(): WaitingChange =
-    copy(id = Uuid.random().toString(), action = ChangeAction.Destroy, needs = null, held = false)
+    copy(id = Uuid.random().toString(), action = ChangeAction.Destroy(), needs = null, held = false)
 
 internal const val CALENDAR_IDS = "calendarIds"
 

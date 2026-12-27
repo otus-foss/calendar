@@ -47,6 +47,19 @@ class StaleScopeTest {
         }
 
     @Test
+    fun aDeleteThatStillWaitsNeverDeletesASeries() =
+        runTest {
+            events.server.putEvent(single, "s")
+            val repository = with(events) { synced() }
+            val held = repository.delete(repository.listed().single().key)
+            events.server.putEvent(series, "s")
+
+            assertEquals(ChangeResult.Refused, held.send())
+
+            assertEquals(listOf("Standup", "Standup", "Standup"), repository.titles())
+        }
+
+    @Test
     fun aChangeOfADateThatWentWithItsSeriesLeavesTheMeetingThatStays() =
         runTest {
             events.server.putEvent(series, "s")
