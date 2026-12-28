@@ -7,10 +7,14 @@ interface CalendarImporter {
     /** The `UID` of every event the device knows of in [account]. */
     fun knownUids(account: AccountKey): Set<String>
 
-    /** Imports [files] into [account] and tells nobody but the user, also of events with guests. */
+    /**
+     * Imports [files] into [account] and tells nobody but the user, also of events with guests. While
+     * more is to come, [onSaved] hears how many events the server has saved so far.
+     */
     suspend fun import(
         account: AccountKey,
         files: List<FileImport>,
+        onSaved: (Int) -> Unit = {},
     ): ImportResult
 }
 

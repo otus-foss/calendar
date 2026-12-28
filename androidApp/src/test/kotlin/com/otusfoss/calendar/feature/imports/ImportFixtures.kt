@@ -14,10 +14,11 @@ internal fun calendarFile(
     color: String? = null,
 ) = CalendarFile(name, (1..count).map { FileEvent("$name-$it", "") }, color = color)
 
-/** Keeps what it was asked to import and answers with [result]. */
+/** Keeps what it was asked to import, says it [saves] that many events, and answers with [result]. */
 internal class FakeCalendarImporter(
     var result: ImportResult = ImportResult(),
 ) : CalendarImporter {
+    var saves = emptyList<Int>()
     val imported = mutableListOf<Pair<AccountKey, List<FileImport>>>()
 
     override fun knownUids(account: AccountKey) = emptySet<String>()
@@ -25,8 +26,10 @@ internal class FakeCalendarImporter(
     override suspend fun import(
         account: AccountKey,
         files: List<FileImport>,
+        onSaved: (Int) -> Unit,
     ): ImportResult {
         imported += account to files
+        saves.forEach(onSaved)
         return result
     }
 }

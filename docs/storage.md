@@ -92,7 +92,8 @@ of the state is saved first and shown after, and the two cannot be split by a ca
 `StoredEventRepository` and `StoredEventSearch` in `core/events/data` turn that map into what screens
 show. `EventReading` is the one place that reads a stored object. Each event's day span and search
 words are kept in memory and made again only when the event changes, so a month expands just the
-events that can touch it.
+events that can touch it. The search words are first made when the search opens, and a closed search
+does not follow changes.
 
 - A change of an event's reminders alone is emitted, although an `Occurrence` does not carry them.
 - The device's zone is checked every five seconds.

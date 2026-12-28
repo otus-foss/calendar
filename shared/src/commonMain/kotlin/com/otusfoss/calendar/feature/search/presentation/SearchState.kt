@@ -19,6 +19,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.map
@@ -55,8 +56,8 @@ class SearchState(
     var query by mutableStateOf(saved.query)
         private set
 
-    /** Everyone the user has events with, for the People sheet. */
-    var everyone by mutableStateOf(emptyList<Person>())
+    /** Everyone the user has events with, for the People sheet; null until read. Followed only while [open]. */
+    var everyone by mutableStateOf<List<Person>?>(null)
         private set
 
     /** Every account's calendars, hidden ones too, so a picked one can always be named. */
@@ -109,7 +110,10 @@ class SearchState(
                 if (read != null) narrow { pickedFrom(offeredOf(read, chosen)) }
             }
         }
-        scope.launch { search.people.collect { everyone = it } }
+        // Reading people makes the search index of every event, so a closed search does not read them.
+        scope.launch {
+            snapshotFlow { open }.collectLatest { open -> if (open) search.people.collect { everyone = it } }
+        }
     }
 
     /** What to keep so the search is as it was after another page, or after the process stopped. */

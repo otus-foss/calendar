@@ -18,6 +18,9 @@ interface EventRepository {
      */
     fun occurrences(days: LocalDateRange): Flow<List<Occurrence>>
 
+    /** The same [occurrences], each with its reminders. */
+    fun remindedOccurrences(days: LocalDateRange): Flow<List<RemindedOccurrence>>
+
     /** One occurrence; null when it is gone. An open page keeps its key, which follows what edits make of it. */
     fun event(key: OccurrenceKey): Flow<EventDetails?>
 
