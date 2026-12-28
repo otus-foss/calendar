@@ -26,6 +26,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -49,10 +50,10 @@ internal class EventsDevice(
         return repository
     }
 
-    /** Searching in the run of the app that is on, on the morning of 14 October. */
-    fun searching(): StoredEventSearch {
+    /** Searching in the run of the app that is on, on the morning of 14 October, with its work in [work]. */
+    fun searching(work: CoroutineContext = EmptyCoroutineContext): StoredEventSearch {
         val clock = DeviceClock(StoppedClock(Instant.parse("2026-10-14T06:00:00Z"))) { zone }
-        return StoredEventSearch(calendars, clock, EmptyCoroutineContext)
+        return StoredEventSearch(calendars, clock, work)
     }
 
     /** One run of the app, with only what the device kept, and the [moves] its open pages kept. */

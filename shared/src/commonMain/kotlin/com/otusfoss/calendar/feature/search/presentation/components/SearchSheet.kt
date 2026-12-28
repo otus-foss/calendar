@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.feature.search.presentation.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -7,6 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.calendars.presentation.components.CalendarsTickSheet
+import com.otusfoss.calendar.core.people.domain.Person
 import com.otusfoss.calendar.core.people.presentation.avatar
 import com.otusfoss.calendar.feature.search.presentation.SearchState
 import com.otusfoss.calendar.feature.search.presentation.dayChoices
@@ -18,6 +20,7 @@ import com.otusfoss.core.designsystem.shared.dates.components.DateShortcut
 import com.otusfoss.core.designsystem.shared.overlays.components.ListSheet
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFootnote
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
+import com.otusfoss.core.designsystem.shared.rows.components.Collapsible
 import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import kotlinx.datetime.LocalDate
@@ -47,7 +50,7 @@ private fun PeopleSheet(
     var picked by rememberSaveable { mutableStateOf(state.query.people.map { it.email }) }
     var text by rememberSaveable { mutableStateOf("") }
     // Picked people stay listed, so they can be unticked, also once no event has them.
-    val people = (state.everyone + state.query.people).distinctBy { it.email.lowercase() }
+    val people = (state.everyone.orEmpty() + state.query.people).distinctBy { it.email.lowercase() }
     val matches = people.filter { it.label.contains(text.trim(), true) || it.email.contains(text.trim(), true) }
     ListSheet(
         SearchFilter.People.title,
@@ -61,20 +64,32 @@ private fun PeopleSheet(
         onClear = { picked = emptyList() },
         search = { PickerSearch(text, { text = it }, "Search people") },
     ) {
-        if (matches.isEmpty()) SheetFootnote(if (people.isEmpty()) "No people yet" else "No matches")
-        matches.forEach { person ->
-            val on = person.email in picked
-            ContactRow(
-                person.label,
-                person.email.takeIf { it != person.label },
-                person.avatar,
-                { picked = if (on) picked - person.email else picked + person.email },
-                Modifier.sheetRowInset(),
-                picked = on,
-            )
+        // Empty until everyone is read, so the list never flashes "No people yet".
+        Collapsible(expanded = state.everyone != null) {
+            Column {
+                if (matches.isEmpty()) SheetFootnote(if (people.isEmpty()) "No people yet" else "No matches")
+                matches.forEach { person ->
+                    val on = person.email in picked
+                    PersonRow(person, on) { picked = if (on) picked - person.email else picked + person.email }
+                }
+            }
         }
     }
 }
+
+@Composable
+private fun PersonRow(
+    person: Person,
+    picked: Boolean,
+    onClick: () -> Unit,
+) = ContactRow(
+    person.label,
+    person.email.takeIf { it != person.label },
+    person.avatar,
+    onClick,
+    Modifier.sheetRowInset(),
+    picked = picked,
+)
 
 @Composable
 private fun CalendarsSheet(
