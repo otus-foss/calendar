@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.testing
 
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -25,6 +26,9 @@ class FakeAccount(
 
     /** Each event as a client last changed it, before the server shortens its dates. Guests and organizers hear this. */
     val written = mutableMapOf<String, JsonObject>()
+
+    /** The events a get wrongly answers `notFound`, by their id and whether it asks for nothing but ids. */
+    var denies: (id: String, idOnly: Boolean) -> Boolean = { _, _ -> false }
 
     /** The user's mail; null for an account without. */
     var mail: FakeMail? = null
@@ -73,6 +77,10 @@ class FakeAccount(
         events.remove(id)
         history.record(id, created = false)
     }
+
+    /** The events a get with these `properties` finds. */
+    fun found(properties: JsonElement?): Map<String, JsonObject> =
+        events.filterKeys { !denies(it, properties == JsonArray(listOf(JsonPrimitive("id")))) }
 
     /** The titles of the events the account holds. */
     fun titles(): List<String> = events.values.map { it.title() }
