@@ -19,6 +19,11 @@ records why Calendar owns its own.
 `app` makes one `DeviceCalendars` per process and registers it as a `LoginLifecycle`. A second
 one would send held changes early and write over the first one's queue.
 
+On iOS the list of logins, the device stores, and the settings are files in
+`Application Support/stores`, and the database is in `Application Support/cache`. Both folders stay
+out of backups, and their files are readable only after the first unlock. Only plain choices, such
+as the theme and whether the first run is done, stay in user defaults.
+
 ## The cache
 
 `SqlCalendarCache` uses the SQLDelight database `CalendarDatabase`, and each `write {}` is one
@@ -48,6 +53,7 @@ so every object is kept by account too.
 | `people` | Each login's contacts and directory entries, for the people search | soon after (`apply`) |
 | `refusals` | What kind of change was refused, while the user has not been told | at once (`commit`) |
 | `refused_forms` | What was typed for a refused event, until the user has dealt with it | at once (`commit`) |
+| `removals` | The logins whose removal is under way, which the next start finishes | at once (`commit`) |
 
 An event made on this device gets a `device:` id. The server later gives it another, and the name
 store keeps the first one as its key, also after the cache is lost. A JMAP id holds no colon, so
@@ -66,7 +72,8 @@ copy is more than five minutes old, and removing the login removes its entries. 
 `SealedCalendarCache` seals every object's JSON and every named value with Core's `TextCipher`,
 tied to its login, account, kind, and id, so a row copied over another does not open. Login ids,
 account ids, kinds, and object ids stay readable, because the database finds rows by them. The
-device stores must be `SealedMapStore`s: a waiting change and a refused form carry event text.
+device stores must be `SealedMapStore`s: a waiting change and a refused form carry event text. Calendar
+sealed them from the start, so they pass `adoptsUnsealed = false` and building them loads no key.
 
 A text that does not open reads as missing. A missing event state means the next sync reads that
 account in full. So that no event stays missing, an account loses its state when one of its event
@@ -119,7 +126,8 @@ Logins run side by side. For each login:
 2. Take the accounts with calendars from the session. What belonged to an account that is gone is
    removed.
 3. For each account, in one request: `Calendar/get`, `ParticipantIdentity/get`, and
-   `CalendarEvent/changes` from the saved state with the changed events.
+   `CalendarEvent/changes` from the saved state with the changed events. A server that allows fewer
+   than seven calls in a request gets the calls for mails (step 5) in a second one.
 4. Apply each page of changes together with its new state in one cache write.
 5. Look for invitations in the mails of the login's own account (see below).
 6. Mark the login synced when its own account was read.
@@ -129,7 +137,8 @@ An account is read in full when:
 - there is no saved state;
 - `CalendarEvent/changes` fails with a lasting error (Stalwart answers a state it does not know
   with `invalidArguments`), or `serverPartialFail`;
-- the server says there are more changes but does not move the state;
+- the server says there are more changes but does not move the state, or does not end after 1,000 pages;
+- the changes are too large for one answer;
 - it is another user's account and the calendars the user may read in it changed, because sharing
   a calendar changes no event. A new calendar list, from a sync or from the answer to a calendar
   change, clears the saved state in the same write. Until the full read succeeds, the app hides the
@@ -142,7 +151,8 @@ An account the device has no event of is read in parts instead, see [the first r
 A full read asks for all ids in pages of `CalendarEvent/query` until a page is empty, then fetches
 them in groups of at most 256 and replaces the account's events in one write. If events change
 between two pages, or the server ignores `position`, it starts over, three times at most. After
-that it keeps what it saw, removes nothing, and saves no state.
+that it keeps what it saw, removes nothing, and saves no state. Events too large for one answer are asked
+for in halves, here and in the first reading.
 
 ### The first reading
 
@@ -181,12 +191,14 @@ that the session changed, and the login is read once more.
 
 `MailReading` finds the [invitations that are only in a mail](invitations.md#invitations-that-are-only-in-a-mail).
 It runs for the login's own account, when that has mail and `urn:ietf:params:jmap:calendars:parse`.
+An account another user shares is never the login's own, also when the login has no calendar account
+of its own.
 
 - The request of step 3 also has `Email/changes` from the saved state, with `Email/get` for the new
   mails. A round without new mail costs nothing more.
 - Without a saved state, it has `Email/query` instead: the newest 250 mails with a file that arrived in
-  the last 90 days. The same is read when more mails changed than fit in one page of 256, or when the
-  server cannot say what changed.
+  the last 90 days, page by page when the server gives fewer per call. The same is read when more mails
+  changed than fit in one page of 256, or when the server cannot say what changed.
 - `Email/get` names the id, the mailboxes, From, the time it arrived, and the blob id, type, and size
   of each file. It never asks for the subject, the preview, or the text.
 - Only a new mail with a calendar file, or a move of a mail that is kept, needs further requests:
@@ -214,9 +226,19 @@ destroy here, which may be on another login. `notify = true` sends `sendScheduli
 "This and future events" tells the guests whatever changed, a reminder included: their series ends
 and one with a new `uid` starts. Only an organizer's split does.
 
-Changes of one object go out in the order they were made, one sender per login at a time. After a
+Changes of one object go out in the order they were made, one sender per login at a time. The queue
+is saved by login with each change's place in it, so the order holds across accounts after a restart. After a
 change is accepted, the object is read back and replaces the change in
 one step, so nothing flickers.
+
+### Deletes and guests that others changed
+
+A delete of one event reads it again before it goes out. When the event repeats by then, the delete is
+refused, since nobody was asked about a series. It goes out with `ifInState`.
+
+A change to a participant, such as an answer, remembers the address behind the participant's key
+(`people`). When the key names someone else by then, the change is refused. Otherwise it goes out with
+`ifInState`.
 
 ### Dates that others changed
 
@@ -224,14 +246,17 @@ A change that writes to single dates of a series, or moves the series, remembers
 changed when it was made (`datesBefore`). Before it goes out, the event is read again, and the two are
 compared:
 
-- a date that somebody cancelled meanwhile stays cancelled. A change that was only about it is refused;
+- a date that somebody cancelled meanwhile stays cancelled, and so does one the series no longer has,
+  as after somebody ended the series before it. A change that was only about such dates is refused;
 - a date that somebody changed keeps what this change says nothing of. What both changed is as this
   change wants it, and a deletion always counts;
-- a series is not moved while it has a date that the device did not know, or that was cancelled
-  meanwhile, since that date would come back at the new time. The change is refused.
+- a series is not moved while it has a date that the device did not know, or one that reads otherwise
+  than it did, since the move writes every date anew. Answers do not count, as a move asks everyone
+  again. The change is refused.
 
 The patch then goes out with `ifInState`. When another change came in between, it waits for the next run.
-Other patches carry no state: what they set replaces what others set.
+Patches that name no date, no participant and no end of a series carry no state: what they set replaces
+what others set.
 
 ### Splits of a series that others changed
 
@@ -243,6 +268,8 @@ old series is read and split again:
   series, except for what the split itself changed;
 - the split is refused, before any guest hears of it, when the old series is gone or no longer has that
   occurrence, or when its account is. So is one that makes a cancelled date an event of its own;
+- when the earlier dates were all cancelled meanwhile, the new series takes all that is left, and the
+  old one is destroyed. "Delete this and future events" destroys it too;
 - while the old series cannot be read, the split waits, however often that fails. The login's other changes
   go on.
 
@@ -250,8 +277,22 @@ In one account, the new series goes out with `ifInState`. The patch that ends th
 of "delete this and future events", takes out every date the series has by then. Such a deletion is
 refused when the series no longer has the occurrence.
 
+A change made while the end of a series was held, and written from the series as that end left it,
+would end it again. Undoing the end refuses that change.
+
 What others change after the new series was made, and before the old one ends, does not reach the new one.
 That is the time between two requests, or longer if the connection is lost right there.
+
+### Moves of an event that others changed
+
+A move into another account remembers where the event was and what the move changes (`MoveSource`). The
+copy goes out after the earlier changes of the original. Right before that, the original is read, and the
+copy is made from it, so what others changed or cancelled comes along. The move is refused when the
+original is gone or a single event repeats by then, and it waits while the original cannot be read. The
+delete remembers what the copy was made from. When the original reads differently by then, it stays, the
+copy is deleted again, and the move counts as refused, so nothing others wrote is lost. Before the copy
+is created, the other account is asked what it has under the `uid`, so that an older copy there is never
+taken for the new one after a lost reply.
 
 A new calendar shows at once but takes no events until the server has it.
 
@@ -269,8 +310,11 @@ Removing the login drops its forms.
 
 `DefaultCalendarPick` saves a pick on the device at once and sends it as its account's default.
 Until the server answers, the settings keep the choices before it (`earlierDefaults`), the last
-confirmed one first. A refusal, also one that comes after a restart, goes back to one of them. It
+confirmed one first. A server says nothing when it cannot set a default, so the calendars read back
+tell. When they cannot be read, the pick waits and is sent again. A refusal, also one that comes
+after a restart, goes back to one of them. It
 follows `UserCalendar.defaultWaits` for the late answers, since a `RefusedChange` names no calendar.
+Picks of one account go out in the order they were made, so one that fails cannot overtake a later one.
 
 ### Holds
 
@@ -307,9 +351,9 @@ changes of the others.
 Some saves make an event to replace part of another: "this and future events" adds a series and then
 ends the old one, and a move to another account adds a copy and then deletes the original. When the
 last change of such a save is refused, what the others made is deleted again, and its people are
-told if making it told them. Nothing is deleted this way where nobody can say whether the last change
-was done: when a login is removed, when the account is out of reach for good, and when an event is gone
-whose change got no answer.
+told if making it told them. What the user has changed since stays. Nothing is deleted this way where
+nobody can say whether the last change was done: when a login is removed, when the account is out of
+reach for good, and when an event is gone whose change got no answer.
 
 An event made and deleted before the server has it is not sent at all: once the delete may go,
 it is dropped with the create and what is between them, so its people hear nothing. A create that
@@ -319,7 +363,9 @@ When the answer to a request is lost, or the app closes between send and answer:
 
 - an event is read before its patch or its destroy goes out again. When it already is as the change
   wants it, the change is done and not sent twice. For the end of a split series, the link to the new
-  series says so, whatever others changed since;
+  series says so, whatever others changed or linked since. For an answer to one date, the server keeps
+  none that equals the series', so the change is done when the date had another answer of its own
+  before and follows the series now;
 - an event create is first looked up by its `uid`, so it is not made twice;
 - a calendar create is first looked up by its name among calendars the account did not have;
 - a patch of a calendar is sent again, which changes nothing more.
@@ -336,18 +382,21 @@ Other failures:
   removal that stops before that, as when the screen it started on closes, loses none of them. A change still waiting for it is lost, and so
   is one of another login that needs it, such as the delete of a move into the removed login, so the
   event stays where it was. The question before a removal on the Accounts page counts the login's
-  waiting changes and says that they will be lost.
+  waiting changes and refused forms and says that they will be lost. When the app ends in the middle
+  of a removal, the next start finishes it.
 - **A cache that cannot be erased** stops the removal (`LoginLifecycleException`).
 - **A broken database**: after a lasting failure the cache continues in memory until the next
   start, and sync reads everything again. A locked database fails only that operation.
 - **A disk that cannot save**: what came from the server still shows. A change of the user counts as
   refused and does not show, also with a connection, so the form comes back instead of an event that the
   next start would not have. What the queue could not note, such as an Undo or a change the server took,
-  is saved with the next change of the state.
+  is saved with the next change of the state. A new event or calendar that waits is not sent until the
+  queue could note that it goes out, or a restart would make it twice.
 
 A send that leaves something waiting for the network or the server, from a change or from a sync,
 calls the platform back, which queues a background job. `DeviceCalendars.sendWaiting` sends what
-may go and returns true while something still waits, for that job to try again.
+may go and returns true while something still waits, for that job to try again. It does not call
+the platform back, so the job's own retry is the only one queued.
 
 ## Stalwart notes
 

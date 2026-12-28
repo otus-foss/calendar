@@ -19,7 +19,8 @@
 - The event page shows `InvitationOfEvent` for someone else's event the user may answer. The bar
   marks the answer given; another answer, or another calendar, changes it.
 - An answer finds the user by calendar address or email, also in an invitation to one date alone.
-  When the event no longer names the user, nothing is sent and the answer counts as refused.
+  When the event no longer names the user, nothing is sent and the answer counts as refused. An answer
+  from the list also counts as refused when the event no longer names the user on the listed date.
 
 ## Invitations that are only in a mail
 
@@ -39,7 +40,13 @@ a stranger stays a mail. Calendar lists it all the same, on no day, until the us
   is not older takes it away, also from Trash. Only the organizer who used the `uid` first can change it.
 - An answer creates the event with that answer in the chosen calendar and tells the organizer, through
   the queue, so Undo and offline work. When the server has the event by then, as after an answer in
-  Mail, the answer goes to that event.
+  Mail, the answer goes to that event. It shows as one event from the moment of the answer.
+- That event has to be the one that was answered: the same date of the series or the series itself, the
+  same organizer, and it still names the user. When the organizer has given it another time since, the
+  answer is for the old one. In each of these cases the answer is refused and nothing is sent.
+- When the answer arrived but its reply was lost, a later answer from another device stays.
+- Before an answer goes out, the new mails are read. When the organizer has called the meeting off, the
+  answer is refused and no event is made.
 - An invitation that was in a calendar once is remembered, so deleting its event does not bring it back.
 - A repeating one is answered as a whole, since no event can hold the answer to one date yet.
 - Titles, names, and descriptions come from strangers and show as plain text, like every event's.
@@ -54,6 +61,11 @@ Mail's card too.
 - A typed address becomes a chip when it has a name, an `@`, and a domain with a dot.
 - The addresses and the login of the event's account are the user's own. They are never suggested,
   and typing one leaves no chip. An address of the user's other account is like anyone's.
+- A guest's calendar address counts as that guest, also where their email is another one. Other
+  addresses of the user that are already guests stay on the event, though "To" does not show them.
+- An event counts as the user's own time, for "You", "See times", and "Also at this time", when one of
+  its calendars has it in `includeInAvailability`. Where the server does not say, the user's own
+  calendars do and those shared with them do not.
 - Availability is asked once per person, for two weeks from the event. A server that has not
   answered after five seconds counts as not telling, so the person is "unknown".
 - The server of a guest who was already invited counts the event itself, so the event's hour is taken
@@ -66,4 +78,5 @@ Mail's card too.
 - The Send button names the person, or counts the people with the first two of their pictures. On the
   times page its label says what sending does, such as "Move to 10:15 and send". Where that does not fit
   it reads "Send invites" over "Move to 10:15". "Save", for taking people off, names nobody.
-- Sending saves the event through `EventRepository.save`. A series asks which events change.
+- Sending saves the event through `EventRepository.save`. A series asks which events change. A server
+  tells nobody about a single event that has ended, so no toast says invites were sent.

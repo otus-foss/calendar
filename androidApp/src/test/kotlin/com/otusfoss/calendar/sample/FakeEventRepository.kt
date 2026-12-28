@@ -41,11 +41,17 @@ class FakeEventRepository(
 
     override fun remindedOccurrences(days: LocalDateRange): Flow<List<RemindedOccurrence>> =
         combine(occurrences(days), details) { listed, own ->
-            listed.map { RemindedOccurrence(it, own.of(it).reminders) }
+            listed.map { own.of(it) }.map { RemindedOccurrence(it.occurrence, it.reminders, it.timing) }
         }
 
+    /** A [key] without a date finds any date of its series, as the stored events do. */
     override fun event(key: OccurrenceKey): Flow<EventDetails?> =
-        combine(events, details) { all, own -> all.firstOrNull { it.key == key }?.let { own.of(it) } }
+        combine(events, details) { all, own ->
+            val found =
+                all.firstOrNull { it.key == key }
+                    ?: all.firstOrNull { key.recurrenceId == null && it.key.event == key.event }
+            found?.let { own[key] ?: own.of(it) }
+        }
 
     private fun Map<OccurrenceKey, EventDetails>.of(occurrence: Occurrence): EventDetails =
         this[occurrence.key] ?: EventDetails(occurrence, reminders = listOf(15.minutes))

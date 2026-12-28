@@ -12,6 +12,7 @@ import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.calendar.feature.invitations.presentation.InviteSources
+import com.otusfoss.calendar.feature.invitations.presentation.calendarAddresses
 import com.otusfoss.calendar.feature.invitations.presentation.components.Inviting
 import com.otusfoss.calendar.feature.invitations.presentation.components.rememberInviteState
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
@@ -51,6 +52,7 @@ fun InvitePeopleScreen(
     }
     val state = rememberInviteState(details)
     val account = details.occurrence.key.event.account
-    LaunchedEffect(sources, state, account) { state.own = sources.people.own(account) }
+    LaunchedEffect(sources, state, account) { state.leaveOut(sources.people.own(account)) }
+    LaunchedEffect(state, details) { state.calendarAddresses = details.calendarAddresses() }
     Inviting(details, state, sources, clock, leave)
 }

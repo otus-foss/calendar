@@ -20,7 +20,9 @@ private fun CalendarText.alarm(
     event: CalendarEvent,
     address: String?,
 ) {
-    val trigger = (alert.json["trigger"] as? JsonObject)?.let(::triggerOf) ?: return
+    // Without a length the file has no end to count from, and the start is the same moment.
+    val ends = !event.length?.text.isNullOrEmpty()
+    val trigger = (alert.json["trigger"] as? JsonObject)?.let { triggerOf(it, ends) } ?: return
     val mailbox = address?.takeIf { alert.action == "email" }
     val title = event.title.ifBlank { "Reminder" }
     component("VALARM") {
@@ -41,7 +43,10 @@ private class Trigger(
 )
 
 /** Null for a trigger that is neither a fixed time nor an offset. */
-private fun triggerOf(trigger: JsonObject): Trigger? {
+private fun triggerOf(
+    trigger: JsonObject,
+    ends: Boolean,
+): Trigger? {
     val moment = trigger.moment("when")
     val offset = trigger.text("offset")
     val length = offset?.removePrefix("-")?.removePrefix("+")?.let(EventLength::parse)
@@ -49,9 +54,12 @@ private fun triggerOf(trigger: JsonObject): Trigger? {
     return when {
         moment != null -> Trigger(moment.inUtc(), Parameter("VALUE", "DATE-TIME"))
         length == null -> null
-        length.text.isEmpty() -> Trigger("PT0S", relatedTo(trigger))
-        else -> Trigger(sign + length.text, relatedTo(trigger))
+        length.text.isEmpty() -> Trigger("PT0S", relatedTo(trigger, ends))
+        else -> Trigger(sign + length.text, relatedTo(trigger, ends))
     }
 }
 
-private fun relatedTo(trigger: JsonObject) = Parameter("RELATED", "END".takeIf { trigger.text("relativeTo") == "end" })
+private fun relatedTo(
+    trigger: JsonObject,
+    ends: Boolean,
+) = Parameter("RELATED", "END".takeIf { ends && trigger.text("relativeTo") == "end" })

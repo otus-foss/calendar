@@ -5,7 +5,8 @@ Development, pull requests, and issues use
 
 Kotlin Multiplatform + Compose app for Android and iOS, the calendar client in the Otus JMAP
 suite. The app walks through a first run, signs in to JMAP servers that offer calendars, and keeps a
-copy of them on the device, so everything but other people's free times works offline. The
+copy of them on the device, so everything but saving an import and other people's free times works
+offline. The
 [client plan](plans/calendar-client.md) describes each page and what was left out, and the
 [open points](plans/calendar-client-open-points.md) list what still needs a decision.
 
@@ -83,7 +84,7 @@ Enable the versioned `commit-msg` hook once per checkout, including new clones. 
 the repository root with Python 3.11+ installed:
 
 ```sh
-git config --local core.hooksPath .githooks
+cp .githooks/commit-msg .githooks/pre-commit .git/hooks/
 ```
 
 The hook rejects invalid title syntax, missing separators, and bodies outside the 1–8 bullet

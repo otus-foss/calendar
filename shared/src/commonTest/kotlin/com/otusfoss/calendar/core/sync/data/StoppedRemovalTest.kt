@@ -5,6 +5,7 @@ import com.otusfoss.calendar.core.cache.InMemoryCalendarCache
 import com.otusfoss.calendar.testing.ALEX
 import com.otusfoss.calendar.testing.ALEX_HOME
 import com.otusfoss.calendar.testing.TestDevice
+import com.otusfoss.calendar.testing.alexEvent
 import com.otusfoss.calendar.testing.event
 import com.otusfoss.calendar.testing.start
 import kotlinx.coroutines.CoroutineStart
@@ -61,5 +62,40 @@ class StoppedRemovalTest {
             assertEquals(0, calendars.waitingCount(ALEX.id))
             assertEquals(0, start(device).waitingCount(ALEX.id))
             assertEquals(emptyMap(), calendars.events.events.value)
+        }
+
+    @Test
+    fun aRemovalThatEndedAfterTheCredentialsWentDropsTheRestAtTheNextStart() =
+        runTest {
+            // Unlike the class's cache, this one is erased by the removal.
+            val device = TestDevice()
+            val server = device.alex.accounts.getValue("a")
+            val lunch = server.putEvent(event("Lunch"))
+            val calendars = start(device)
+            calendars.sync.refresh()
+            device.alex.offline = true
+            calendars.events.save { delete(alexEvent(lunch)) }
+            // The app ends between the credentials and the rest.
+            calendars.removing(ALEX.id)
+            device.logins.remove(ALEX.id)
+
+            assertEquals(0, start(device).waitingCount(ALEX.id))
+
+            device.logins.save(ALEX, "secret")
+            device.alex.offline = false
+            start(device).sync.refresh()
+            assertEquals(listOf("Lunch"), server.titles())
+        }
+
+    @Test
+    fun aListOfLoginsThatNoLongerReadsKeepsWhatWaits() =
+        runTest {
+            val calendars = start(device)
+            calendars.sync.refresh()
+            device.alex.offline = true
+            calendars.events.save { create(ALEX_HOME, event("Lunch")) }
+            device.logins.remove(ALEX.id)
+
+            assertEquals(1, start(device).waitingCount(ALEX.id))
         }
 }

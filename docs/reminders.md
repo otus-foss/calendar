@@ -4,8 +4,6 @@ Calendar reminds with alarms on the device, so reminders fire offline and with t
 logic is plain Kotlin in `feature/reminders/domain`; `androidApp` has the alarms, notifications,
 receivers, and workers. iOS has no reminders yet.
 
-Nothing reminds until the pieces in [Connecting](#connecting) are in place.
-
 ## What reminds
 
 `EventRepository.reminders` lists what is due or comes due in the next seven days:
@@ -13,10 +11,13 @@ Nothing reminds until the pieces in [Connecting](#connecting) are in place.
 - Events of shown calendars. The repository already leaves out called-off ones. An event that still
   awaits an answer is skipped, and so is a declined one, which the views show.
 - Events that are not over. An event that takes no time counts as 15 minutes long.
+- Alerts nobody has dismissed. An alert dismissed on any device (`acknowledged`) stays quiet for every
+  time it was due by then.
 - One notification per event and start time across accounts. Copies of an event share its `uid`; where a
   server gives none, each key is an event of its own.
 - Whole days count on the calendar: "1 day before" keeps its clock time when the clocks change, and a
-  whole-day event counts from midnight on the device's clock.
+  whole-day event counts from midnight on the device's clock. A lead written in hours, such as
+  `-PT24H`, is that long before the start.
 
 A reminder can come at most 28 days before its event and still be planned in time.
 
@@ -32,12 +33,12 @@ notification and alarm stay. It runs:
 - after a restart, an app update, a change of the time or zone, or of the exact alarm permission;
 - after each background sync, and when the app comes to the front.
 
-Only a reminder that came due since the last check sounds. One that was past before the device knew
-its event, as when a 14:00 event is saved at 13:50 with a reminder 15 minutes before, or right after
+Only a reminder the device knew before it came due sounds, and one that came due while an account's
+first sync still brought its events. One that was past before the device knew its event, as when a 14:00 event is saved at 13:50 with a reminder 15 minutes before, or right after
 signing in, is noted as shown without a notification. With no check before, nothing in the past
 sounds. A phone that was off at the time still shows the reminder once it starts, while the event
-runs. The time of the last check is kept with the shown reminders, and moves only while
-notifications are allowed, so one that came due while they were off still shows.
+runs. Each check notes the reminders still to come, also while notifications are off, so one that
+came due while they were off still shows.
 
 An alarm carries nothing. It only asks for another run, which reads the events again, so the alarm of
 a moved or deleted event shows nothing wrong. At most 64 alarms are set at once (Android allows 500),
@@ -48,6 +49,10 @@ Android 12L). Where exact alarms are not allowed, they are inexact and may come 
 limits how often an app's alarms fire, so reminders a few minutes apart can arrive together.
 
 ## Notifications
+
+At most 20 reminders show at once, the latest due first, because Android drops what an app posts
+past its own limit without an error. One without room is not noted as shown, so it shows at a later
+check once there is room.
 
 One channel, "Reminders", of high importance. A notification shows the title, the time, and the
 place; it opens the event, and goes when the event ends. On a locked screen the device's setting
@@ -83,7 +88,7 @@ runs without a network too.
 `CalendarServices` gives reminders and workers its events, its sync, the queue, and whether all the
 device keeps was read, as `ReminderSources`. Its `events` are an `AskingEventRepository`, so saving a reminder asks for the
 permission. The Reminder row in Settings reads "Notifications are off" while
-`services.notifications.off` is true.
+`services.notifications.off` is true, which on iOS is always.
 
 Reminders rely on four promises of `EventRepository`:
 

@@ -197,8 +197,57 @@ class CancelledDateTest {
             assertEquals(listOf("2026-10-14T09:30"), repository.listed().map { "${it.time.start}" })
         }
 
+    @Test
+    fun aDateTheSeriesEndedBeforeIsNotBroughtBack() =
+        runTest {
+            offline()
+            rename(week = 2)
+            server.putEvent(stored("Standup", extra = arrayOf(rule("weekly", "count" to number(2)))), "s")
+
+            reconnect()
+
+            assertEquals(emptyMap(), dates())
+            assertEquals(listOf("Standup", "Standup"), repository.listed().map { it.title })
+        }
+
+    @Test
+    fun aMoveOfAllDoesNotBringAnOldTitleBack() =
+        runTest {
+            offline(SECOND to named)
+            change(week = 0, SeriesScope.All) { it.copy(time = hour(14, hour = 11)) }
+
+            elsewhere(SECOND, titled("Later"))
+
+            assertEquals(mapOf<String, JsonElement>(SECOND to titled("Later")), dates())
+        }
+
+    @Test
+    fun aSplitStillChangesTheRestOnceTheEarlierDatesAreCancelled() =
+        runTest {
+            offline()
+            change(week = 1, SeriesScope.Following) { it.copy(title = "Retro") }
+
+            elsewhere(FIRST, cancelled)
+
+            assertEquals(listOf("Retro", "Retro"), repository.listed().map { it.title })
+            assertEquals(false, "s" in server.events)
+        }
+
+    @Test
+    fun deletingTheFutureTakesAllOnceTheEarlierDatesAreCancelled() =
+        runTest {
+            offline()
+            repository.delete(repository.listed()[1].key, SeriesScope.Following).send()
+            server.changeDate("s", SECOND, titled("Retro"))
+
+            elsewhere(FIRST, cancelled)
+
+            assertEquals(emptyMap(), server.events)
+        }
+
     private companion object {
         const val DATES = "recurrenceOverrides"
+        const val FIRST = "2026-10-14T09:30:00"
         const val SECOND = "2026-10-21T09:30:00"
         const val THIRD = "2026-10-28T09:30:00"
     }

@@ -3,6 +3,7 @@ package com.otusfoss.calendar.core.sync.data
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.core.jmap.calendars.ParticipationStatus
+import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
 import com.otusfoss.core.json.types.overlappingPatchPath
 import com.otusfoss.core.json.types.patchTokens
 import kotlinx.serialization.json.JsonObject
@@ -46,8 +47,8 @@ class EventChanges internal constructor(
     ): EventKey = create(calendar, event, notify, split = null)
 
     /**
-     * [create] for the later part of a series, which was [split] from it, or for an invitation that was
-     * only in a mail, with the user's [answer].
+     * [create] for the later part of a series, which was [split] from it, for an invitation that was
+     * only in a mail, with the user's [answer], or for the copy of an event that [moved] here.
      */
     internal fun create(
         calendar: CalendarKey,
@@ -55,6 +56,7 @@ class EventChanges internal constructor(
         notify: Boolean,
         split: SplitSource?,
         answer: ParticipationStatus? = null,
+        moved: MoveSource? = null,
     ): EventKey {
         val key = EventKey(calendar.account, deviceId())
         val properties =
@@ -64,7 +66,7 @@ class EventChanges internal constructor(
                 event.forEach { (name, value) -> put(name, value) }
                 put(CALENDAR_IDS, only(calendar))
             }
-        add(key, ChangeAction.Create(properties, split = split, answer = answer), notify)
+        add(key, ChangeAction.Create(properties, split = split, moved = moved, answer = answer), notify)
         return key
     }
 
@@ -81,14 +83,18 @@ class EventChanges internal constructor(
         if (patch.isEmpty()) return
         require(overlappingPatchPath(patch.keys) == null) { "a patch cannot name a path and one inside it" }
         patch.keys.forEach(::patchTokens)
-        val dates = state.shownEvents()[event]?.json?.datesBefore(patch)
-        add(event, ChangeAction.Update(patch, dates, endsBefore), notify)
+        val shown = state.shownEvents()[event]?.json
+        val people = shown?.peopleWrittenBy(patch).orEmpty()
+        add(event, ChangeAction.Update(patch, shown?.datesBefore(patch), endsBefore, people), notify)
     }
 
     fun delete(
         event: EventKey,
         notify: Boolean = false,
-    ) = add(event, ChangeAction.Destroy, notify)
+    ) {
+        val shown = state.shownEvents()[event]
+        add(event, ChangeAction.Destroy(single = shown != null && !shown.isRecurring), notify)
+    }
 
     /**
      * Puts [event] into [to] with [patch] applied. Within an account that is one patch and the key
@@ -128,7 +134,11 @@ class EventChanges internal constructor(
             add(event, ChangeAction.Update(JsonObject(emptyMap())), notify)
             return event
         }
-        val moved = create(to, JsonObject(shown.json.patched(patch) - SERVER_SET), notify)
+        val people = shown.json.peopleWrittenBy(patch)
+        val change = ChangeAction.Update(patch, shown.json.datesBefore(patch), people = people)
+        val source = MoveSource(event, change, single = !shown.isRecurring)
+        val copy = shown.json.patched(patch).forAnotherAccount()
+        val moved = create(to, copy, notify, split = null, moved = source)
         delete(event, notify)
         return moved
     }
@@ -159,9 +169,11 @@ class EventChanges internal constructor(
 
 /** The delete of what this creates, which tells its people if the create told them. */
 private fun WaitingChange.deletion(): WaitingChange =
-    copy(id = Uuid.random().toString(), action = ChangeAction.Destroy, needs = null, held = false)
+    copy(id = Uuid.random().toString(), action = ChangeAction.Destroy(), needs = null, held = false)
 
 internal const val CALENDAR_IDS = "calendarIds"
 
-/** What a server sets on an event, so a copy for another account leaves it behind. */
+/** This event without what its server set, for a copy in another account. */
+internal fun JsonObject.forAnotherAccount(): JsonObject = JsonObject(this - SERVER_SET)
+
 private val SERVER_SET = setOf("id", "isOrigin", "baseEventId", "utcStart", "utcEnd")

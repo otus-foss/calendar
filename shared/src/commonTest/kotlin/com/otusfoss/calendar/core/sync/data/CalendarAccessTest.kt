@@ -57,6 +57,19 @@ class CalendarAccessTest {
     private fun fullReads() = device.alex.calls("CalendarEvent/query")
 
     @Test
+    fun aLoginWithOnlyASharedAccountHidesWhatMayNoLongerBeRead() =
+        runTest {
+            device.alex.accounts.remove("a")
+            val calendars = synced()
+            allow(team, mayRead = false)
+            allow(studio, mayRead = false)
+
+            calendars.sync.refresh()
+
+            assertEquals(emptySet(), calendars.titles())
+        }
+
+    @Test
     fun accessTakenAwayHidesItsEventsWithTheAnswerToAChange() =
         runTest {
             val calendars = synced()

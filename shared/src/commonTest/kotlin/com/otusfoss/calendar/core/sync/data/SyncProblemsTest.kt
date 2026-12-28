@@ -7,6 +7,7 @@ import com.otusfoss.calendar.core.cache.CalendarCache
 import com.otusfoss.calendar.core.cache.InMemoryCalendarCache
 import com.otusfoss.calendar.core.sync.domain.SyncProblem
 import com.otusfoss.calendar.testing.ALEX
+import com.otusfoss.calendar.testing.ALEX_HOME
 import com.otusfoss.calendar.testing.Gate
 import com.otusfoss.calendar.testing.NINA
 import com.otusfoss.calendar.testing.TestDevice
@@ -14,6 +15,7 @@ import com.otusfoss.calendar.testing.event
 import com.otusfoss.calendar.testing.start
 import com.otusfoss.calendar.testing.title
 import com.otusfoss.core.jmap.login.LoginLifecycleException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
@@ -48,13 +50,16 @@ class SyncProblemsTest {
 
             assertEquals(setOf("Run"), calendars.titles())
             assertEquals(SyncProblem.Offline, calendars.sync.status.value.problem)
+            assertEquals(setOf(ALEX.id), calendars.sync.status.value.failed)
             assertTrue(calendars.sync.status.value.loaded)
+            assertFalse(calendars.sync.status.value.complete)
 
             device.alex.offline = false
             calendars.sync.refresh()
 
             assertEquals(setOf("Lunch", "Run"), calendars.titles())
             assertNull(calendars.sync.status.value.problem)
+            assertTrue(calendars.sync.status.value.complete)
         }
 
     @Test
@@ -108,6 +113,22 @@ class SyncProblemsTest {
 
             assertEquals(setOf("Lunch", "Dinner"), calendars.titles())
             assertEquals(fullReads, device.alex.calls("CalendarEvent/query"))
+        }
+
+    @Test
+    fun aServerThatReadsButTakesNoChangesIsTold() =
+        runTest {
+            val calendars = start(device)
+            calendars.sync.refresh()
+            device.alex.methodError = { method, _ -> "serverUnavailable".takeIf { method == "CalendarEvent/set" } }
+            calendars.events.save { create(ALEX_HOME, event("Lunch")) }
+
+            calendars.sync.refresh()
+            assertEquals(SyncProblem.Server, calendars.sync.status.value.problem)
+
+            device.alex.methodError = { _, _ -> null }
+            calendars.sync.refresh()
+            assertNull(calendars.sync.status.value.problem)
         }
 
     @Test
@@ -181,6 +202,7 @@ class SyncProblemsTest {
             calendars.sync.refresh()
 
             assertTrue(calendars.sync.status.value.connected)
+            assertEquals(SyncProblem.Accounts, calendars.sync.status.value.problem)
         }
 
     @Test
@@ -199,6 +221,39 @@ class SyncProblemsTest {
             assertFailsWith<LoginLifecycleException> { calendars.removing(ALEX.id) }
             calendars.removeFailed(ALEX.id)
             account.putEvent(event("Lunch"))
+            calendars.sync.refresh()
+
+            assertEquals(setOf("Lunch"), calendars.titles())
+        }
+
+    @Test
+    fun aRefreshCanceledRightAfterASaveStillShowsWhatItSaved() =
+        runTest {
+            val saved = CompletableDeferred<Unit>()
+            val back = CompletableDeferred<Unit>()
+            val kept = InMemoryCalendarCache()
+            val slow =
+                object : CalendarCache by kept {
+                    override suspend fun write(
+                        loginId: String,
+                        changes: CacheWrite.() -> Unit,
+                    ) {
+                        kept.write(loginId, changes)
+                        val events = kept.readAll(loginId, CacheKind.Event)
+                        if (events.isNotEmpty() && saved.complete(Unit)) back.await()
+                    }
+                }
+            val device = TestDevice(cache = slow)
+            device.alex.accounts
+                .getValue("a")
+                .putEvent(event("Lunch"))
+            val calendars = start(device)
+            val refresh = launch { calendars.sync.refresh() }
+            saved.await()
+
+            refresh.cancel()
+            back.complete(Unit)
+            refresh.join()
             calendars.sync.refresh()
 
             assertEquals(setOf("Lunch"), calendars.titles())

@@ -68,7 +68,7 @@ private data class MailboxHead(
  * reads calendar files. A request is refused whole when the session lacks one of its capabilities.
  */
 internal fun JmapSession.readsMail(accountId: String): Boolean =
-    accountId == accountFor(JmapCapability.CALENDARS) &&
+    accountId == ownCalendarAccount() &&
         capabilities.containsAll(MAIL_READING) &&
         accounts[accountId]?.capabilities.orEmpty().containsAll(MAIL_READING)
 
@@ -144,19 +144,33 @@ private fun JmapRequestBuilder.recentMails(
     limit: Int,
     now: Instant,
 ): (JmapResponse) -> MailChanges {
+    // Asked for first, so a mail that comes in between is new to the next sync.
+    val state = call(mailHeads(accountId, JmapIds.Of(emptyList())))
+    val query = call(recentMailIds(accountId, now, limit))
+    val found = call(mailHeads(accountId, JmapIds.Result(query.resultOf("/ids"))))
+    return { response ->
+        val ids = response[query]
+        // A server that gives fewer per call than a first read takes may hold further ones.
+        val complete = ids.limit == null && (ids.ids.size < limit || limit == FIRST_READ_MAILS)
+        MailChanges(response[state].state, response[found].list, updated = null, gone = emptySet(), complete)
+    }
+}
+
+/** The ids of the newest mails with a file that arrived in the [FIRST_READ] before [now]. */
+private fun recentMailIds(
+    accountId: String,
+    now: Instant,
+    limit: Int,
+    position: Int = 0,
+): QueryMethod {
     val filter =
         buildJsonObject {
             put("after", JsonPrimitive(Instant.fromEpochSeconds((now - FIRST_READ).epochSeconds).toString()))
             put("hasAttachment", JsonPrimitive(true))
         }
-    // Asked for first, so a mail that comes in between is new to the next sync.
-    val state = call(mailHeads(accountId, JmapIds.Of(emptyList())))
     val newest = listOf(JmapSort("receivedAt", isAscending = false))
-    val query = call(QueryMethod(MailHeadType, accountId, JmapFilter.Condition(filter), newest, limit))
-    val found = call(mailHeads(accountId, JmapIds.Result(query.resultOf("/ids"))))
-    return { response ->
-        MailChanges(response[state].state, response[found].list, updated = null, gone = emptySet(), complete = true)
-    }
+    val from = mapOf("position" to JsonPrimitive(position))
+    return QueryMethod(MailHeadType, accountId, JmapFilter.Condition(filter), newest, limit, extra = from)
 }
 
 /** Only what tells an invitation, so no subject, preview or text of a mail is ever read. */
@@ -171,11 +185,22 @@ private fun mailHeads(
     mapOf("bodyProperties" to JsonArray(listOf("blobId", "type", "size").map(::JsonPrimitive))),
 )
 
-/** The first read of [mailChanges], in a request of its own. */
+/**
+ * The first read of [mailChanges] in requests of its own, page by page, however few mails the server
+ * gives in one call.
+ */
 internal suspend fun CalendarAccountCalls.recentMails(now: Instant): MailChanges {
-    lateinit var read: (JmapResponse) -> MailChanges
-    val response = connection.send { read = mailChanges(accountId, since = null, getBatch, now) }
-    return read(response)
+    val state = connection.call(mailHeads(accountId, JmapIds.Of(emptyList()))).state
+    val ids = LinkedHashSet<String>()
+    do {
+        val page = connection.call(recentMailIds(accountId, now, FIRST_READ_MAILS - ids.size, ids.size)).ids
+    } while (ids.addAll(page) && ids.size < FIRST_READ_MAILS)
+    val heads =
+        ids
+            .take(FIRST_READ_MAILS)
+            .chunked(getBatch)
+            .flatMap { connection.call(mailHeads(accountId, JmapIds.Of(it))).list }
+    return MailChanges(state, heads, updated = null, gone = emptySet(), complete = true)
 }
 
 /** What each mailbox is for, and where the mails [ids] are now. */

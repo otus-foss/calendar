@@ -18,13 +18,26 @@ internal fun CopyState.shownEvents(): Map<EventKey, CalendarEvent> {
     changes.forEach { change ->
         val key = change.eventKey
         when (val action = change.action) {
-            is ChangeAction.Create -> shown[key] = CalendarEvent(action.properties)
+            is ChangeAction.Create -> placeCreated(shown, change, action)
             is ChangeAction.Update -> shown[key]?.let { shown[key] = CalendarEvent(it.json.patched(action.patch)) }
-            ChangeAction.Destroy -> shown.remove(key)
+            is ChangeAction.Destroy -> shown.remove(key)
             ChangeAction.MakeDefault -> Unit
         }
     }
     return shown
+}
+
+/** Lays the event [change] creates over [shown]. */
+private fun CopyState.placeCreated(
+    shown: MutableMap<EventKey, CalendarEvent>,
+    change: WaitingChange,
+    create: ChangeAction.Create,
+) {
+    // An event that came meanwhile, as after an answer in Mail, is the meeting that was answered.
+    if (change.answersMail) {
+        shown.entries.removeAll { it.key.account == change.account && answers(change, it.value) }
+    }
+    shown[change.eventKey] = CalendarEvent(create.properties)
 }
 
 /** Every calendar as it shows, with the waiting changes laid over the server's copy. */
@@ -36,7 +49,7 @@ internal fun CopyState.shownCalendars(): Map<CalendarKey, JsonObject> {
         when (val action = change.action) {
             is ChangeAction.Create -> shown + (key to action.pending(change.target))
             is ChangeAction.Update -> shown[key]?.let { shown + (key to it.patched(action.patch)) } ?: shown
-            ChangeAction.Destroy -> shown - key
+            is ChangeAction.Destroy -> shown - key
             ChangeAction.MakeDefault -> shown.withDefault(key)
         }
     }

@@ -1,6 +1,8 @@
 package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.cache.CalendarCache
+import com.otusfoss.calendar.core.sync.domain.SyncProblem
+import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.login.LoginStoreException
@@ -9,8 +11,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
-/** What one pass over the queue has tried. */
-internal class SendRun {
+/** What one pass over the queue has tried. Unless [asksAgain] is off, what it leaves asks for a later one. */
+internal class SendRun(
+    val asksAgain: Boolean = true,
+) {
     /** Changes that failed without a clear answer, which this run does not try again. */
     val passed = mutableSetOf<String>()
 
@@ -22,6 +26,9 @@ internal class SendRun {
 
     /** Whether something waits that a later try may deliver. */
     var retry = false
+
+    /** What kept a change from going out, which a sync tells the user. */
+    var problem: SyncProblem? = null
 }
 
 /**
@@ -37,14 +44,17 @@ internal class ChangeSender(
     /** Asks for a later run, once something is left that waits for the network or the server. */
     private val wake: () -> Unit,
     private val work: CoroutineContext,
+    private val clock: DeviceClock = DeviceClock(),
 ) {
     private val triesLock = Mutex()
     private val tries = QueueTries()
 
     /** Sends what waits of [logins], or of every login, until nothing more can go. */
-    suspend fun send(logins: Set<String>? = null): SendRun =
+    suspend fun send(
+        logins: Set<String>? = null,
+        run: SendRun = SendRun(),
+    ): SendRun =
         withContext(work) {
-            val run = SendRun()
             do {
                 val before = run.taken
                 val waiting = copy.read().waiting.map { it.loginId }
@@ -72,17 +82,19 @@ internal class ChangeSender(
         var unclear = 0
         while (loginId !in run.stopped) {
             val change = copy.read().waiting.nextFor(loginId, run.passed) ?: break
-            when (val delivery = attempt(change)) {
+            when (val delivery = attempt(session, change)) {
                 is Delivery.Answered -> {
                     record(session, change, delivery, run)
                     unclear = 0
                 }
 
-                Delivery.Later -> {
+                is Delivery.Later -> {
+                    run.problem = delivery.problem
                     run.stop(loginId, retry = true)
                 }
 
-                Delivery.Blocked -> {
+                is Delivery.Blocked -> {
+                    run.problem = delivery.problem
                     run.stop(loginId, retry = false)
                 }
 
@@ -98,12 +110,19 @@ internal class ChangeSender(
                 }
             }
         }
-        if (run.retry) wake()
+        if (run.retry && run.asksAgain) wake()
     }
 
-    private suspend fun attempt(change: WaitingChange): Delivery =
+    private suspend fun attempt(
+        session: LoginGuard.LoginSession,
+        change: WaitingChange,
+    ): Delivery =
         try {
             val account = connections.callsFor(change.account)
+            // The organizer may have called the meeting off since the last sync.
+            if (change.answersMail && account != null) {
+                MailReading(change.account, account, session, copy, clock).readNew()
+            }
             when {
                 account == null -> outOfReach(change)
                 change.kind == ObjectKind.Event -> account.deliverEvent(change, copy, connections::callsFor)
@@ -112,7 +131,7 @@ internal class ChangeSender(
         } catch (error: JmapException) {
             error.delivery()
         } catch (expected: LoginStoreException) {
-            Delivery.Blocked
+            Delivery.Blocked(SyncProblem.SignIn)
         }
 
     private suspend fun record(
@@ -139,22 +158,35 @@ internal class ChangeSender(
     ) {
         run.passed += change.id
         // A failure counts only while the server it went to takes other requests.
-        val last = takesRequests(change) && triesLock.withLock { tries.reachedLimit(change.id) }
-        val outcome = if (last) outcomeOf(change) else Delivery.Later
-        if (outcome is Delivery.Answered) record(session, change, outcome, run) else run.retry = true
+        val last =
+            takesRequests(change) &&
+                triesLock.withLock {
+                    tries.keep(copy.read().waiting.mapTo(HashSet()) { it.id })
+                    tries.reachedLimit(change.id)
+                }
+        val outcome = if (last) outcomeOf(change) else Delivery.Later()
+        if (outcome is Delivery.Answered) {
+            record(session, change, outcome, run)
+        } else {
+            run.problem = SyncProblem.Server
+            run.retry = true
+        }
     }
 
     /** What the tries of [change] led to: refused unless the server took one of them after all. */
     private suspend fun outcomeOf(change: WaitingChange): Delivery =
         try {
             // It may have gone out for the first time just now.
-            val tried = copy.read().waiting.firstOrNull { it.id == change.id && it.kind == ObjectKind.Event }
-            tried?.let { connections.callsFor(it.account)?.outcomeOf(it, copy) } ?: refused()
+            val tried = copy.read().waiting.firstOrNull { it.id == change.id }
+            tried?.let { connections.callsFor(it.account)?.outcomeOfTried(it) } ?: refused()
         } catch (expected: JmapException) {
-            Delivery.Later
+            Delivery.Later()
         } catch (expected: LoginStoreException) {
-            Delivery.Later
+            Delivery.Later()
         }
+
+    private suspend fun CalendarAccountCalls.outcomeOfTried(change: WaitingChange): Delivery? =
+        if (change.kind == ObjectKind.Event) outcomeOf(change, copy) else calendarOutcomeOf(change)
 
     private suspend fun takesRequests(change: WaitingChange): Boolean =
         try {

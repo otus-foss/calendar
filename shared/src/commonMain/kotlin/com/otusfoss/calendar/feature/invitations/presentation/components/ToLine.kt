@@ -25,6 +25,8 @@ import com.otusfoss.core.designsystem.shared.people.components.Recipient
 import com.otusfoss.core.designsystem.shared.selection.components.Dropdown
 import com.otusfoss.core.designsystem.shared.selection.components.PersonPickRow
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
+import com.otusfoss.core.designsystem.shared.selection.components.keptInView
+import com.otusfoss.core.designsystem.shared.selection.components.rememberSuggestionKeys
 import com.otusfoss.core.designsystem.theme.tokens.people.AvatarTokens
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -46,16 +48,19 @@ internal fun ToLine(
 ) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    val suggestions by produceState(emptyList<Person>(), state.typed, state.people) {
+    val suggestions by produceState(emptyList<Person>(), state.typed, state.people, state.own) {
         value = emptyList()
         val query = state.typed.trim()
         if (query.isEmpty()) return@produceState
         delay(SEARCH_PAUSE)
         val chosen = state.people.map { it.email.lowercase() }.toSet()
-        value = search.search(query, state.own).filterNot { it.email.lowercase() in chosen }.take(SUGGESTIONS)
+        value = search.search(query, state.own.orEmpty()).filterNot { it.email.lowercase() in chosen }.take(SUGGESTIONS)
     }
     var dismissed by remember { mutableStateOf<String?>(null) }
-    Box {
+    val shown = suggestions.takeIf { dismissed != state.typed }.orEmpty()
+    val keys =
+        rememberSuggestionKeys(shown, state.typed, onChoose = state::pick, onDismiss = { dismissed = state.typed })
+    Box(keys.field) {
         RecipientLine(
             label = "To",
             recipients = state.people.map { Recipient(it.label, it.avatar, it.email) },
@@ -71,9 +76,9 @@ internal fun ToLine(
             style = ToStyle,
         )
         if (state.people.isEmpty()) FocusOnce(focus)
-        if (suggestions.isNotEmpty() && dismissed != state.typed) {
+        if (shown.isNotEmpty()) {
             Dropdown(onDismiss = { dismissed = state.typed }, focusable = false) {
-                suggestions.forEach { person -> Suggestion(person) { state.pick(person) } }
+                shown.forEach { person -> Suggestion(person, person == keys.highlighted) { state.pick(person) } }
             }
         }
     }
@@ -82,9 +87,16 @@ internal fun ToLine(
 @Composable
 private fun Suggestion(
     person: Person,
+    highlighted: Boolean,
     onPick: () -> Unit,
 ) {
-    PersonPickRow(person.label, person.name?.let { person.email }, PickMark(selected = false), onPick) {
+    PersonPickRow(
+        person.label,
+        person.email.takeIf { it != person.label },
+        PickMark(selected = highlighted),
+        onPick,
+        Modifier.keptInView(highlighted),
+    ) {
         PersonAvatar(person.avatar, AvatarTokens.menuSize)
     }
 }

@@ -1,6 +1,5 @@
 package com.otusfoss.calendar.core.sync.data
 
-import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.core.jmap.ChangesMethod
 import com.otusfoss.core.jmap.ChangesResult
 import com.otusfoss.core.jmap.GetMethod
@@ -8,7 +7,6 @@ import com.otusfoss.core.jmap.GetResult
 import com.otusfoss.core.jmap.JmapCall
 import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapConnection
-import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.JmapFilter
 import com.otusfoss.core.jmap.JmapIds
@@ -22,13 +20,11 @@ import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.core.jmap.SetResult
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.CalendarEventType
-import com.otusfoss.core.jmap.calendars.CalendarsCapability
 import com.otusfoss.core.jmap.calendars.ParticipantIdentity
 import com.otusfoss.core.jmap.calendars.ParticipantIdentityType
 import com.otusfoss.core.jmap.calendars.SendSchedulingMessages
 import com.otusfoss.core.jmap.calendars.bareAddress
 import com.otusfoss.core.jmap.calendars.onSuccessSetIsDefault
-import com.otusfoss.core.jmap.login.JmapLogin
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -36,40 +32,6 @@ import kotlin.time.Instant
 
 /** The `Calendar` type as raw JSON: the cache keeps the whole object. */
 private val RawCalendarType = JmapType("Calendar", JmapCapability.CALENDARS, JsonObject.serializer())
-
-/** One login's connection with the session it answered. */
-internal class LoginCalendars(
-    private val connection: JmapConnection,
-    private val session: JmapSession,
-) {
-    /** The accounts that hold calendars, without their addresses. */
-    val accounts: List<StoredAccount>
-        get() {
-            val own = session.accountFor(JmapCapability.CALENDARS)
-            return session.accounts
-                .filterValues { JmapCapability.CALENDARS in it.capabilities }
-                .map { (id, account) ->
-                    StoredAccount(id, account.name, id == own, account.isReadOnly, session.mayCreateCalendar(id))
-                }
-        }
-
-    fun account(accountId: String) = CalendarAccountCalls(connection, session, accountId)
-}
-
-private fun JmapSession.mayCreateCalendar(accountId: String): Boolean =
-    accountCapability(accountId, JmapCapability.CALENDARS, CalendarsCapability.serializer())?.mayCreateCalendar == true
-
-internal suspend fun JmapConnections.calendarsOf(login: JmapLogin): LoginCalendars {
-    val connection = connection(login)
-    return LoginCalendars(connection, connection.session())
-}
-
-/** The calls for [account]; null when its login is gone or no longer reaches it. */
-internal suspend fun JmapConnections.callsFor(account: AccountKey): CalendarAccountCalls? {
-    val login = savedLogins().firstOrNull { it.id == account.loginId } ?: return null
-    val calendars = calendarsOf(login)
-    return calendars.takeIf { there -> there.accounts.any { it.id == account.accountId } }?.account(account.accountId)
-}
 
 /** What an account says about itself. A part that failed throws when it is read. */
 internal class AccountAnswer(
@@ -106,6 +68,7 @@ internal class CalendarAccountCalls(
     val getBatch: Int get() = session.getBatch
     val setBatch: Int get() = session.setBatch
     val callBatch: Int get() = session.callBatch
+    val readsMail: Boolean get() = session.readsMail(accountId)
 
     /**
      * Calendars, addresses and, from [eventState], the changes to events, in one request. With them
@@ -120,12 +83,19 @@ internal class CalendarAccountCalls(
         lateinit var identities: JmapCall<GetResult<ParticipantIdentity>>
         var changes: ChangeCalls? = null
         var mails: ((JmapResponse) -> MailChanges)? = null
+        val together = callBatch >= CALLS_WITH_MAIL
         val response =
             connection.send {
                 calendars = call(GetMethod(RawCalendarType, accountId))
                 identities = call(GetMethod(ParticipantIdentityType, accountId))
                 changes = eventState?.let { changeCalls(it) }
-                if (session.readsMail(accountId)) mails = mailChanges(accountId, mailState, getBatch, now)
+                if (readsMail && together) mails = mailChanges(accountId, mailState, getBatch, now)
+            }
+        val mailResponse =
+            if (readsMail && !together) {
+                connection.send { mails = mailChanges(accountId, mailState, getBatch, now) }
+            } else {
+                response
             }
         return AccountAnswer(
             calendarList = { response[calendars].list },
@@ -136,7 +106,7 @@ internal class CalendarAccountCalls(
                     .sortedByDescending { it.isDefault }
             },
             changePage = changes?.let { calls -> { calls.page(response) } },
-            mailPage = mails?.let { read -> { read(response) } },
+            mailPage = mails?.let { read -> { read(mailResponse) } },
         )
     }
 
@@ -257,3 +227,6 @@ private class ChangeCalls(
 
 /** The creation id of the one object a set call creates. */
 internal const val CREATION = "new"
+
+/** The calls one request holds when it reads calendars, event changes and mail changes together. */
+private const val CALLS_WITH_MAIL = 7

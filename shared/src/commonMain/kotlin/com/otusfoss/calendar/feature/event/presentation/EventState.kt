@@ -13,7 +13,9 @@ import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.domain.SeriesScope
-import com.otusfoss.calendar.core.events.domain.hasGuests
+import com.otusfoss.calendar.core.events.domain.readOccurrence
+import com.otusfoss.calendar.core.events.domain.saved
+import com.otusfoss.calendar.core.events.domain.toDraft
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
 import com.otusfoss.calendar.core.sync.presentation.Refusal
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +33,8 @@ class EventState(
     calendars: CalendarRepository,
     scope: CoroutineScope,
     private val changes: ChangeToasts,
+    /** What [saved] gave before the screen was rebuilt. */
+    restored: List<String> = emptyList(),
 ) {
     /** The occurrence as last seen, which stays while its page leaves after it is gone. */
     var details: EventDetails? by mutableStateOf(null)
@@ -45,7 +49,7 @@ class EventState(
         private set
 
     /** A change to a series that waits to hear which of its events it is for. */
-    var asking: AskedChange? by mutableStateOf(null)
+    var asking: AskedChange? by mutableStateOf(AskedChange.decoded(restored))
         private set
 
     /** Whether the change that waits may split the series: not for a reminder while others are invited. */
@@ -77,9 +81,12 @@ class EventState(
         }
     }
 
-    fun setRepeat(repeat: Repeat) = change { copy(repeat = repeat) }
+    fun setRepeat(repeat: Repeat) = change(repeat = repeat)
 
-    fun setReminders(reminders: List<Duration>) = change { copy(reminders = reminders) }
+    fun setReminders(reminders: List<Duration>) = change(reminders = reminders)
+
+    /** The change that waits as text, empty while none does. */
+    fun saved(): List<String> = asking?.encoded().orEmpty()
 
     /** Saves [change], which waited, for [scope]. It goes over the event as it is by now. */
     fun pickScope(
@@ -95,15 +102,18 @@ class EventState(
     }
 
     /** Saves at once, or first asks which events of a series it is for. */
-    private fun change(edit: EventDraft.() -> EventDraft) {
+    private fun change(
+        repeat: Repeat? = null,
+        reminders: List<Duration>? = null,
+    ) {
         val shown = details ?: return
-        val before = shown.toDraft()
-        val draft = before.edit()
+        val picked = AskedChange(shown.occurrence.key, repeat, reminders)
+        val draft = picked.on(shown)
         when {
-            draft == before -> return
+            draft == shown.toDraft() -> return
 
             // Someone else's series is never split: the reminder goes on all of it.
-            shown.occurrence.repeats && shown.occurrence.access.edit -> asking = AskedChange(shown.occurrence.key, edit)
+            shown.occurrence.repeats && shown.occurrence.access.edit -> asking = picked
 
             else -> save(draft, SeriesScope.All)
         }
@@ -116,26 +126,41 @@ class EventState(
 }
 
 /**
- * One [edit] of the occurrence at [key], kept without the event's other values: another device can
- * change those, such as take a guest off, before the user says which events it is for.
+ * A picked [repeat] or [reminders] of the occurrence at [key], kept without the event's other values:
+ * another device can change those, such as take a guest off, before the user says which events it is
+ * for.
  */
 class AskedChange(
     private val key: OccurrenceKey,
-    private val edit: EventDraft.() -> EventDraft,
+    private val repeat: Repeat? = null,
+    private val reminders: List<Duration>? = null,
 ) {
     /** The change made to the event as it is [shown]. */
-    internal fun on(shown: EventDetails): EventDraft = shown.toDraft().edit().copy(key = key)
+    internal fun on(shown: EventDetails): EventDraft {
+        val before = shown.toDraft()
+        return before.copy(key = key, repeat = repeat ?: before.repeat, reminders = reminders ?: before.reminders)
+    }
+
+    /** As text, which survives the screen turning and the process ending. */
+    internal fun encoded(): List<String> =
+        key.saved() + (repeat?.encoded() ?: REMINDERS) + reminders?.encoded().orEmpty()
+
+    internal companion object {
+        /** What [encoded] wrote; null for the empty list of a page that asks nothing. */
+        fun decoded(lines: List<String>): AskedChange? {
+            if (lines.isEmpty()) return null
+            val text = lines.iterator()
+            val key = text.readOccurrence()
+            val repeat = text.next()
+            val reminders = text.next()
+            return if (repeat == REMINDERS) {
+                AskedChange(key, reminders = decodedReminders(reminders))
+            } else {
+                AskedChange(key, decodedRepeat(repeat))
+            }
+        }
+    }
 }
 
-/** The event as the form would have it, to change one of its values. */
-internal fun EventDetails.toDraft(): EventDraft =
-    EventDraft(
-        key = occurrence.key,
-        calendar = occurrence.calendar,
-        title = occurrence.title,
-        time = occurrence.time,
-        place = occurrence.place.orEmpty(),
-        repeat = repeat,
-        reminders = reminders,
-        people = people.filterNot { it.me || it.organizer }.map { it.person },
-    )
+/** What stands in the rule's place where the reminders are what was picked. */
+private const val REMINDERS = "reminders"

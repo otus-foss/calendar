@@ -67,14 +67,15 @@ private fun reason(problem: SyncProblem): String =
         SyncProblem.Offline -> "Check your connection."
         SyncProblem.SignIn -> "A server no longer accepts your sign-in."
         SyncProblem.Server -> "A server answered with an error."
+        SyncProblem.Accounts -> "Couldn't load saved accounts."
     }
 
-/** Trying again doesn't help a refused sign-in, which the Accounts page does. */
+/** Trying again doesn't help a refused sign-in or unread accounts, which the Accounts page does. */
 private fun wayOut(
     problem: SyncProblem,
     actions: CalendarsActions,
 ): UiAction =
-    if (problem == SyncProblem.SignIn) {
+    if (problem == SyncProblem.SignIn || problem == SyncProblem.Accounts) {
         UiAction("Open accounts", onClick = actions.onAccounts)
     } else {
         UiAction("Try again", onClick = actions.onRetry)

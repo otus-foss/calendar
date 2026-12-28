@@ -16,11 +16,11 @@ on:
 permissions:
   contents: read
 
-# Each kind of event gets its own group. Most events start a run that skips every job, such as an
-# unlabeled push, and that run must not cancel a real one started by another kind of event. Runs on
-# main never cancel each other, so every merge gets its own result.
+# Each kind of event and each label gets its own group. Many events start a run that skips every job,
+# such as an unrelated label, and that run must not cancel a real one. Each push to main has its own
+# group too, because a group keeps only one waiting run.
 concurrency:
-  group: quality-${{ github.workflow }}-${{ github.ref }}-${{ github.event.action }}
+  group: quality-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || github.event.action }}-${{ github.event.label.name }}
   cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
@@ -43,10 +43,11 @@ jobs:
           persist-credentials: false
       # Core's branch with this branch's name, else with the name of the pull request's base, else
       # main, so every Core action and the build come from the Core that lands with this change.
+      # A fork's branch names are its own, so its pull request starts at the base's name.
       - name: Use the Core partner branch
         working-directory: core
         env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BRANCH: ${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && github.base_ref || github.head_ref || github.ref_name }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           for name in "$BRANCH" "$BASE_BRANCH"; do
@@ -99,10 +100,11 @@ jobs:
           persist-credentials: false
       # Core's branch with this branch's name, else with the name of the pull request's base, else
       # main, so every Core action and the build come from the Core that lands with this change.
+      # A fork's branch names are its own, so its pull request starts at the base's name.
       - name: Use the Core partner branch
         working-directory: core
         env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BRANCH: ${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && github.base_ref || github.head_ref || github.ref_name }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           for name in "$BRANCH" "$BASE_BRANCH"; do
@@ -139,10 +141,11 @@ jobs:
           persist-credentials: false
       # Core's branch with this branch's name, else with the name of the pull request's base, else
       # main, so every Core action and the build come from the Core that lands with this change.
+      # A fork's branch names are its own, so its pull request starts at the base's name.
       - name: Use the Core partner branch
         working-directory: core
         env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BRANCH: ${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && github.base_ref || github.head_ref || github.ref_name }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           for name in "$BRANCH" "$BASE_BRANCH"; do

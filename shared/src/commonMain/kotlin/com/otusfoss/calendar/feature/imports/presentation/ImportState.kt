@@ -61,13 +61,23 @@ class ImportState(
 
     private val importing = Mutex()
 
+    /** Numbers the requests to open files: the last one made, and the one the sheet shows. */
+    private var requested = 0
+    private var shown = 0
+
     /** Opens the import sheet with what [files] gives. */
     fun open(files: suspend () -> List<PickedFile>) {
+        val request = ++requested
         work.launch {
             val opened = read(files())
+            // Files asked for later are shown already, so these come too late.
+            if (request < shown) return@launch
             if (opened.unreadable.isNotEmpty()) say(unreadableText(opened.unreadable))
             val (filled, empty) = opened.calendars.partition { it.events.isNotEmpty() }
-            if (filled.isNotEmpty()) draft = ImportDraft(filled)
+            if (filled.isNotEmpty()) {
+                shown = request
+                draft = ImportDraft(filled)
+            }
             if (filled.isEmpty() && empty.isNotEmpty()) say("No events in ${empty.first().name}")
         }
     }
@@ -83,6 +93,9 @@ class ImportState(
         dismiss()
         say("Connect an account to import calendars")
     }
+
+    /** Says why the sheet does not show yet. The draft stays for when the calendars are read. */
+    fun waits() = say("Couldn't load calendars")
 
     /** Imports [files] into [account], one import after the other, and says how it went. */
     fun import(

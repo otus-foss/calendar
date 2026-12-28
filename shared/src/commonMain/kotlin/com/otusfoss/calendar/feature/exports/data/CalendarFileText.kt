@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.feature.exports.data
 
+import com.otusfoss.calendar.core.files.PRODUCT_ID
 import com.otusfoss.core.jmap.calendars.Calendar
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 
@@ -18,7 +19,7 @@ internal fun calendarFileText(
         .apply {
             component("VCALENDAR") {
                 value("VERSION", "2.0")
-                value("PRODID", "-//Otus//Otus Calendar//EN")
+                value("PRODID", PRODUCT_ID)
                 text("NAME", calendar.name)
                 // The name most apps read.
                 text("X-WR-CALNAME", calendar.name)

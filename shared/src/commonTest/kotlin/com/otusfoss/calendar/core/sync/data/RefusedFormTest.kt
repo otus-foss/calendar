@@ -106,4 +106,16 @@ class RefusedFormTest {
 
             assertEquals(emptyList(), calendars.forms())
         }
+
+    @Test
+    fun aRefusedFormCountsAsLostWithItsLogin() =
+        runTest {
+            val calendars = synced()
+            refuse()
+
+            calendars.events.save(typed) { create(ALEX_HOME, event("Lunch")) }
+
+            assertEquals(1, calendars.waitingCount(ALEX.id))
+            assertEquals(0, calendars.waitingCount(NINA.id))
+        }
 }

@@ -272,6 +272,20 @@ class OfflineSplitTest {
             assertEquals(listOf("Standup 2026-10-14T09:30", "Retro 2026-10-21T09:30"), shown())
         }
 
+    @Test
+    fun aSplitIntoAnotherLoginArrivesAfterAnEarlierEditAndARestart() =
+        runTest {
+            offline()
+            repository.edit(repository.listed()[0], SeriesScope.This) { it.copy(title = "Kickoff") }
+            split { it.copy(calendar = NINA_HOME, title = "Retro") }
+            alex.offline = false
+
+            repository = with(events) { synced() }
+
+            assertEquals(listOf("Retro"), nina.titles())
+            assertEquals(false, events.calendars.hasWaiting)
+        }
+
     private companion object {
         const val SET = "CalendarEvent/set"
         const val SECOND = "2026-10-21T09:30:00"

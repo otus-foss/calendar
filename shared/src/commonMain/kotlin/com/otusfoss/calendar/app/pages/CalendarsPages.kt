@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.otusfoss.calendar.app.CalendarPage
 import com.otusfoss.calendar.app.PageContext
+import com.otusfoss.calendar.core.sync.domain.SyncProblem
 import com.otusfoss.calendar.feature.calendars.presentation.CalendarActions
 import com.otusfoss.calendar.feature.calendars.presentation.CalendarsActions
 import com.otusfoss.calendar.feature.calendars.presentation.CalendarsState
@@ -24,8 +25,10 @@ internal fun CalendarsPage(context: PageContext) {
         .collectAsState()
     val state = CalendarsState(states.services.calendars, states.services.changes)
     val logins = states.accounts.accounts.takeUnless { states.accounts.loading }
+    // Accounts that could not be read are not the same as none, also before a sync says so.
+    val unread = states.accounts.storageError != null && logins?.isEmpty() == true
     CalendarsScreen(
-        calendarsContent(accounts, logins, sync),
+        calendarsContent(accounts, logins, if (unread) sync.copy(problem = SyncProblem.Accounts) else sync),
         CalendarsActions(
             onBack = { navigation.back(CalendarPage.Calendars) },
             onOpen = { navigation.go(CalendarPage.Calendar(it)) },

@@ -50,6 +50,33 @@ class SearchNarrowingTest {
         }
 
     @Test
+    fun aPickedCalendarThatTheServerRenamedStaysPicked() =
+        runTest {
+            val state = searching("gallery")
+            val before = SampleCalendars.personal.key
+            val after = before.copy(id = "from-server")
+            state.narrow { copy(calendars = setOf(before)) }
+            runCurrent()
+            calendars.value =
+                SampleCalendars.accounts.map { account ->
+                    account.copy(
+                        calendars =
+                            account.calendars.map {
+                                if (it.key ==
+                                    before
+                                ) {
+                                    it.copy(key = after, formerKey = before)
+                                } else {
+                                    it
+                                }
+                            },
+                    )
+                }
+            runCurrent()
+            assertEquals(setOf(after), state.query.calendars)
+        }
+
+    @Test
     fun aPickOutsideTheNewlyChosenAccountLeavesTheQuery() =
         runTest {
             val state = searching("gallery")

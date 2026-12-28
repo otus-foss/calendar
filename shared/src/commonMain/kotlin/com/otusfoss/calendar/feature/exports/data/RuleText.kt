@@ -1,14 +1,20 @@
 package com.otusfoss.calendar.feature.exports.data
 
 import com.otusfoss.calendar.core.sync.data.text
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.number
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
 /**
  * A JSCalendar `RecurrenceRule` as an `RRULE` (RFC 5545, section 3.3.10, and RFC 7529). It writes
- * every part, also those the app does not show. Null without a frequency.
+ * every part, also those the app does not show, and the month of [start] where a yearly rule means
+ * it without saying. Null without a frequency.
  */
-internal fun JsonObject.ruleText(clock: EventClock): String? {
+internal fun JsonObject.ruleText(
+    clock: EventClock,
+    start: LocalDateTime?,
+): String? {
     val frequency = text("frequency")?.keyword() ?: return null
     val skip = text("skip")?.keyword()?.takeUnless { it == "OMIT" }
     // A skip needs the calendar system named beside it.
@@ -26,11 +32,29 @@ internal fun JsonObject.ruleText(clock: EventClock): String? {
         "BYMONTHDAY" to numbers("byMonthDay"),
         "BYYEARDAY" to numbers("byYearDay"),
         "BYWEEKNO" to numbers("byWeekNo"),
-        "BYMONTH" to values("byMonth").filter(MONTH::matches).joinToString(","),
+        "BYMONTH" to (values("byMonth").filter(MONTH::matches) + impliedMonth(frequency, start)).joinToString(","),
         "BYSETPOS" to numbers("bySetPosition"),
         "WKST" to text("firstDayOfWeek")?.keyword()?.takeUnless { it == "MO" },
         "SKIP" to skip,
     ).filterNot { (_, value) -> value.isNullOrEmpty() }.joinToString(";") { (name, value) -> "$name=$value" }
+}
+
+// RFC 5545 takes a yearly day of the month in every month, JSCalendar only in the month of the start.
+private fun JsonObject.impliedMonth(
+    frequency: String,
+    start: LocalDateTime?,
+): List<String> {
+    val implied =
+        frequency == "YEARLY" &&
+            numbers("byMonthDay").isNotEmpty() &&
+            listOf("byMonth", "byYearDay", "byWeekNo").all { values(it).isEmpty() }
+    return listOfNotNull(
+        start
+            ?.takeIf { implied }
+            ?.month
+            ?.number
+            ?.toString(),
+    )
 }
 
 private fun JsonObject.numbers(name: String): String = values(name).mapNotNull(String::toIntOrNull).joinToString(",")

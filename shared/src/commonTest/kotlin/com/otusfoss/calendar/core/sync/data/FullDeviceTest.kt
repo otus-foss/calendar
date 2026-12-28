@@ -1,7 +1,10 @@
 package com.otusfoss.calendar.core.sync.data
 
+import com.otusfoss.calendar.core.calendars.data.StoredCalendarRepository
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
+import com.otusfoss.calendar.core.sync.domain.ImpossibleChange
+import com.otusfoss.calendar.testing.ALEX_ACCOUNT
 import com.otusfoss.calendar.testing.ALEX_HOME
 import com.otusfoss.calendar.testing.TestDevice
 import com.otusfoss.calendar.testing.alexEvent
@@ -12,6 +15,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 
 /** A change the device cannot store is turned down, since the app's next start would not have it. */
 class FullDeviceTest {
@@ -48,6 +52,8 @@ class FullDeviceTest {
 
             val held = calendars.events.hold { delete(alexEvent(lunch)) }
 
+            // Nothing is held, so no toast offers to undo it.
+            assertSame(ImpossibleChange, held)
             assertEquals(ChangeResult.Refused, held.send())
             assertEquals(listOf("Lunch"), calendars.titles())
             assertEquals(listOf("Lunch"), server.titles())
@@ -85,5 +91,42 @@ class FullDeviceTest {
             device.alex.offline = false
             start(device).sync.refresh()
             assertEquals(listOf("Lunch"), server.titles())
+        }
+
+    @Test
+    fun aNewEventIsNotSentUntilTheDeviceCouldNoteThatItGoes() =
+        runTest {
+            synced()
+            device.alex.offline = true
+            // A run that never reached the server, so nothing has gone out yet.
+            val calendars = start(device)
+            calendars.events.save { create(ALEX_HOME, event("Lunch")) }
+            device.alex.offline = false
+            device.full = true
+
+            calendars.sendWaiting()
+
+            assertEquals(emptyList(), server.titles())
+            device.full = false
+            start(device).sync.refresh()
+            assertEquals(listOf("Lunch"), server.titles())
+        }
+
+    @Test
+    fun aNewCalendarIsNotSentUntilTheDeviceCouldNoteThatItGoes() =
+        runTest {
+            synced()
+            device.alex.offline = true
+            val calendars = start(device)
+            StoredCalendarRepository(calendars, backgroundScope).create(ALEX_ACCOUNT, "Garden", "red")
+            device.alex.offline = false
+            device.full = true
+
+            calendars.sendWaiting()
+
+            assertEquals(1, server.calendars.size)
+            device.full = false
+            start(device).sync.refresh()
+            assertEquals(2, server.calendars.size)
         }
 }

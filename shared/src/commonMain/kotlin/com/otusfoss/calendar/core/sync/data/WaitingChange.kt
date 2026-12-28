@@ -32,6 +32,8 @@ internal sealed interface ChangeAction {
         val knownIds: Set<String> = emptySet(),
         /** The series this is the later part of; null for any other event. */
         val split: SplitSource? = null,
+        /** The event of another account this is the copy of, when it moved here; null for any other. */
+        val moved: MoveSource? = null,
         /** The user's answer, when this is an invitation that was only in a mail; null for any other event. */
         val answer: ParticipationStatus? = null,
     ) : ChangeAction
@@ -47,11 +49,18 @@ internal sealed interface ChangeAction {
         val datesBefore: JsonObject? = null,
         /** The first occurrence it takes out, when it ends a series. */
         val endsBefore: String? = null,
+        /** The address of each participant the patch writes into, by their key, as it was then. */
+        val people: Map<String, String> = emptyMap(),
     ) : ChangeAction
 
     @Serializable
     @SerialName("destroy")
-    data object Destroy : ChangeAction
+    data class Destroy(
+        /** Whether the user deleted one event, so that a series made of it since stays. */
+        val single: Boolean = false,
+        /** For a move, the event as the copy was made from it; one that reads differently stays. */
+        val copied: JsonObject? = null,
+    ) : ChangeAction
 
     /** Makes a calendar its account's default. */
     @Serializable
@@ -81,6 +90,8 @@ internal data class WaitingChange(
     val onRefusal: List<WaitingChange> = emptyList(),
     /** The form that made this, as text to offer again if it is refused; empty when none did. */
     val form: List<String> = emptyList(),
+    /** Its place in the whole queue when it was saved, since the store keeps the queue by login. */
+    val position: Int = 0,
 ) {
     val account: AccountKey get() = AccountKey(loginId, accountId)
 
@@ -92,8 +103,16 @@ internal data class WaitingChange(
 
     val ref: ObjectRef get() = ObjectRef(account, kind, target)
 
-    /** The objects whose earlier changes go first: its own, and the series it is split from. */
-    val follows: List<ObjectRef> get() = listOfNotNull(ref, (action as? ChangeAction.Create)?.split?.ref)
+    /**
+     * The objects whose earlier changes go first: its own, the one it is made from, and for a pick of
+     * the default calendar the account's earlier picks, so that the last one stands.
+     */
+    val follows: List<ObjectRef> get() {
+        val create = action as? ChangeAction.Create
+        // No object has an empty id.
+        val default = ObjectRef(account, ObjectKind.Calendar, "").takeIf { action == ChangeAction.MakeDefault }
+        return listOfNotNull(ref, default, create?.split?.ref, create?.moved?.ref)
+    }
 }
 
 /** One object of one account; changes to it go out in the order they were made. */
@@ -126,7 +145,7 @@ internal fun List<WaitingChange>.nextFor(
  */
 internal fun List<WaitingChange>.takenBack(create: WaitingChange): Set<String>? {
     val same = filter { it.ref == create.ref }
-    val end = same.indexOfFirst { it.action == ChangeAction.Destroy }
+    val end = same.indexOfFirst { it.action is ChangeAction.Destroy }
     // An organizer waits to hear the answer, also of a user who deletes the event right after.
     if (end < 0 || create.answersMail) return null
     val chain = same.take(end + 1)

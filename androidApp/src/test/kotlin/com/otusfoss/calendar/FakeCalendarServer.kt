@@ -24,17 +24,20 @@ internal const val UNKNOWN_HOST = "nowhere.test"
  * after the user's domain, so alex@studio.test reads Studio. [offersCalendars] says whether the
  * account has calendars or only mail.
  */
-internal fun fakeCalendarServer(offersCalendars: Boolean = true) =
-    MockEngine { request ->
-        if (request.url.host == UNKNOWN_HOST) throw IOException("Unknown host")
-        val user = request.headers[HttpHeaders.Authorization]?.let(::signedInUser)
-        val json = headersOf(HttpHeaders.ContentType, "application/json")
-        when {
-            user == null -> respond("", HttpStatusCode.Unauthorized)
-            request.method == HttpMethod.Get -> respond(session(user, offersCalendars), HttpStatusCode.OK, json)
-            else -> respond(emptyResults((request.body as TextContent).text), HttpStatusCode.OK, json)
-        }
+internal fun fakeCalendarServer(
+    offersCalendars: Boolean = true,
+    before: suspend () -> Unit = {},
+) = MockEngine { request ->
+    before()
+    if (request.url.host == UNKNOWN_HOST) throw IOException("Unknown host")
+    val user = request.headers[HttpHeaders.Authorization]?.let(::signedInUser)
+    val json = headersOf(HttpHeaders.ContentType, "application/json")
+    when {
+        user == null -> respond("", HttpStatusCode.Unauthorized)
+        request.method == HttpMethod.Get -> respond(session(user, offersCalendars), HttpStatusCode.OK, json)
+        else -> respond(emptyResults((request.body as TextContent).text), HttpStatusCode.OK, json)
     }
+}
 
 /** The user of a Basic [authorization] that has the right password, else null. */
 private fun signedInUser(authorization: String): String? =

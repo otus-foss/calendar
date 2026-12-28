@@ -1,13 +1,21 @@
 package com.otusfoss.calendar.feature.imports
 
+import com.otusfoss.calendar.feature.imports.data.MAX_UNPACKED_BYTES
+import com.otusfoss.calendar.feature.imports.data.inflate
 import com.otusfoss.calendar.feature.imports.data.readFiles
+import com.otusfoss.calendar.feature.imports.domain.MAX_FILE_BYTES
 import com.otusfoss.calendar.feature.imports.domain.PickedFile
+import com.otusfoss.calendar.feature.imports.domain.readWithinLimit
 import java.io.ByteArrayOutputStream
 import java.util.zip.CRC32
+import java.util.zip.Deflater
+import java.util.zip.DeflaterOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** Archives are made with Java's own ZIP code, so the app's reader is checked against another. */
 class ReadFilesTest {
@@ -79,6 +87,31 @@ class ReadFilesTest {
     }
 
     @Test
+    fun theFilesOfOneImportShareTheLimit() {
+        val size = MAX_FILE_BYTES / 2 + 1
+
+        val read =
+            readWithinLimit(listOf("first", "second", "third")) { name, room ->
+                val needed = if (name == "third") 1 else size
+                PickedFile(name, ByteArray(needed).takeIf { needed <= room })
+            }
+
+        assertEquals(listOf(true, false, true), read.map { it.bytes != null })
+    }
+
+    @Test
+    fun archivesShareTheLimitForWhatTheyHold() {
+        // Spaces after the calendar make it large, and pack to almost nothing.
+        val large = ByteArray(MAX_UNPACKED_BYTES / 2 + 1) { ' '.code.toByte() }
+        calendar("a").copyInto(large)
+        val files = listOf("One.ics", "Two.ics").map { PickedFile("$it.zip", zip(it to large)) }
+
+        val read = readFiles(files)
+
+        assertEquals(listOf("Two.ics"), read.unreadable)
+    }
+
+    @Test
     fun aDamagedEntryIsNamedBesideTheOthers() {
         val archive = zip("Bad.ics" to calendar("a"), "Good.ics" to calendar("b"))
         // The first entry's data starts after its 30 byte header and its name.
@@ -88,5 +121,45 @@ class ReadFilesTest {
 
         assertEquals(listOf("Bad.ics"), read.unreadable)
         assertEquals(listOf("Good"), read.calendars.map { it.name })
+    }
+
+    @Test
+    fun aFoldInsideACharacterKeepsTheCharacter() {
+        val bytes = "BEGIN:VCALENDAR\r\nX-WR-CALNAME:Zürich\r\nEND:VCALENDAR\r\n".encodeToByteArray()
+        val inside = bytes.indexOf(0xC3.toByte()) + 1
+        val folded = bytes.copyOf(inside) + "\r\n ".encodeToByteArray() + bytes.copyOfRange(inside, bytes.size)
+
+        assertEquals("Zürich", readFiles(listOf(PickedFile("c.ics", folded))).calendars.single().name)
+    }
+
+    @Test
+    fun anEntryThatDoesNotMatchItsChecksumIsNamed() {
+        val archive = zip("Bad.ics" to calendar("a"), stored = true)
+        // A stored entry's text follows its 30 byte header and its name.
+        archive[37 + calendar("a").decodeToString().indexOf("UID:a") + 4] = 'b'.code.toByte()
+
+        assertEquals(listOf("Bad.ics"), readFiles(listOf(PickedFile("export.zip", archive))).unreadable)
+    }
+
+    @Test
+    fun anEntryThatGoesOnPastItsListedSizeIsNotCutThere() {
+        val whole = calendar("a") + calendar("b")
+        val packed = ByteArrayOutputStream()
+        DeflaterOutputStream(packed, Deflater(Deflater.DEFAULT_COMPRESSION, true)).use { it.write(whole) }
+
+        assertNull(inflate(packed.toByteArray(), calendar("a").size))
+        assertContentEquals(whole, inflate(packed.toByteArray(), whole.size))
+    }
+
+    @Test
+    fun whatAnArchiveUnpacksToIsLimitedAlsoWhenAnEntryFails() {
+        val large = calendar("a") + ByteArray(9 * 1024 * 1024) { ' '.code.toByte() }
+        val archive = zip("Damaged.ics" to large, "Large.ics" to large, "Small.ics" to calendar("b"))
+        (41..49).forEach { archive[it] = 0x7F }
+
+        val read = readFiles(listOf(PickedFile("export.zip", archive)))
+
+        assertEquals(listOf("Damaged.ics", "Large.ics"), read.unreadable)
+        assertEquals(listOf("Small"), read.calendars.map { it.name })
     }
 }

@@ -9,6 +9,7 @@ import com.otusfoss.calendar.testing.event
 import com.otusfoss.calendar.testing.rights
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -33,6 +34,22 @@ class FirstReadingFailuresTest : FirstReadingSetup() {
             )
             server.putEvent(dated("New", inDays = 3))
             server.forgotten = server.state
+
+            calendars.sync.refresh()
+
+            assertMatchesServer(calendars)
+        }
+
+    @Test
+    fun changesTooLargeForOneAnswerAreReadInParts() =
+        runTest {
+            putOldAndNear()
+            cutAfter(allowed = 5)
+            val calendars = app()
+            calendars.sync.refresh()
+            reconnect()
+            val large = "description" to JsonPrimitive("x".repeat(LARGE))
+            repeat(BATCH) { server.putEvent(JsonObject(dated("Large $it", inDays = 2) + large)) }
 
             calendars.sync.refresh()
 
@@ -153,4 +170,9 @@ class FirstReadingFailuresTest : FirstReadingSetup() {
             assertEquals(shared.events.keys, calendars.copy.read().serverIds(key))
             assertEquals("s${shared.state}", cache.value(ALEX.id, eventStateName("b")))
         }
+
+    private companion object {
+        /** Three events of this size do not fit into one answer. */
+        const val LARGE = 6 * 1024 * 1024
+    }
 }

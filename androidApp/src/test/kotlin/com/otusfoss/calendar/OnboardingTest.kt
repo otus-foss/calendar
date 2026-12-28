@@ -17,6 +17,7 @@ import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.core.jmap.login.LoginStoreException
 import io.ktor.client.engine.mock.MockEngine
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,6 +26,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+
+private const val SAVE_ROUNDS = 20
+private const val ROUND_MILLIS = 25L
 
 /** The first run, from a device without accounts to the Schedule. */
 @RunWith(RobolectricTestRunner::class)
@@ -40,6 +44,27 @@ class OnboardingTest {
         compose.onNodeWithText("Continue").assertDoesNotExist()
         compose.chevronBack()
         compose.onNodeWithContentDescription("Step 1 of 5").assertIsDisplayed()
+    }
+
+    @Test
+    fun goingBackToTheWelcomeStepDropsASignInThatStillRuns() {
+        val answer = CompletableDeferred<Unit>()
+        val logins = InMemoryLoginStore()
+        val services = calendarServices(logins, fakeCalendarServer { answer.await() })
+        compose.show { App(services = services, firstRun = firstRunAhead()) }
+        signIn()
+        compose.chevronBack()
+        compose.waitForNode(hasText("Otus Calendar"))
+
+        answer.complete(Unit)
+        // Nothing is left to wait for, so give a sign-in that was not dropped the time to save.
+        // A save takes several turns of the main thread and a background one.
+        repeat(SAVE_ROUNDS) {
+            Thread.sleep(ROUND_MILLIS)
+            compose.waitForIdle()
+        }
+
+        assertEquals(emptyList<JmapLogin>(), logins.logins())
     }
 
     @Test

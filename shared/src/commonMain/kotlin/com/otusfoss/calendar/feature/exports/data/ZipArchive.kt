@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.feature.exports.data
 
+import com.otusfoss.calendar.core.files.crc32
 import kotlinx.datetime.LocalDateTime
 
 /** A ZIP archive of [files] by name, changed [at] this time. They are stored as they are, not packed. */
@@ -72,18 +73,6 @@ private fun List<ByteArray>.joined(): ByteArray {
     return whole
 }
 
-/** The checksum ZIP uses, CRC-32. */
-private fun ByteArray.crc32(): Int =
-    fold(-1) { crc, byte -> (crc ushr Byte.SIZE_BITS) xor CRC_STEPS[(crc xor byte.toInt()) and BYTE] }.inv()
-
-/** What each value of a byte does to the checksum. */
-private val CRC_STEPS =
-    IntArray(BYTE + 1) { byte ->
-        (0 until Byte.SIZE_BITS).fold(byte) { rest, _ ->
-            if (rest and 1 == 0) rest ushr 1 else (rest ushr 1) xor CRC_POLYNOMIAL
-        }
-    }
-
 /** In steps of two seconds. */
 private val LocalDateTime.dosTime: Int get() = (hour shl HOUR_BITS) or (minute shl MINUTE_BITS) or (second / 2)
 private val LocalDateTime.dosDate: Int
@@ -97,8 +86,6 @@ private const val END_RECORD = 0x06054b50
 private const val VERSION = 20
 private const val UTF_8_NAMES = 0x0800
 private const val STORED = 0
-private const val BYTE = 0xFF
-private const val CRC_POLYNOMIAL = 0xEDB88320.toInt()
 private const val HOUR_BITS = 11
 private const val MINUTE_BITS = 5
 private const val YEAR_BITS = 9

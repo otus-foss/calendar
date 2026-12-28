@@ -10,6 +10,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+
+private val WRITES = setOf("create", "update", "destroy")
 
 /** A save that makes an event to replace part of another, where the server keeps the other one. */
 class SplitRefusalTest {
@@ -51,14 +54,68 @@ class SplitRefusalTest {
             weekly()
             val repository = with(events) { synced() }
             events.device.alex.offline = true
-            renameFromTheSecondWeek(repository)
+            assertEquals(ChangeResult.Waiting, renameFromTheSecondWeek(repository))
 
             with(events) { started() }
+            val sets = events.recordSets()
             keepTheSeries()
+            events.device.alex.offline = false
+
+            assertFalse(events.calendars.sendWaiting())
+            assertFalse(events.calendars.hasWaiting)
+            // The new series is made, the old one refuses to end, and the new one is taken back.
+            assertEquals(listOf("create", "update", "destroy"), sets.map { set -> set.keys.first { it in WRITES } })
+            assertEquals(true, sets.last().telling())
+            assertEquals(setOf("s"), server.events.keys)
+        }
+
+    @Test
+    fun aLaterEditKeepsTheNewSeriesWhenTheOldOneCannotBeEnded() =
+        runTest {
+            weekly()
+            val repository = with(events) { synced() }
+            events.device.alex.methodError = { method, arguments ->
+                "serverFail".takeIf { method == "CalendarEvent/set" && "s" in arguments["update"].toString() }
+            }
+            renameFromTheSecondWeek(repository)
+
+            repository.edit(repository.titled("Retro")) { it.copy(title = "Demo") }
+            repeat(3) { events.calendars.sendWaiting() }
+
+            assertEquals(false, events.calendars.hasWaiting)
+            assertEquals(true, "Demo" in server.titles())
+        }
+
+    @Test
+    fun aRefusedSplitTakesAlongAMoveMadeOfTheCutSeries() =
+        runTest {
+            weekly()
+            val repository = with(events) { synced() }
+            events.device.alex.offline = true
+            renameFromTheSecondWeek(repository)
+            repository.edit(repository.titled("Standup")) { it.copy(time = hour(14, hour = 14)) }
+
+            events.device.alex.setError = { _, id -> "forbidden".takeIf { id == "new" } }
             events.device.alex.offline = false
             events.calendars.sendWaiting()
 
-            assertEquals(setOf("s"), server.events.keys)
+            assertEquals(false, "until" in server.events.getValue("s")["recurrenceRule"].toString())
+        }
+
+    @Test
+    fun aMoveDoesNotTakeAnOlderCopyForItsOwn() =
+        runTest {
+            server.putEvent(stored("Lunch"), "s")
+            val repository = with(events) { synced() }
+            val nina = events.device.nina
+            nina.accounts.getValue("a").putEvent(stored("Lunch", extra = arrayOf("title" to text("Old copy"))))
+            nina.losesAnswer = { "CalendarEvent/set" in it }
+
+            repository.edit(repository.listed().single()) { it.copy(calendar = NINA_HOME) }
+            nina.losesAnswer = { false }
+            events.calendars.sync.refresh()
+
+            assertEquals(listOf("Lunch"), server.titles())
         }
 
     @Test

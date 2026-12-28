@@ -38,16 +38,17 @@ internal class EventChangeReading(
         name: String,
         state: String,
         page: EventChangesPage?,
+        pages: Int = 1,
     ): String? {
         if (page == null) return null
         keep(name, page)
         return when {
             !page.hasMore -> page.newState
 
-            // A server that does not move on would be asked forever.
-            page.newState == state -> null
+            // A server that does not move on, or never ends, would be asked forever.
+            page.newState == state || pages == MAX_PAGES -> null
 
-            else -> apply(name, page.newState)
+            else -> apply(name, page.newState, pageOrNull { calls.changes(page.newState) }, pages + 1)
         }
     }
 
@@ -58,6 +59,8 @@ internal class EventChangeReading(
             // Stalwart answers a state it does not know with `invalidArguments`, so any lasting error
             // means reading in full; `serverPartialFail` asks for that itself.
             if (error.isTemporary && error.type != "serverPartialFail") throw error
+            null
+        } catch (expected: JmapException.ResponseTooLarge) {
             null
         }
 

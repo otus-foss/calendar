@@ -91,6 +91,21 @@ class EventPagesTest {
     }
 
     @Test
+    fun aReminderOpensItsEventWithoutTheQuestionAboutAnotherOne() {
+        server.add("tour", "Walkthrough", repeats = true)
+        server.add("lunch", "Client lunch")
+        val services = start()
+        openEvent(services, "tour", "2026-03-11T11:00:00")
+        press("Delete")
+        compose.waitForNode(hasText("Delete repeating event"))
+
+        openEvent(services, "lunch")
+
+        compose.waitForNode(hasText("Client lunch"))
+        compose.onNodeWithText("Delete repeating event").assertDoesNotExist()
+    }
+
+    @Test
     fun anEventDeletedElsewhereClosesItsPage() {
         server.add("walk", "Walkthrough")
         val services = start()

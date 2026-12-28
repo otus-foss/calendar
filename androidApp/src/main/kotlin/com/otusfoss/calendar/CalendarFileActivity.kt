@@ -3,6 +3,7 @@ package com.otusfoss.calendar
 import android.app.Activity
 import android.content.ContentResolver
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 
 /**
@@ -15,13 +16,19 @@ class CalendarFileActivity : Activity() {
         val app = application as OtusCalendarApplication
         // A path would let another app name a file that only Calendar can read.
         val file = intent.data?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
-        // The right to read the file ends with this activity, so the one that stays gets it too.
-        startActivity(
-            Intent(this, MainActivity::class.java)
-                .setData(file)
-                .addFlags(IN_PLACE or Intent.FLAG_GRANT_READ_URI_PERMISSION),
-        )
+        showCalendar(file)
         if (file != null) app.services.imports.open { listOf(app.calendarFiles.read(file)) }
         finish()
+    }
+
+    private fun showCalendar(file: Uri?) {
+        val calendar = Intent(this, MainActivity::class.java).addFlags(IN_PLACE)
+        try {
+            // The right to read the file ends with this activity, so the one that stays gets it too.
+            startActivity(Intent(calendar).setData(file).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        } catch (expected: SecurityException) {
+            // The other app passed no such right on, so there is none to hand over.
+            startActivity(calendar)
+        }
     }
 }

@@ -26,19 +26,41 @@ internal class AccountReading(
 
     /** With [full], the events are read in full, whatever state is saved. */
     suspend fun read(full: Boolean) {
-        val saved = if (full) null else saved(eventStateName(account.accountId))
-        val begun = if (full || saved != null) null else saved(firstReadName(account.accountId))
-        val answer = calls.read(saved ?: begun, copy.read().mail[account]?.state, clock.clock.now())
+        val (since, answer) = answerSince(if (full) null else savedPoint())
         val reread = keep(answer)
         val isRead =
             when {
                 full -> false
-                saved != null && !reread -> changes.apply(eventStateName(account.accountId), saved, answer) != null
-                begun != null && !reread -> readOn(begun, answer)
-                else -> copy.read().serverIds(account).isEmpty() && firstReading.read(begun = null)
+                since == null || reread -> copy.read().serverIds(account).isEmpty() && firstReading.read(begun = null)
+                since.isBegun -> readOn(since.state, answer)
+                else -> changes.apply(eventStateName(account.accountId), since.state, answer) != null
             }
         if (!isRead) readAll()
         answer.mailPage?.let { MailReading(account, calls, session, copy, clock).read(it) }
+    }
+
+    /** The state an earlier reading saved. It [isBegun] when that was a first reading that stopped. */
+    private class SavedPoint(
+        val state: String,
+        val isBegun: Boolean,
+    )
+
+    private suspend fun savedPoint(): SavedPoint? =
+        saved(eventStateName(account.accountId))?.let { SavedPoint(it, isBegun = false) }
+            ?: saved(firstReadName(account.accountId))?.let { SavedPoint(it, isBegun = true) }
+
+    /**
+     * The server's answer with what changed since [since]. The changed events come with it, so when it
+     * is too large, the answer is one without them and the point null: a full read asks in parts.
+     */
+    private suspend fun answerSince(since: SavedPoint?): Pair<SavedPoint?, AccountAnswer> {
+        val mailState = copy.read().mail[account]?.state
+        return try {
+            since to calls.read(since?.state, mailState, clock.clock.now())
+        } catch (error: JmapException.ResponseTooLarge) {
+            if (since == null) throw error
+            null to calls.read(null, mailState, clock.clock.now())
+        }
     }
 
     /** Goes on with a first reading that stopped after [begun]. False when the server forgot that state. */
@@ -92,7 +114,7 @@ internal class AccountReading(
             found = ids()
             tries++
         }
-        val events = found.ids.chunked(calls.getBatch).flatMap { calls.events(it) }
+        val events = found.ids.chunked(calls.getBatch).flatMap { calls.eventsInParts(it) }
         replace(events, found.state.takeIf { found.stable }, found.stable)
     }
 

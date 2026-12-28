@@ -19,6 +19,7 @@ import com.otusfoss.calendar.core.settings.data.StoredSettingsRepository
 import com.otusfoss.calendar.core.settings.domain.DefaultCalendarPick
 import com.otusfoss.calendar.core.settings.domain.SettingsRepository
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
+import com.otusfoss.calendar.core.sync.data.unreadAccounts
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
 import com.otusfoss.calendar.feature.event.presentation.EventSaving
@@ -45,6 +46,7 @@ import com.otusfoss.core.avatar.EmptyAvatarStore
 import com.otusfoss.core.avatar.HttpAvatarImageLoader
 import com.otusfoss.core.avatar.JmapContactAvatarSource
 import com.otusfoss.core.avatar.JmapOwnAvatars
+import com.otusfoss.core.avatar.PublicSuffixDomainResolver
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapClient
@@ -109,13 +111,16 @@ class CalendarServices(
         AvatarService(
             JmapContactAvatarSource(connections, avatarImages),
             avatarImages,
+            domains = PublicSuffixDomainResolver(),
             cacheConfig = AvatarCacheConfig(store = avatarStore),
         )
     }
 
     internal val accounts: AccountRepository by lazy {
-        val lifecycles = listOf(deviceCalendars, avatars, shownReminders, serverPeople)
-        JmapAccountRepository(client, connections, logins, CalendarAccountService, lifecycles, io)
+        // Reminders forget through a check where there are any, so none runs across a removal.
+        val lifecycles = listOf(deviceCalendars, avatars, reminders ?: shownReminders, serverPeople)
+        val removals = stores.sealed("removals", true)
+        JmapAccountRepository(client, connections, logins, CalendarAccountService, lifecycles, io, removals = removals)
     }
 
     /** The device's copy of the calendars, its sync, and the queue of changes; see docs/storage.md. */
@@ -158,7 +163,8 @@ class CalendarServices(
 
     /** What background work keeps fresh and reminders read. */
     val reminderSources: ReminderSources by lazy {
-        sources ?: ReminderSources(events, sync, deviceCalendars::isAllRead, deviceCalendars::sendWaiting)
+        val device = deviceCalendars
+        sources ?: ReminderSources(events, sync, device::isAllRead, device::unreadAccounts, device::sendWaiting)
     }
 
     /** Reminders on this device; null without a device for them. */
@@ -223,7 +229,7 @@ class CalendarServices(
 
     /**
      * The avatars of the user's own addresses. Calendar offers no setting to load pictures from
-     * websites, so it never asks them.
+     * websites, so it asks one only for an address whose avatar is set to its website icon.
      */
     internal fun ownAvatars(): JmapOwnAvatars = JmapOwnAvatars(connections, avatars) { AvatarOptions() }
 }

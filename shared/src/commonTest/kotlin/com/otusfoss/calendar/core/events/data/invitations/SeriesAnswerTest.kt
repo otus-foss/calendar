@@ -17,7 +17,6 @@ import kotlin.test.assertEquals
 /** Answers to a weekly series on Mondays at 10:00, for all of it or for one of its dates. */
 class SeriesAnswerTest {
     private val device = TestDevice()
-    private val weekly = "recurrenceRule" to JsonObject(mapOf("frequency" to JsonPrimitive("weekly")))
 
     @Test
     fun anAnswerForASeriesReplacesThoseOfSingleOccurrences() =
@@ -29,7 +28,7 @@ class SeriesAnswerTest {
                         "Standup",
                         more =
                             arrayOf(
-                                weekly,
+                                WEEKLY,
                                 "recurrenceOverrides" to JsonObject(mapOf(SECOND to JsonObject(override))),
                             ),
                     ),
@@ -45,21 +44,7 @@ class SeriesAnswerTest {
     @Test
     fun anInvitationToOneDateAloneCanBeAnswered() =
         runTest {
-            val others = participant(RUBY, "accepted", owner = true)
-            val asked = JsonObject(mapOf("o" to others, "a" to participant(ME, "needs-action")))
-            val id =
-                device.account.putEvent(
-                    invitation(
-                        "Standup",
-                        more =
-                            arrayOf(
-                                "participants" to JsonObject(mapOf("o" to others)),
-                                weekly,
-                                "recurrenceOverrides" to
-                                    JsonObject(mapOf(SECOND to JsonObject(mapOf("participants" to asked)))),
-                            ),
-                    ),
-                )
+            val id = device.account.putEvent(askedForDatesAlone(SECOND))
             val invited = invited(device)
 
             val result = invited.repository.answer(occurrence(id, SECOND), Answer.Accepted, ALEX_HOME).send()
@@ -179,6 +164,22 @@ class SeriesAnswerTest {
         }
 
     @Test
+    fun aDateAcceptedAgainWhoseReplyWasLostIsNotSentTwice() =
+        runTest {
+            val id = acceptedSeries(SECOND to "declined")
+            val invited = invited(device)
+            device.alex.losesAnswer = { "CalendarEvent/set" in it }
+            invited.repository.answer(occurrence(id, SECOND), Answer.Accepted, ALEX_HOME, SeriesScope.This).send()
+            device.alex.losesAnswer = { false }
+            device.alex.requests.clear()
+
+            invited.calendars.sync.refresh()
+
+            assertEquals(0, device.alex.calls("CalendarEvent/set"))
+            assertEquals(emptyMap(), ownAnswers(id))
+        }
+
+    @Test
     fun oneWeekIsAcceptedWhileTheOthersStillWait() =
         runTest {
             val id = series("needs-action")
@@ -204,18 +205,6 @@ class SeriesAnswerTest {
             assertEquals(emptyMap(), ownAnswers(id))
         }
 
-    @Test
-    fun anAnswerForADateThatIsGoneIsRefused() =
-        runTest {
-            val id = acceptedSeries()
-            val between = "2026-03-10T10:00:00"
-
-            val result = invited(device).repository.answer(occurrence(id, between), Answer.Declined, ALEX_HOME).send()
-
-            assertEquals(ChangeResult.Refused, result)
-            assertEquals("accepted", device.myAnswer(id))
-        }
-
     /** Ruby's weekly series, which the user accepted. [own] is their answer to single dates. */
     private fun acceptedSeries(vararg own: Pair<String, String>): String =
         series("accepted", *own.map { (date, answer) -> date to override(answer) }.toTypedArray())
@@ -226,7 +215,7 @@ class SeriesAnswerTest {
         vararg overrides: Pair<String, JsonObject>,
     ): String {
         val dates = "recurrenceOverrides" to JsonObject(overrides.toMap())
-        return device.account.putEvent(invitation("Standup", answer = answer, more = arrayOf(weekly, dates)))
+        return device.account.putEvent(invitation("Standup", answer = answer, more = arrayOf(WEEKLY, dates)))
     }
 
     /** One date with the user's [answer] to it, and what [more] it says. */
@@ -251,11 +240,6 @@ class SeriesAnswerTest {
             .filterValues { it != null }
             .mapValues { (_, answer) -> checkNotNull(answer).jsonPrimitive.content }
 }
-
-// The dates of a weekly series from the invitation's start.
-private const val FIRST = "2026-03-02T10:00:00"
-private const val SECOND = "2026-03-09T10:00:00"
-private const val THIRD = "2026-03-16T10:00:00"
 
 /** Where an override holds the user's answer. */
 private const val MY_ANSWER = "participants/a/participationStatus"

@@ -16,8 +16,12 @@ data class SyncStatus(
     /** Whether a sync has finished since the first login was added, so an empty calendar is really empty. */
     val loaded: Boolean = false,
     val problem: SyncProblem? = null,
+    /** The logins the last sync could not reach or read. */
+    val failed: Set<String> = emptySet(),
     /** Whether there is a login to sync. One that could not be read counts. */
     val connected: Boolean = true,
+    /** Whether every login has synced once, so nothing is missing for want of a first sync. */
+    val complete: Boolean = loaded,
 )
 
 /** Why the device's copy may be behind. */
@@ -30,4 +34,7 @@ enum class SyncProblem {
 
     /** A server answered with an error. */
     Server,
+
+    /** The saved accounts could not be read from the device. */
+    Accounts,
 }

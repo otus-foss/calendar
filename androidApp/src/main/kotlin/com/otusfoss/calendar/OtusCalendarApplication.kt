@@ -51,10 +51,13 @@ open class OtusCalendarApplication :
         CalendarServices(
             logins,
             mailLogins = AppLoginOffers(this, OtusApp.Mail),
-            avatarStore = FileAvatarStore(File(cacheDir, "avatars-v1").absolutePath),
+            avatarStore = FileAvatarStore(File(cacheDir, "avatars-v1").absolutePath, storageCipher),
             stores =
                 CalendarDeviceStores(
-                    sealed = { name, commit -> SealedMapStore(preferences(name, commit), storageCipher, name) },
+                    // Sealed from the start, so there is nothing to take in and the key can wait for a read.
+                    sealed = { name, commit ->
+                        SealedMapStore(preferences(name, commit), storageCipher, name, adoptsUnsealed = false)
+                    },
                     settings = preferences("settings"),
                     cache = deviceCalendarCache(calendarCacheDriver(this, "otus_calendar_cache.db"), storageCipher),
                 ),

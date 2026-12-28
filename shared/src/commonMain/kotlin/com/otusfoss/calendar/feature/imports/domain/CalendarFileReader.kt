@@ -5,7 +5,13 @@ fun readCalendarFile(
     fileName: String,
     text: String,
 ): CalendarFile? {
-    val lines = text.removePrefix(BYTE_ORDER_MARK).lineSequence().filter { it.isNotBlank() }
+    // A line of spaces alone continues the one before it, so only empty ones and those at the start go.
+    val lines =
+        text
+            .removePrefix(BYTE_ORDER_MARK)
+            .lineSequence()
+            .filter { it.isNotEmpty() }
+            .dropWhile { it.isBlank() }
     if (lines.firstOrNull()?.trim()?.equals(BEGIN_CALENDAR, ignoreCase = true) != true) return null
     return CalendarFileReader().apply { lines.unfolded().forEach(::read) }.file(fileName)
 }
@@ -69,7 +75,15 @@ private class CalendarFileReader {
     private var open: Component? = null
     private val components = mutableListOf<Component>()
 
+    /** What has begun and not ended, the outermost first. */
+    private val unended = mutableListOf<String>()
+    private var crossed = false
+
     fun read(property: Property) {
+        when (property.name) {
+            "BEGIN" -> unended += property.value.uppercase()
+            "END" -> if (unended.removeLastOrNull() != property.value.uppercase()) crossed = true
+        }
         val component = open
         when {
             component != null -> component.add(property)
@@ -79,7 +93,9 @@ private class CalendarFileReader {
         }
     }
 
-    fun file(fileName: String): CalendarFile {
+    /** Null for a file that is cut off, or ends something it did not begin. */
+    fun file(fileName: String): CalendarFile? {
+        if (crossed || unended.isNotEmpty()) return null
         val (events, zones) = components.partition { it.name == EVENT }
         val named = calendarName?.takeIf { it.isNotBlank() } ?: fileName.withoutExtension()
         return CalendarFile(named, events.grouped(), zones.joinToString("") { it.text() }, color)
@@ -126,7 +142,7 @@ private fun Component.withUid(uid: String): String =
  */
 private fun Component.alone(series: String): FileEvent {
     val date = own.getValue(RECURRENCE_ID)
-    val uid = "$series-${date.value}"
+    val uid = loneDateUid(series, date.value)
     val rest = properties - listOfNotNull(date, own[UID]).toSet()
     return FileEvent(uid, text(rest.take(1) + uidProperty(uid) + rest.drop(1)))
 }
@@ -137,7 +153,7 @@ private fun uidProperty(uid: String) = Property(listOf("$UID:${uid.escaped()}"))
 private fun String.unescaped(): String =
     ESCAPE.replace(this) { match -> match.value.drop(1).let { if (it.equals("n", ignoreCase = true)) "\n" else it } }
 
-private fun String.escaped(): String = SPECIAL.replace(this) { "\\${it.value}" }
+private fun String.escaped(): String = SPECIAL.replace(this) { "\\${it.value}" }.replace("\n", "\\n")
 
 private fun String.withoutExtension(): String = substringBeforeLast('.').ifBlank { this }
 

@@ -1,8 +1,10 @@
 package com.otusfoss.calendar.core.events.data
 
+import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.events.domain.EventDraft
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.SeriesScope
+import com.otusfoss.calendar.core.events.domain.toDraft
 import com.otusfoss.calendar.core.sync.data.EventChanges
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 
@@ -16,14 +18,12 @@ internal fun EventChanges.write(
     scope: SeriesScope,
     moves: EventMoves,
 ): Boolean {
-    val target = snapshot.calendars[draft.calendar]?.takeIf { it.shownAs.access.editEvents }
-    val key = draft.key
-    return when {
-        target == null -> false
-        key == null -> add(snapshot, target, draft)
-        else -> change(snapshot.editOf(draft, key, target, scope, moves), moves)
-    }
+    val key = draft.key ?: return snapshot.writable(draft.calendar)?.let { add(snapshot, it, draft) } == true
+    return change(snapshot.editOf(draft, key, scope, moves), moves)
 }
+
+private fun EventSnapshot.writable(calendar: CalendarKey): EventCalendar? =
+    calendars[calendar]?.takeIf { it.shownAs.access.editEvents }
 
 private fun EventChanges.change(
     edit: EventEdit?,
@@ -39,7 +39,6 @@ private fun EventChanges.change(
 private fun EventSnapshot.editOf(
     draft: EventDraft,
     asked: OccurrenceKey,
-    target: EventCalendar,
     scope: SeriesScope,
     moves: EventMoves,
 ): EventEdit? {
@@ -47,14 +46,17 @@ private fun EventSnapshot.editOf(
     val reading = follow(asked, moves.all.value)?.occurrence?.key?.let(::reading)
     val source = reading?.calendar?.takeIf { it.shownAs.access.editEvents }
     if (reading == null || source == null || !reading.stored.fits(asked, scope)) return null
-    val change = DraftChange(draft, reading.details(), reading.stored, source, target)
-    return EventEdit(change, reading, scope).takeIf { it.allowed }
+    val shown = reading.details()
+    val wanted = draft.over(shown.toDraft())
+    return writable(wanted.calendar)
+        ?.let { EventEdit(DraftChange(wanted, shown, reading.stored, source, it), reading, scope) }
+        ?.takeIf { it.allowed }
 }
 
 /** Whether [scope] still means what it did when [key] was read. */
-private fun CalendarEvent.fits(
+internal fun CalendarEvent.fits(
     key: OccurrenceKey,
-    scope: SeriesScope,
+    scope: SeriesScope?,
 ): Boolean = !becameSeriesAfter(key) && (scope == SeriesScope.All || !endedWithout(key))
 
 /**

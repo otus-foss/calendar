@@ -27,11 +27,14 @@ internal class DraftChange(
     val repeat: Boolean = draft.repeat != shown.repeat && draft.repeat !is Repeat.Custom
     val people: Boolean = draft.people.addresses() != shown.guests().addresses()
 
+    /** The user's other addresses among the guests. No picker shows them, so no edit takes them off. */
+    val ownGuests: List<Person> = shown.people.filter { it.me && !it.organizer }.map { it.person }
+
     /** Into another account, where it is made anew. */
     val account: Boolean = target.shownAs.key.account != source.shownAs.key.account
 
-    /** Into another calendar. */
-    val calendar: Boolean = account || target.shownAs.key.id !in stored.calendarIds
+    /** Into another calendar than the one it shows in, also one it is already in. */
+    val calendar: Boolean = target.shownAs.key != source.shownAs.key
 
     // Before or after. A guest of another date of the series counts, since a change for all is theirs too.
     private val invited: Boolean = draft.people.isNotEmpty() || stored.hasGuests()
@@ -90,4 +93,21 @@ internal class DraftChange(
     private fun EventDetails.guests(): List<Person> = people.filterNot { it.organizer || it.me }.map { it.person }
 
     private fun List<Person>.addresses(): Set<String> = map { it.email.lowercase() }.toSet()
+}
+
+/**
+ * The draft over the event as it is [now]: what was left as it was [before][EventDraft.before] is taken
+ * from there, so what another device changed meanwhile stays.
+ */
+internal fun EventDraft.over(now: EventDraft): EventDraft {
+    val from = before ?: return this
+    return copy(
+        calendar = if (calendar == from.calendar) now.calendar else calendar,
+        title = if (title == from.title) now.title else title,
+        time = if (time == from.time) now.time else time,
+        place = if (place == from.place) now.place else place,
+        repeat = if (repeat == from.repeat) now.repeat else repeat,
+        reminders = if (reminders == from.reminders) now.reminders else reminders,
+        people = if (people == from.people) now.people else people,
+    )
 }

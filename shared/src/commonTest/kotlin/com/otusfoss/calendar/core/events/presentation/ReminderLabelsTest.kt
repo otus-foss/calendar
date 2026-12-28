@@ -6,6 +6,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 class ReminderLabelsTest {
     private fun one(reminder: Duration) = formatReminders(listOf(reminder))
@@ -30,6 +31,7 @@ class ReminderLabelsTest {
     fun aTimeBetweenUnitsNamesEach() {
         assertEquals("1 hour 30 minutes before", one(90.minutes))
         assertEquals("1 day 1 hour before", one(25.hours))
+        assertEquals("30 seconds before", one(30.seconds))
     }
 
     @Test

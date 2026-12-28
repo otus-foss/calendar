@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDoc
 import com.otusfoss.calendar.feature.imports.domain.CalendarFilePicker
 import com.otusfoss.calendar.feature.imports.domain.MAX_FILE_BYTES
 import com.otusfoss.calendar.feature.imports.domain.PickedFile
+import com.otusfoss.calendar.feature.imports.domain.readWithinLimit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,29 +35,38 @@ class AndroidCalendarFiles(
         pending = result
         // Some apps give calendar files a general type, so no type is left out.
         picker.launch(arrayOf("*/*"))
-        return result.await().map { read(it) }
+        return readWithinLimit(result.await()) { uri, room -> read(uri, room) }
     }
 
-    /** The file at [uri], without its bytes when it cannot be read or is too large. */
-    suspend fun read(uri: Uri): PickedFile =
+    /** The file at [uri], without its bytes when it cannot be read or holds more than [limit]. */
+    suspend fun read(
+        uri: Uri,
+        limit: Int = MAX_FILE_BYTES,
+    ): PickedFile =
         withContext(Dispatchers.IO) {
-            try {
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readAtMost(MAX_FILE_BYTES) }
-                PickedFile(name(uri), bytes)
-            } catch (expected: IOException) {
-                PickedFile(FALLBACK_NAME, bytes = null)
-            } catch (expected: SecurityException) {
-                PickedFile(FALLBACK_NAME, bytes = null)
-            }
+            // Another app answers for the address, and it can fail with any runtime exception.
+            val bytes =
+                try {
+                    context.contentResolver.openInputStream(uri)?.use { it.readAtMost(limit) }
+                } catch (expected: IOException) {
+                    null
+                } catch (expected: RuntimeException) {
+                    null
+                }
+            PickedFile(name(uri), bytes)
         }
 
-    private fun name(uri: Uri): String =
-        context.contentResolver
-            .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { row -> if (row.moveToFirst()) row.getString(0) else null }
-            ?.ifBlank { null }
-            ?: uri.lastPathSegment
-            ?: FALLBACK_NAME
+    /** What the file's app calls it, or else the end of its address. */
+    private fun name(uri: Uri): String = displayName(uri)?.ifBlank { null } ?: uri.lastPathSegment ?: FALLBACK_NAME
+
+    private fun displayName(uri: Uri): String? =
+        try {
+            context.contentResolver
+                .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { row -> if (row.moveToFirst()) row.getString(0) else null }
+        } catch (expected: RuntimeException) {
+            null
+        }
 
     private companion object {
         const val FALLBACK_NAME = "the file"

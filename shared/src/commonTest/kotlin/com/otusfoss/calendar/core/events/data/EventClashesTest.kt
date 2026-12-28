@@ -62,6 +62,34 @@ class EventClashesTest {
             assertEquals(listOf("Planning", "Planning"), repository.clashes(hour(14, 9, 30)).titles())
         }
 
+    @Test
+    fun aSharedCalendarMakesTheUserBusyOnlyWhereItSaysSo() =
+        runTest {
+            val events = EventsDevice()
+            val nina = events.device.alex.account("b", "nina@cal.test", own = false)
+            nina.addCalendar("Nina", "home")
+            nina.addCalendar("Team", "team", "includeInAvailability" to text("all"))
+            nina.addCalendar("Visits", "visits", "includeInAvailability" to text("attending"))
+            val asked = people(organizer("nina@cal.test"), guest("alex@cal.test", "accepted"))
+            listOf(
+                stored("Dentist"),
+                stored("Standup", extra = arrayOf(calendar("team"))),
+                stored("Viewing", extra = arrayOf(calendar("visits"))),
+                stored("Visit", extra = arrayOf(calendar("visits"), asked)),
+            ).forEach { nina.putEvent(it) }
+            events.server.putEvent(stored("Planning"))
+
+            val repository = with(events) { synced() }
+
+            assertEquals(listOf("Standup", "Visit"), repository.clashing("Planning"))
+            assertEquals(
+                listOf("Planning", "Standup", "Visit"),
+                repository.listed().filter { it.busy }.map { it.title },
+            )
+        }
+
+    private fun calendar(id: String) = "calendarIds" to JsonObject(mapOf(id to flag(true)))
+
     private suspend fun StoredEventRepository.clashing(title: String): List<String> {
         val event = titled(title)
         return clashes(event.time, event.key.event).titles()

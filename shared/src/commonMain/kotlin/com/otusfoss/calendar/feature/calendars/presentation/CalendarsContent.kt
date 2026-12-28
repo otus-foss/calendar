@@ -36,7 +36,7 @@ sealed interface CalendarsContent {
         val problem: SyncProblem,
     ) : CalendarsContent
 
-    /** [accounts] with their calendars, and [unread], the addresses whose calendars [problem] kept away. */
+    /** [accounts] with their calendars, and [unread], the addresses whose sync [problem] stopped. */
     data class Listed(
         override val accounts: List<CalendarAccount>,
         val unread: List<String> = emptyList(),
@@ -51,13 +51,13 @@ fun calendarsContent(
     sync: SyncStatus,
 ): CalendarsContent {
     if (accounts == null || logins == null) return CalendarsContent.Reading
-    // It stays while a sync runs, as one does every half a minute, so nothing flashes.
+    // What was read stays while a sync runs, as one does every half a minute, so nothing flashes.
     val problem = sync.problem
     return when {
-        accounts.calendars.isNotEmpty() -> listed(accounts, logins, problem)
-        logins.isEmpty() -> CalendarsContent.NoLogins
+        accounts.calendars.isNotEmpty() -> listed(accounts, logins, sync)
+        logins.isEmpty() && problem != SyncProblem.Accounts -> CalendarsContent.NoLogins
         problem != null -> CalendarsContent.Unreadable(problem)
-        sync.running || !sync.loaded -> CalendarsContent.Loading
+        !sync.loaded || !sync.complete -> CalendarsContent.Loading
         else -> CalendarsContent.Empty(accounts)
     }
 }
@@ -65,9 +65,9 @@ fun calendarsContent(
 private fun listed(
     accounts: List<CalendarAccount>,
     logins: List<ConnectedAccount>,
-    problem: SyncProblem?,
+    sync: SyncStatus,
 ): CalendarsContent.Listed {
-    if (problem == null) return CalendarsContent.Listed(accounts)
-    val unread = logins.filter { login -> accounts.none { it.key.loginId == login.id } }
+    val problem = sync.problem ?: return CalendarsContent.Listed(accounts)
+    val unread = logins.filter { it.id in sync.failed }
     return CalendarsContent.Listed(accounts, unread.map { it.username }, problem)
 }

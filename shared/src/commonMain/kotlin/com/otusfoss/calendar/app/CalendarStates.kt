@@ -32,10 +32,10 @@ internal class CalendarStates(
 
     /**
      * The account whose calendars the pages show, or null for every account. Once the accounts have
-     * loaded, the choice of a removed one falls back to every account.
+     * been read, the choice of a removed one falls back to every account.
      */
     var chosenAccount: AccountKey?
-        get() = chosen()?.takeIf { key -> accounts.loading || accounts.accounts.any { it.id == key.loginId } }
+        get() = chosen()?.takeIf { key -> accounts.mayHave(key.loginId) }
         set(value) = choose(value)
 
     /** Deletes an event from any page; `App` shows what it asks. */
@@ -59,6 +59,9 @@ internal fun rememberCalendarStates(
     var chosen by rememberSaveable(stateSaver = AccountKeySaver) { mutableStateOf<AccountKey?>(null) }
     return remember(services) { CalendarStates(services, scope, { chosen }, { chosen = it }) }
 }
+
+/** Whether the login [id] may still be saved. Accounts that are not all read cannot say that it is gone. */
+private fun AccountsState.mayHave(id: String): Boolean = loading || storageError != null || accounts.any { it.id == id }
 
 private val AccountKeySaver: Saver<AccountKey?, List<String>> =
     Saver(save = { it?.saved() }, restore = { it.iterator().readAccount() })

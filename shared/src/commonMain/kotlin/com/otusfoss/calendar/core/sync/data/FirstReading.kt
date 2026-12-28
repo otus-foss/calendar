@@ -94,14 +94,14 @@ internal class FirstReading(
         // here would take those of the missing ones for past. Others fill up the last batch, so a small
         // calendar comes with one request.
         val together = maxOf(1, soon.chunked(calls.getBatch).size)
-        val opening = batches.take(together).flatMap { calls.events(it) }
+        val opening = batches.take(together).flatMap { calls.eventsInParts(it) }
         if (opening.isNotEmpty()) save(opening, begins)
         show()
         val listed = calls.allIds(first)
         val later = batches.drop(together).flatten() + (listed.ids - have - wanted)
         try {
             later.chunked(calls.getBatch).forEach {
-                save(calls.events(it))
+                save(calls.eventsInParts(it))
                 // Whoever follows the events goes through all of them each time. Doubling what they have
                 // keeps that work in proportion to the calendar.
                 if (unshown.size >= copy.read().events.size) show()

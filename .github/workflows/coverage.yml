@@ -3,7 +3,8 @@ name: coverage
 # Measures test coverage with Kover and reports it; the numbers never fail the run. It runs when the
 # quality workflow does: once a pull request is ready, on later pushes only while the pull request has
 # the "ci on every push" label, on every push to main, and by hand. Draft pull requests never run it.
-# A run by hand with a pull request number reports on that pull request without running quality.
+# A run by hand with a pull request number reports on that pull request without running quality,
+# and refuses a pull request from a fork; see the report job.
 on:
   pull_request:
     types: [opened, ready_for_review, synchronize, labeled]
@@ -21,10 +22,10 @@ on:
 permissions:
   contents: read
 
-# Each kind of event gets its own group, so a run that skips every job, such as an unlabeled push,
-# does not cancel a real one. Runs on main never cancel each other.
+# Each kind of event, each label, and each push to main gets its own group, so a run that skips every
+# job, such as an unrelated label, cancels no real one, and no push to main drops a waiting one.
 concurrency:
-  group: coverage-${{ github.workflow }}-${{ github.ref }}-${{ github.event.action }}-${{ inputs.pr }}
+  group: coverage-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || github.event.action }}-${{ github.event.label.name }}-${{ inputs.pr }}
   cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
@@ -42,10 +43,11 @@ jobs:
           persist-credentials: false
       # Core's branch with this branch's name, else with the name of the pull request's base, else
       # main, so every Core action and the build come from the Core that lands with this change.
+      # A fork's branch names are its own, so its pull request starts at the base's name.
       - name: Use the Core partner branch
         working-directory: core
         env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BRANCH: ${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && github.base_ref || github.head_ref || github.ref_name }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           for name in "$BRANCH" "$BASE_BRANCH"; do
@@ -73,12 +75,15 @@ jobs:
       # Picks the pull request to report on: the one that started the run, or the one a run by hand
       # names. Either way the checkout is the pull request's merge commit, whose first parent is the
       # base as it is now; the base in the event can be older when the base branch moved since.
+      # A run by hand is a run on main: its Gradle build could save caches that main's later runs,
+      # nightly among them, restore, so it refuses a pull request from a fork, whose build code
+      # nobody has to approve. A fork's pull request reports through its own pull_request run.
       - id: target
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_PR: ${{ inputs.pr }}
           EVENT_PR: ${{ github.event.pull_request.number }}
-          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BRANCH: ${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && github.base_ref || github.head_ref || github.ref_name }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           if [ -z "$INPUT_PR" ]; then
@@ -89,8 +94,14 @@ jobs:
           case "$INPUT_PR" in
             *[!0-9]*) echo '::error::The pr input must be a pull request number.'; exit 1 ;;
           esac
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$INPUT_PR" \
-            --jq '"branch=\(.head.ref)\nbase-branch=\(.base.ref)"' >> "$GITHUB_OUTPUT"
+          pull=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$INPUT_PR")
+          head=$(jq -r '.head.repo.full_name // ""' <<< "$pull")
+          if [ "$head" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error::Pull request $INPUT_PR comes from ${head:-a deleted fork}, not this repository;" \
+              "a run by hand builds only this repository's pull requests."
+            exit 1
+          fi
+          jq -r '"branch=\(.head.ref)\nbase-branch=\(.base.ref)"' <<< "$pull" >> "$GITHUB_OUTPUT"
           printf 'pr=%s\nbase=HEAD^1\nref=refs/pull/%s/merge\n' "$INPUT_PR" "$INPUT_PR" >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -107,6 +118,7 @@ jobs:
           persist-credentials: false
       # Core's branch with this branch's name, else with the name of the pull request's base, else
       # main, so every Core action and the build come from the Core that lands with this change.
+      # A fork's branch names are its own, so its pull request starts at the base's name.
       - name: Use the Core partner branch
         working-directory: core
         env:
@@ -120,10 +132,14 @@ jobs:
             fi
           done
           git log --oneline -1
+      # A run by hand never saves Gradle caches, so the pull request's build cannot replace
+      # main's through setup-gradle. Code in the build could still write cache entries itself
+      # with the job's runtime token, which is why the target step refuses fork pull requests.
       - uses: ./core/.github/actions/setup-build
         with:
           directory: calendar
           python: "false"
+          gradle-cache-read-only: ${{ inputs.pr != '' }}
       # The coverage variant runs Shared's host tests and the app's debug unit tests, screenshot
       # tests included, once each.
       - run: ./gradlew koverXmlReportCoverage koverHtmlReportCoverage --console=plain
@@ -153,7 +169,9 @@ jobs:
   comment:
     # A fork's pull request gets a read-only token, so it skips this job, which writes to the pull request.
     needs: report
-    if: needs.report.outputs.pr != '' && github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      needs.report.outputs.pr != '' && (github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     permissions:
       pull-requests: write

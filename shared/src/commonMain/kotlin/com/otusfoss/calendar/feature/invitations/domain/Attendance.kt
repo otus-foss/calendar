@@ -57,8 +57,12 @@ fun ownBusyTimes(
     meeting: Occurrence,
 ): List<EventTime> =
     occurrences
-        .filter { it.busy && it.identity != meeting.identity && it.time.allDay == meeting.time.allDay }
+        .filter { it.busy && !it.isSameDateAs(meeting) && it.time.allDay == meeting.time.allDay }
         .map { it.time }
+
+/** Whether both are one date of one event, in whichever account. Other dates of its series are not. */
+fun Occurrence.isSameDateAs(other: Occurrence): Boolean =
+    identity == other.identity && key.recurrenceId == other.key.recurrenceId
 
 /**
  * Takes [meetings] out of what the [guests] are busy with: their servers count the meeting they are

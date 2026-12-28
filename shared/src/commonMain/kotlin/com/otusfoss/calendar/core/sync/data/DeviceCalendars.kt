@@ -39,7 +39,7 @@ class DeviceCalendars(
     internal val copy = DeviceCopy(cache, stores, connections::savedLogins, io, work)
     private val guard = LoginGuard()
     private val orders = LoginLocks()
-    private val sender = ChangeSender(connections, cache, copy, guard, orders, wake, work)
+    private val sender = ChangeSender(connections, cache, copy, guard, orders, wake, work, clock)
     internal val queue = ChangeQueue(copy, sender)
 
     val events = StoredEvents(copy, queue)
@@ -58,7 +58,8 @@ class DeviceCalendars(
 
     /**
      * Sends the changes that wait, such as from a background job once the network is back. True
-     * when some still wait for the network or the server.
+     * when some still wait for the network or the server; the job then retries, and [wake] is not
+     * called.
      */
     suspend fun sendWaiting(): Boolean = queue.sendWaiting()
 
@@ -73,14 +74,19 @@ class DeviceCalendars(
      * missing, such as during a first sync.
      */
     internal suspend fun wholeCopyOf(accounts: Set<AccountKey>): CopyState? {
+        val saved = accounts.all { guard.hasEventState(cache, it) }
         val state = copy.read()
-        val whole =
-            accounts.all { account ->
-                // The events of an account have a saved state only after they were read in full.
-                state.logins[account.loginId]?.isRead == true &&
-                    cache.readValue(account.loginId, eventStateName(account.accountId)) != null
-            }
-        return state.takeIf { whole }
+        return state.takeIf { saved && accounts.all { state.logins[it.loginId]?.isRead == true } }
+    }
+
+    /**
+     * Whether an event of [account] that is not here may only be unread: the device could not read all
+     * it keeps of the login, or has yet to read the account in full again.
+     */
+    internal suspend fun mayBeUnread(account: AccountKey): Boolean {
+        val state = copy.read()
+        if (account in state.accounts) return wholeCopyOf(setOf(account)) == null
+        return state.loginsUnread || state.logins[account.loginId]?.unread == true
     }
 
     /** Whether a change waits to reach its server, also one still held for Undo. */
@@ -88,8 +94,14 @@ class DeviceCalendars(
         copy.state.value.waiting
             .isNotEmpty()
 
-    /** How many changes of [loginId] never reached its server, which removing it would lose. */
-    suspend fun waitingCount(loginId: String): Int = copy.read().waiting.count { it.loginId == loginId }
+    /**
+     * How many changes of [loginId] never reached its server, which removing it would lose: those
+     * that wait, and the refused events whose text is still offered again.
+     */
+    suspend fun waitingCount(loginId: String): Int {
+        val state = copy.read()
+        return state.waiting.count { it.loginId == loginId } + state.refusedForms.count { it.loginId == loginId }
+    }
 
     /**
      * Runs [block] with the calls for [account], for work that needs its server and so cannot wait
@@ -124,3 +136,20 @@ class DeviceCalendars(
         copy.update { it.withoutLogin(loginId) }
     }
 }
+
+/** The accounts whose events the device has yet to read in full, such as during a first sync. */
+suspend fun DeviceCalendars.unreadAccounts(): Set<AccountKey> =
+    copy
+        .read()
+        .accounts.keys
+        .filterTo(mutableSetOf()) { mayBeUnread(it) }
+
+/** Whether the events of [account] were read in full and show: only then does it have a saved state. */
+private suspend fun LoginGuard.hasEventState(
+    cache: CalendarCache,
+    account: AccountKey,
+): Boolean =
+    sessionWhileSaved(account.loginId) { session ->
+        // A commit saves the state before it shows the events, so this waits for it to end.
+        session.commit { cache.readValue(account.loginId, eventStateName(account.accountId)) != null }
+    } == true

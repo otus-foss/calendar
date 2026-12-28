@@ -92,13 +92,21 @@ The event page closes when its event is deleted elsewhere while the page is open
 user's answer it shows the invitation page, also for an [invitation that is only in a
 mail](invitations.md#invitations-that-are-only-in-a-mail). After the answer it shows the event, and on someone else's event the
 answer bar takes the place of the edit bar. The event form stays open over a deleted event, and Save makes it again
-as a new one, without its guests; one time of a series that goes on comes back alone.
+as a new one, without its guests; one time of a series that goes on comes back alone. A rule the app cannot make
+comes back with it, and where that rule would mean something else, such as after the date changed, Save waits until
+another repeat is picked. A line above the bar then says "This repeat can't be saved again", and its Change repeat
+opens the repeats.
 
 Another device can change an event while a question or a form is open here. Saving puts only the user's own changes
 over the event as it is by then, so a guest taken off elsewhere stays off. What is asked follows the event too: one that
 became a series asks which of its events a change is for, and a change that nobody was asked about never goes to a whole
 series. When a series is ended elsewhere, only its first date stays. A change or deletion of another date, picked before
-that, leaves the one that stays alone, and the form makes the date again as a new event, without its guests.
+that, leaves the one that stays alone, and the form makes the date again as a new event, without its guests. A
+deletion of one date is refused when the series was moved meanwhile, since that date cannot be told any more.
+
+An open page follows its date when another device moves the whole series in time, or splits it with "This and future
+events" and links the two parts, as Otus does. An event that is missing counts as deleted only once its account has
+been read in full; until then the page and the form wait.
 
 A new event never moves to another account by itself. When its calendar is gone it takes the default of the same
 account. When the account is gone too, or the device could not read it, the calendar chip says "None" and Save waits
@@ -127,6 +135,9 @@ shown, and hidden, and its open page follows it to the key the server gives it. 
 its CSS name; any other color a server sends shows as the nearest of the eight and is kept until the
 user picks one. New calendar is offered while some account's calendars capability says
 `mayCreateCalendar`.
+
+Where the app asks for a calendar, a row whose name another row also has says under it whose it is: the account's
+name, or the account's address when the account names match too.
 
 A default calendar picked in Settings is saved on the device and as its account's default on the
 server, and goes back on both if the server refuses it, also when the refusal comes later (see

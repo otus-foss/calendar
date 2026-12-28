@@ -8,12 +8,16 @@ import com.otusfoss.calendar.core.events.data.listed
 import com.otusfoss.calendar.core.events.data.rule
 import com.otusfoss.calendar.core.events.data.stored
 import com.otusfoss.calendar.core.events.data.text
+import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.Repeat
 import com.otusfoss.calendar.core.events.domain.RepeatUnit
 import com.otusfoss.calendar.core.events.domain.SeriesScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -97,5 +101,50 @@ class SeriesMovingTest {
             assertEquals(moved, draft.form.repeat)
             assertEquals(draft, restored)
             assertEquals(moved, repository.details(repository.listed()[1].key).repeat)
+        }
+
+    /** Saves what [change] makes of the form of [date], and says which time the page of it then shows. */
+    private suspend fun StoredEventRepository.pageAfter(
+        date: Occurrence,
+        scope: SeriesScope,
+        change: EventForm.() -> EventForm,
+    ): LocalDateTime? {
+        val details = details(date.key)
+        val draft = FormDraft.editing(details).edited(change)
+        save(draft.eventDraft(date.key, date.calendar, details), scope)
+        return event(date.key)
+            .first()
+            ?.occurrence
+            ?.time
+            ?.start
+    }
+
+    // The second date is moved to a Thursday by hand, and goes back when all dates change.
+    @Test
+    fun thePageOfAMovedDateFollowsItWhenAllEventsChange() =
+        runTest {
+            events.server.putEvent(stored("S", extra = arrayOf(rule("weekly"))), "s")
+            val repository = with(events) { synced() }
+            val onThursday = LocalDate(2026, 10, 22)
+            repository.pageAfter(repository.listed()[1], SeriesScope.This) { movedTo(onThursday) }
+            val page = repository.listed()[1]
+
+            val later = repository.pageAfter(page, SeriesScope.All) { startingAt(LocalTime(13, 0)) }
+
+            assertEquals(LocalDateTime(2026, 10, 21, 13, 0), later)
+        }
+
+    @Test
+    fun thePageOfAMovedDateShowsNoOtherDateAfterAWeeksMove() =
+        runTest {
+            events.server.putEvent(stored("S", extra = arrayOf(rule("weekly"))), "s")
+            val repository = with(events) { synced() }
+            val onThursday = LocalDate(2026, 10, 22)
+            repository.pageAfter(repository.listed()[1], SeriesScope.This) { movedTo(onThursday) }
+            val page = repository.listed()[1]
+
+            val nextWeek = repository.pageAfter(page, SeriesScope.All) { movedTo(LocalDate(2026, 10, 29)) }
+
+            assertEquals(LocalDateTime(2026, 10, 28, 9, 30), nextWeek)
         }
 }

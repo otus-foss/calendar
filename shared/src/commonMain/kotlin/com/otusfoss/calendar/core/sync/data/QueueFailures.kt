@@ -72,6 +72,11 @@ internal class QueueTries(
         counts = counts + (key to count)
         return count >= maxTries
     }
+
+    /** Forgets the keys that are not in [waiting], since what left the queue is not tried again. */
+    fun keep(waiting: Set<String>) {
+        counts = counts.filterKeys { it in waiting }
+    }
 }
 
 /** How often a change may fail without a clear answer before the queue drops it. */

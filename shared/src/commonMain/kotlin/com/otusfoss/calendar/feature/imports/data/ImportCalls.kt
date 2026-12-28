@@ -17,6 +17,9 @@ internal suspend fun CalendarAccountCalls.parsedEvents(file: ByteArray): List<Ca
 
 /** Saves new [events], at most `setBatch` at once, without telling the people in them. */
 internal suspend fun CalendarAccountCalls.createEvents(events: List<JsonObject>): SetResult {
-    val create = events.withIndex().associate { (index, event) -> "$CREATION$index" to event }
+    val create = events.withIndex().associate { (index, event) -> creationId(index) to event }
     return connection.call(SetMethod(CalendarEventType, accountId, create = create))
 }
+
+/** The id a set of new events names the one at [index] by. */
+internal fun creationId(index: Int) = "$CREATION$index"

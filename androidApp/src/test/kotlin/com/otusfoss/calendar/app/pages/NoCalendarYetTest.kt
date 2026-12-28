@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.app.pages
 
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -30,6 +31,8 @@ class NoCalendarYetTest {
 
     private val server = EventServer(withCalendar = false)
 
+    private val file = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+
     private fun start(): CalendarServices {
         val url = "https://cal.studio.test/.well-known/jmap"
         val logins =
@@ -42,19 +45,51 @@ class NoCalendarYetTest {
         val services = CalendarServices(logins) { JmapClient(server.engine) }
         val firstRun = firstRunDone()
         compose.show { App(services = services, firstRun = firstRun) }
-        compose.runOnUiThread { services.work.launch { services.reminderSources.sync.refresh() } }
-        compose.waitFor { services.reminderSources.sync.status.value.loaded }
+        sync(services)
+        compose.waitFor {
+            services.reminderSources.sync.status.value
+                .run { loaded || problem != null }
+        }
         return services
+    }
+
+    private fun sync(services: CalendarServices) {
+        compose.runOnUiThread { services.work.launch { services.reminderSources.sync.refresh() } }
+    }
+
+    private fun open(services: CalendarServices) {
+        compose.runOnUiThread {
+            services.imports.open { listOf(PickedFile("Family.ics", file.encodeToByteArray())) }
+        }
+    }
+
+    private fun stepUntil(matcher: SemanticsMatcher) =
+        compose.waitFor {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+        }
+
+    @Test
+    fun aFileOpenedOfflineWaitsForTheCalendars() {
+        server.offline = true
+        val services = start()
+
+        // Stepped by hand: a timed toast keeps Compose busy until it is gone, and time that ran ahead
+        // would end the wait for the account list before the list had its turn.
+        compose.mainClock.autoAdvance = false
+        open(services)
+        stepUntil(hasText("Couldn't load calendars"))
+
+        server.offline = false
+        sync(services)
+        stepUntil(hasText("Import calendars"))
     }
 
     @Test
     fun aFileIsOfferedANewCalendar() {
-        val file = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
         val services = start()
 
-        compose.runOnUiThread {
-            services.imports.open { listOf(PickedFile("Family.ics", file.encodeToByteArray())) }
-        }
+        open(services)
 
         compose.waitForNode(hasText("Import calendars"))
         compose.onNodeWithText("New calendar").assertExists()

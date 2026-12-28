@@ -64,6 +64,20 @@ class EventDeletingTest {
             assertEquals(1, server.events.size)
         }
 
+    @Test
+    fun anUndoneEndOfASeriesStaysUndoneAfterAMoveMadeMeanwhile() =
+        runTest {
+            weekly()
+            val repository = with(events) { synced() }
+            val held = repository.delete(repository.listed()[1].key, SeriesScope.Following)
+            repository.edit(repository.listed()[0]) { it.copy(time = hour(14, hour = 14)) }
+
+            held.undo()
+
+            assertEquals(listOf(14, 21, 28), repository.days())
+            assertEquals(false, "until" in server.events.getValue("s")["recurrenceRule"].toString())
+        }
+
     // Its scope was asked before another device ended the series, which keeps the first date.
     @Test
     fun aDateThatWentWithItsSeriesLeavesTheMeetingThatStays() =
@@ -181,5 +195,26 @@ class EventDeletingTest {
             repository.delete(key).send()
 
             assertEquals(ChangeResult.Saved, repository.delete(key, SeriesScope.This).send())
+        }
+
+    // The one date left lies more than a century after the start of its series.
+    @Test
+    fun deletingAnAddedDateLongAfterTheStartLeavesTheOthers() =
+        runTest {
+            val excluded = JsonObject(mapOf("excluded" to flag(true)))
+            val added = JsonObject(emptyMap())
+            val dates =
+                mapOf(
+                    "1920-01-05T09:30:00" to excluded,
+                    "2026-10-14T09:30:00" to added,
+                    "2026-10-21T09:30:00" to added,
+                )
+            val overrides = "recurrenceOverrides" to JsonObject(dates)
+            server.putEvent(stored("Visit", "1920-01-05T09:30:00", extra = arrayOf(overrides)), "v")
+            val repository = with(events) { synced() }
+
+            repository.delete(repository.listed()[0].key, SeriesScope.This).send()
+
+            assertEquals(listOf(21), repository.days())
         }
 }

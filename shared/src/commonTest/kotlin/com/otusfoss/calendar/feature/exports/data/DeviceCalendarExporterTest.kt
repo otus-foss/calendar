@@ -1,8 +1,12 @@
 package com.otusfoss.calendar.feature.exports.data
 
+import com.otusfoss.calendar.core.cache.CacheWrite
+import com.otusfoss.calendar.core.cache.CalendarCache
+import com.otusfoss.calendar.core.cache.InMemoryCalendarCache
 import com.otusfoss.calendar.core.calendars.data.StoredCalendarRepository
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
+import com.otusfoss.calendar.core.sync.data.eventStateName
 import com.otusfoss.calendar.feature.exports.domain.CalendarExport
 import com.otusfoss.calendar.feature.exports.domain.ExportedFileType
 import com.otusfoss.calendar.testing.ALEX_ACCOUNT
@@ -13,6 +17,8 @@ import com.otusfoss.calendar.testing.alexEvent
 import com.otusfoss.calendar.testing.event
 import com.otusfoss.calendar.testing.start
 import com.otusfoss.calendar.testing.titled
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.coroutines.EmptyCoroutineContext
@@ -66,6 +72,28 @@ class DeviceCalendarExporterTest {
         }
 
     @Test
+    fun anExportWaitsForEventsThatAreBeingSaved() =
+        runTest {
+            val cache = PausingCache()
+            val slow = TestDevice(cache = cache)
+            val devices = start(slow).also { it.sync.refresh() }
+            val shared = slow.alex.account("b", "nina@cal.test", own = false)
+            shared.addCalendar("Team", "team")
+            shared.putEvent(event("Planning", calendar = "team"))
+            slow.alex.sessionState++
+            cache.pauseAfter = eventStateName("b")
+            val sync = async { devices.sync.refresh() }
+            cache.paused.await()
+
+            val export = async { devices.export(CalendarKey(ALEX_ACCOUNT.copy(accountId = "b"), "team")) }
+            testScheduler.runCurrent()
+            cache.resume.complete(Unit)
+            sync.await()
+
+            assertEquals(1, assertNotNull(export.await()).events)
+        }
+
+    @Test
     fun aSharedCalendarTheUserCannotChangeIsExportedToo() =
         runTest {
             val shared = device.alex.account("b", "nina@cal.test", own = false)
@@ -115,4 +143,22 @@ class DeviceCalendarExporterTest {
             assertNull(devices.export(NINA_HOME))
             assertNull(devices.export())
         }
+}
+
+/** Holds the write that first saves [pauseAfter], before what it saved shows. */
+private class PausingCache(
+    private val cache: CalendarCache = InMemoryCalendarCache(),
+) : CalendarCache by cache {
+    var pauseAfter: String? = null
+    val paused = CompletableDeferred<Unit>()
+    val resume = CompletableDeferred<Unit>()
+
+    override suspend fun write(
+        loginId: String,
+        changes: CacheWrite.() -> Unit,
+    ) {
+        cache.write(loginId, changes)
+        val name = pauseAfter ?: return
+        if (cache.value(loginId, name) != null && paused.complete(Unit)) resume.await()
+    }
 }

@@ -1,9 +1,12 @@
 package com.otusfoss.calendar.feature.search.presentation.components
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -47,30 +50,41 @@ private fun PeopleSheet(
     state: SearchState,
     onDismiss: () -> Unit,
 ) {
-    var picked by rememberSaveable { mutableStateOf(state.query.people.map { it.email }) }
+    // An address is the same person however it is capitalized, so picks are kept in lower case.
+    var picked by rememberSaveable { mutableStateOf(state.query.people.map { it.email.lowercase() }) }
     var text by rememberSaveable { mutableStateOf("") }
     // Picked people stay listed, so they can be unticked, also once no event has them.
-    val people = (state.everyone.orEmpty() + state.query.people).distinctBy { it.email.lowercase() }
-    val matches = people.filter { it.label.contains(text.trim(), true) || it.email.contains(text.trim(), true) }
+    val people =
+        remember(state.everyone, state.query.people) {
+            (state.everyone.orEmpty() + state.query.people).distinctBy { it.email.lowercase() }
+        }
+    val matches =
+        remember(people, text) {
+            people.filter { it.label.contains(text.trim(), true) || it.email.contains(text.trim(), true) }
+        }
     ListSheet(
         SearchFilter.People.title,
         onDismiss,
         done =
             UiAction("Done", onClick = {
-                val chosen = people.filter { it.email in picked }.toSet()
+                val chosen = people.filter { it.email.lowercase() in picked }.toSet()
                 state.narrow { copy(people = chosen) }
                 onDismiss()
             }),
         onClear = { picked = emptyList() },
         search = { PickerSearch(text, { text = it }, "Search people") },
+        scrolls = true,
     ) {
         // Empty until everyone is read, so the list never flashes "No people yet".
         Collapsible(expanded = state.everyone != null) {
-            Column {
-                if (matches.isEmpty()) SheetFootnote(if (people.isEmpty()) "No people yet" else "No matches")
-                matches.forEach { person ->
-                    val on = person.email in picked
-                    PersonRow(person, on) { picked = if (on) picked - person.email else picked + person.email }
+            LazyColumn(Modifier.fillMaxWidth()) {
+                if (matches.isEmpty()) {
+                    item { SheetFootnote(if (people.isEmpty()) "No people yet" else "No matches") }
+                }
+                items(matches, key = { it.email.lowercase() }) { person ->
+                    val address = person.email.lowercase()
+                    val on = address in picked
+                    PersonRow(person, on) { picked = if (on) picked - address else picked + address }
                 }
             }
         }
@@ -132,14 +146,15 @@ private fun DaysSheet(
         },
         scrolls = true,
     ) {
+        val weekStart = firstDayOfWeek(dates.localeIdentifier)
         DateRangePicker(
             start,
             end,
             dates,
             latest = LocalDate(today.year + YEARS_AHEAD, LAST_MONTH, LAST_DAY),
             shortcuts =
-                dayChoices(today, firstDayOfWeek(dates.localeIdentifier))
-                    .map { DateShortcut(it.label, it.days.start, it.days.endInclusive) },
+                dayChoices(today, weekStart).map { DateShortcut(it.label, it.days.start, it.days.endInclusive) },
+            weekStart = weekStart,
         ) { first, last ->
             start = first
             end = last

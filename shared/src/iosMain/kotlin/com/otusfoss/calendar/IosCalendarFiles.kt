@@ -3,6 +3,7 @@ package com.otusfoss.calendar
 import com.otusfoss.calendar.feature.imports.domain.CalendarFilePicker
 import com.otusfoss.calendar.feature.imports.domain.MAX_FILE_BYTES
 import com.otusfoss.calendar.feature.imports.domain.PickedFile
+import com.otusfoss.calendar.feature.imports.domain.readWithinLimit
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
@@ -11,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSData
+import platform.Foundation.NSDataReadingMappedIfSafe
 import platform.Foundation.NSURL
 import platform.Foundation.dataWithContentsOfURL
 import platform.UIKit.UIApplication
@@ -36,7 +38,7 @@ internal class IosCalendarFiles : CalendarFilePicker {
         screen.presentViewController(picker, animated = true, completion = null)
         val urls = delegate.picked.await()
         picking = null
-        return withContext(Dispatchers.IO) { urls.map(::readFile) }
+        return withContext(Dispatchers.IO) { readWithinLimit(urls, ::readFile) }
     }
 }
 
@@ -63,19 +65,28 @@ internal class PickerDelegate :
     }
 }
 
-/** Reads the file at [url], also one another app shares from its own folder. */
-internal fun readFile(url: NSURL): PickedFile {
+/**
+ * Reads the file at [url], also one another app shares from its own folder; without its bytes when it
+ * holds more than [limit].
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal fun readFile(
+    url: NSURL,
+    limit: Int = MAX_FILE_BYTES,
+): PickedFile {
     val scoped = url.startAccessingSecurityScopedResource()
     try {
-        return PickedFile(url.lastPathComponent.orEmpty(), NSData.dataWithContentsOfURL(url)?.copied())
+        // Mapped rather than loaded, so a huge file is measured before it takes any memory.
+        val data = NSData.dataWithContentsOfURL(url, options = NSDataReadingMappedIfSafe, error = null)
+        return PickedFile(url.lastPathComponent.orEmpty(), data?.copied(limit))
     } finally {
         if (scoped) url.stopAccessingSecurityScopedResource()
     }
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun NSData.copied(): ByteArray? {
-    if (length > MAX_FILE_BYTES.toULong()) return null
+private fun NSData.copied(limit: Int): ByteArray? {
+    if (length > limit.toULong()) return null
     val copy = ByteArray(length.toInt())
     if (copy.isNotEmpty()) copy.usePinned { memcpy(it.addressOf(0), bytes, length) }
     return copy

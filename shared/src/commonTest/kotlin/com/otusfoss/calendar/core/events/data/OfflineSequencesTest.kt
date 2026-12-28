@@ -4,6 +4,7 @@ import com.otusfoss.calendar.core.events.domain.EventDraft
 import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.people.domain.Person
+import com.otusfoss.calendar.testing.FakeAccount
 import com.otusfoss.calendar.testing.asStored
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -13,6 +14,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /**
  * Whatever two changes of one series are made after each other without a connection, the server ends
@@ -86,14 +88,22 @@ class OfflineSequencesTest {
             val shown = repository.shown()
 
             events.device.alex.offline = false
-            events.calendars.sendWaiting()
+            val left = events.calendars.sendWaiting()
             events.calendars.sync.refresh()
+            assertFalse(left || events.calendars.hasWaiting, "changes still wait to be sent")
 
-            val sent = repository.shown()
+            val sent = fresh(events.server).shown()
             val names = sequence.joinToString(", then ") { it.name }
             if (sent != shown) difference = "$names\n  shown $shown\n  sent  $sent"
         }
         return difference
+    }
+
+    /** Another device that reads what [server] holds. */
+    private suspend fun TestScope.fresh(server: FakeAccount): StoredEventRepository {
+        val other = EventsDevice()
+        server.events.forEach { (id, event) -> other.server.putEvent(event, id) }
+        return with(other) { synced() }
     }
 
     private fun weekly(second: Map<String, JsonElement>): JsonObject {

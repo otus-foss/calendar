@@ -84,7 +84,8 @@ fun CalendarSidebar(
         state.listed.forEach { AccountCalendars(it, state.captioned, actions.onShownChange) }
     }
     if (picking) {
-        AccountScopeSheet(content, state.chosen?.key, actions.onPickAccount, onDismiss = { picking = false })
+        // A chosen account that is not there marks no row, as neither shows.
+        AccountScopeSheet(content, content.chosen, actions.onPickAccount, onDismiss = { picking = false })
     }
 }
 

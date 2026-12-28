@@ -15,13 +15,37 @@ internal fun CopyState.withDependents(ids: Set<String>): Set<String> {
         found = waiting.filter { it.id !in goneIds && (it.needs in goneIds || it.ref in unmade) }
         gone = gone + found
     }
-    return gone.mapTo(HashSet()) { it.id }
+    val all = gone.mapTo(HashSet()) { it.id }
+    // Also the end of a series that goes only because its new series does.
+    val cut = carryingCut(all) - all
+    return if (cut.isEmpty()) all else withDependents(all + cut)
 }
 
-/** With [changes] at the end of the queue. A login that was removed takes none. */
+/**
+ * The later changes that write the rule of a series one of [ids] ends, as it was with that end in it.
+ * Without the ending they would still end it.
+ */
+internal fun CopyState.carryingCut(ids: Set<String>): Set<String> =
+    waiting
+        .filter { it.id in ids && it.endsSeries }
+        .flatMap { cut -> waiting.takeLastWhile { it.id != cut.id }.filter { it.eventKey == cut.eventKey } }
+        .filter { it.writesRule }
+        .mapTo(HashSet()) { it.id }
+
+private val WaitingChange.endsSeries: Boolean get() = (action as? ChangeAction.Update)?.endsBefore != null
+
+private val WaitingChange.writesRule: Boolean
+    get() = !endsSeries && "recurrenceRule" in (action as? ChangeAction.Update)?.patch.orEmpty()
+
+/**
+ * With [changes] at the end of the queue. A login that was removed takes none. An event that one of
+ * them writes to is no longer only what an earlier save made, so no refusal of that save deletes it.
+ */
 internal fun CopyState.adding(changes: List<WaitingChange>): CopyState {
     val unknown = changes.filter { it.loginId !in logins }.mapTo(HashSet()) { it.id }
-    val next = copy(waiting = waiting + changes)
+    val written = changes.mapTo(HashSet()) { it.ref }
+    val before = waiting.map { it.copy(onRefusal = it.onRefusal.filterNot { delete -> delete.ref in written }) }
+    val next = copy(waiting = before + changes)
     return if (unknown.isEmpty()) next else next.refusing(unknown)
 }
 
@@ -63,27 +87,6 @@ internal fun CopyState.naming(
         names = names + (account to mine),
         events = if (known in events) events - known else events,
     )
-}
-
-/** Marks the change [id] as gone out. A create notes what its account already had, which it cannot be. */
-internal fun CopyState.markingSent(id: String): CopyState =
-    copy(waiting = waiting.map { if (it.id == id && !it.sent) markedSent(it) else it })
-
-private fun CopyState.markedSent(change: WaitingChange): WaitingChange {
-    val create = change.action as? ChangeAction.Create ?: return change.copy(sent = true)
-    val had =
-        when (change.kind) {
-            ObjectKind.Event -> {
-                events
-                    .filter { (key, event) -> key.account == change.account && event.uid == change.uid() }
-                    .mapNotNull { it.value.id }
-            }
-
-            ObjectKind.Calendar -> {
-                calendars.keys.filter { it.account == change.account }.map { it.id }
-            }
-        }
-    return change.copy(sent = true, action = create.copy(knownIds = had.toSet()))
 }
 
 /** After the server named the calendar [create] made: what waits for it goes by [serverId]. */

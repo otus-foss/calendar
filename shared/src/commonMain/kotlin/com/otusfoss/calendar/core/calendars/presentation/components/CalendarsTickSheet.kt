@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
+import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.core.calendars.domain.calendars
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.folders.elements.FolderColorSwatch
@@ -37,7 +38,7 @@ internal fun CalendarsTickSheet(
     needsOne: Boolean = false,
 ) {
     var ticked by rememberSaveable { mutableStateOf(initial.map { it.toString() }) }
-    val chosen = accounts.calendars.map { it.key }.filter { it.toString() in ticked }
+    val chosen = accounts.calendars.filter { calendar -> calendar.ticks.any(ticked::contains) }.map { it.key }
     ListSheet(
         title,
         onDismiss,
@@ -48,15 +49,18 @@ internal fun CalendarsTickSheet(
         accounts.forEach { account ->
             RowCaption(account.name, Modifier.sheetRowInset())
             account.calendars.forEach { calendar ->
-                val key = calendar.key.toString()
-                val on = key in ticked
+                val on = calendar.key in chosen
                 PickRow(
                     calendar.name,
                     null,
                     PickMark(on, multiple = true, style = PickStyle.Check),
-                    { ticked = if (on) ticked - key else ticked + key },
+                    { ticked = if (on) ticked - calendar.ticks else ticked + calendar.key.toString() },
                 ) { FolderColorSwatch(FolderColor.nearest(calendar.color), size = Sizes.calendarDot) }
             }
         }
     }
 }
+
+/** How a tick can name this calendar: by its key, or by the one it had before the server gave it that. */
+private val UserCalendar.ticks: Set<String>
+    get() = listOfNotNull(key, formerKey).map { it.toString() }.toSet()

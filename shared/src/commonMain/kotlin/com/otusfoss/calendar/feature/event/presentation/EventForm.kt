@@ -67,7 +67,7 @@ data class EventForm(
 
     /** Ends at [time]: on the end date where the form shows one, else on the first day or the next. */
     fun endingAt(time: LocalTime): EventForm =
-        if (showsEndDate) copy(to = time) else copy(last = first, to = time).onItsLastDay()
+        (if (showsEndDate) copy(to = time) else copy(last = first, to = time)).onItsLastDay()
 
     /** Turns all day [on] or off. A new event keeps the default reminder only while it has a time. */
     fun withAllDay(
@@ -132,8 +132,9 @@ data class EventForm(
                     reminders = details.reminders,
                     reminderPicked = true,
                 )
-            val last = if (time.spansDays) time.end.date else first
-            return if (time.allDay) whole else whole.copy(from = time.start.time, to = time.end.time, last = last)
+            // One without a length opens as long as it counts; left alone, its stored time stays.
+            val end = if (time.end > time.start) time.end else time.start.after(NO_LENGTH)
+            return if (time.allDay) whole else whole.between(time.start, end)
         }
     }
 }
@@ -152,6 +153,7 @@ private fun Repeat.moved(
 private fun LocalDateTime.instant() = toInstant(TimeZone.UTC)
 
 private val NEW_LENGTH = 30.minutes
+private val NO_LENGTH = 15.minutes
 
 /** The times an all-day event gets when its all day is turned off. */
 private val ALL_DAY_FROM = LocalTime(ALL_DAY_HOUR, 0)

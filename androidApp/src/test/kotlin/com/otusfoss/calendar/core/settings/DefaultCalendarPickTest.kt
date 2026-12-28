@@ -2,6 +2,7 @@ package com.otusfoss.calendar.core.settings
 
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
+import com.otusfoss.calendar.core.calendars.domain.UserCalendar
 import com.otusfoss.calendar.core.settings.domain.CalendarSettings
 import com.otusfoss.calendar.core.settings.domain.DefaultCalendarPick
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
@@ -60,6 +61,31 @@ class DefaultCalendarPickTest {
             assertEquals(personal, settings.settings.value.defaultCalendar)
             assertEquals(emptyList<CalendarKey?>(), settings.settings.value.earlierDefaults)
         }
+
+    @Test
+    fun twoRefusalsLeadBackToTheConfirmedDefault() =
+        runTest {
+            val family = CalendarKey(SampleCalendars.home, "family")
+            val before =
+                SampleCalendars.accounts.map {
+                    if (it.key != SampleCalendars.home) it else it.copy(calendars = it.calendars + extra(family))
+                }
+            calendars.accounts.value = before
+            val pick = following()
+
+            pick(gallery)
+            pick(family)
+            // The server of the second pick answers first and refuses; the first one still waits.
+            calendars.accounts.value = listOf(calendars.accounts.value!!.first(), before.last())
+            runCurrent()
+            assertEquals(gallery, settings.settings.value.defaultCalendar)
+            calendars.accounts.value = before
+            runCurrent()
+
+            assertEquals(personal, settings.settings.value.defaultCalendar)
+        }
+
+    private fun extra(key: CalendarKey) = UserCalendar(key, "Family")
 
     /** Starts to follow the answers, and returns what picks a calendar and sends it. */
     private fun TestScope.following(): suspend (CalendarKey) -> Unit {

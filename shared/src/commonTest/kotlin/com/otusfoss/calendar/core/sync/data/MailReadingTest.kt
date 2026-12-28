@@ -49,6 +49,19 @@ class MailReadingTest {
         }
 
     @Test
+    fun aServerWithFewCallsPerRequestGetsTheMailsAskedForOnTheirOwn() =
+        runTest {
+            server.callLimit = 6
+            mail.invite("Fair")
+            val calendars = synced()
+            server.requests.clear()
+
+            calendars.sync.refresh()
+
+            assertEquals(listOf(5, 2), server.requests.map { it.size })
+        }
+
+    @Test
     fun onlyANewCalendarFileIsOpened() =
         runTest {
             val calendars = synced()
@@ -96,6 +109,15 @@ class MailReadingTest {
         }
 
     @Test
+    fun theFirstReadGoesBackNinetyDays() =
+        runTest {
+            mail.receive(mailed(invitation("89 days old"), "inside"), from = RUBY, at = "2025-12-03T08:00:00Z")
+            mail.receive(mailed(invitation("91 days old"), "outside"), from = RUBY, at = "2025-12-01T08:00:00Z")
+
+            assertEquals(setOf("89 days old"), synced().listed())
+        }
+
+    @Test
     fun whenTheServerLostTrackTheRecentMailsAreReadAgain() =
         runTest {
             val lost = mail.invite("Deleted since", uid = "u1")
@@ -111,14 +133,18 @@ class MailReadingTest {
         }
 
     @Test
-    fun moreChangesThanOnePageBringOnlyTheNewestMails() =
+    fun moreMailsThanOneCallTakesAreAllRead() =
         runTest {
             server.objectLimit = 2
+            repeat(3) { mail.invite("Invitation $it", uid = "u$it") }
             val calendars = synced()
-            repeat(5) { mail.invite("Invitation $it", uid = "u$it") }
+            assertEquals(3, calendars.listed().size)
+
+            (3..7).forEach { mail.invite("Invitation $it", uid = "u$it") }
+            calendars.sync.refresh()
             calendars.sync.refresh()
 
-            assertEquals(2, calendars.listed().size)
+            assertEquals(8, calendars.listed().size)
         }
 
     @Test

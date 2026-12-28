@@ -2,6 +2,7 @@ package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.sync.domain.HeldChange
+import com.otusfoss.calendar.core.sync.domain.ImpossibleChange
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
@@ -17,10 +18,18 @@ internal class ChangeQueue(
     suspend fun save(make: (CopyState) -> List<WaitingChange>): ChangeResult = send(add(make))
 
     /** Queues what [make] returns, held back until the user can no longer undo it. */
-    suspend fun hold(make: (CopyState) -> List<WaitingChange>): HeldChange = Held(add(make))
+    suspend fun hold(make: (CopyState) -> List<WaitingChange>): HeldChange {
+        val added = add(make)
+        // What the device could not save never shows, so there is nothing to take back.
+        val unsaved = copy.state.value.resultOf(added.map { it.id }) == ChangeResult.Refused
+        return if (unsaved) ImpossibleChange else Held(added)
+    }
 
-    /** Sends everything that may go. True when some still wait for the network or the server. */
-    suspend fun sendWaiting(): Boolean = sender.send().retry
+    /**
+     * Sends everything that may go. True when some still wait for the network or the server, which
+     * the caller tries again itself.
+     */
+    suspend fun sendWaiting(): Boolean = sender.send(run = SendRun(asksAgain = false)).retry
 
     private suspend fun add(make: (CopyState) -> List<WaitingChange>): List<WaitingChange> {
         var added = emptyList<WaitingChange>()
@@ -57,7 +66,9 @@ internal class ChangeQueue(
         override suspend fun undo() {
             copy.update { state ->
                 val held = state.waiting.filter { it.id in ids && it.held }.mapTo(HashSet()) { it.id }
-                state.takingBack(state.withDependents(held)).copy(awaited = state.awaited - ids)
+                // A change made of the series as the held one had ended it cannot stand, which is told.
+                val told = state.refusing(state.carryingCut(held))
+                told.takingBack(told.withDependents(held)).copy(awaited = told.awaited - ids)
             }
             // What waited behind the held change may go now.
             sender.send(changes.mapTo(HashSet()) { it.loginId })

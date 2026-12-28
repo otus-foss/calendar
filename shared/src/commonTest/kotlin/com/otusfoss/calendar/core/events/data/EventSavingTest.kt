@@ -73,6 +73,22 @@ class EventSavingTest {
         }
 
     @Test
+    fun invitingSomeoneKeepsTheUsersOtherAddressAmongTheGuests() =
+        runTest {
+            server.addresses = listOf("alex@cal.test", "other@cal.test")
+            val guests = people(organizer("alex@cal.test"), guest("other@cal.test", "accepted"))
+            server.putEvent(stored("Review", extra = arrayOf(guests)), "r")
+            val repository = with(events) { synced() }
+
+            repository.edit(repository.titled("Review")) { it.copy(people = listOf(nina)) }
+
+            assertEquals(
+                listOf("alex@cal.test", "other@cal.test", "nina@home.test"),
+                repository.details(repository.titled("Review").key).people.map { it.person.email },
+            )
+        }
+
+    @Test
     fun savingWhatIsThereSendsNothing() =
         runTest {
             server.putEvent(stored("Change", "2026-10-25T02:30:00"))
@@ -257,5 +273,20 @@ class EventSavingTest {
                     ?.account
                     ?.accountId,
             )
+        }
+
+    @Test
+    fun anEventOfTwoCalendarsMovesToTheOneThatIsPicked() =
+        runTest {
+            server.addCalendar("Work", "work")
+            val both = JsonObject(mapOf("home" to flag(true), "work" to flag(true)))
+            server.putEvent(stored("Talk", extra = arrayOf("calendarIds" to both)), "t")
+            val repository = with(events) { synced() }
+            val talk = repository.titled("Talk")
+            val other = if (talk.calendar.id == "home") "work" else "home"
+
+            repository.edit(talk) { it.copy(calendar = it.calendar.copy(id = other)) }
+
+            assertEquals(JsonObject(mapOf(other to flag(true))), serverEvent("t")["calendarIds"])
         }
 }

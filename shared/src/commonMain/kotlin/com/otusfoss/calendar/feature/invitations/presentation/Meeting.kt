@@ -4,6 +4,7 @@ import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.EventDraft
 import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
+import com.otusfoss.calendar.core.events.domain.toDraft
 import com.otusfoss.calendar.core.people.domain.Attendee
 import com.otusfoss.calendar.core.people.domain.Availability
 import com.otusfoss.calendar.core.people.domain.Person
@@ -11,14 +12,23 @@ import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.calendar.feature.invitations.domain.applyInviteChanges
 import com.otusfoss.calendar.feature.invitations.domain.attendance
 import com.otusfoss.calendar.feature.invitations.domain.freeTimes
+import com.otusfoss.calendar.feature.invitations.domain.isSameDateAs
 import com.otusfoss.calendar.feature.invitations.domain.ownBusyTimes
 import com.otusfoss.calendar.feature.invitations.domain.typedPeople
 import com.otusfoss.calendar.feature.invitations.domain.without
+import com.otusfoss.core.dateformat.DateFormatter
 
 private fun EventDetails.guests(): List<Attendee> = people.filterNot { it.me || it.organizer }
 
 /** Who was invited before this page, without the user. */
 internal fun EventDetails.invited(): List<Person> = guests().map { it.person }
+
+/** The calendar address of each guest whose email is another one, both in lowercase. */
+internal fun EventDetails.calendarAddresses(): Map<String, String> =
+    guests()
+        .mapNotNull { guest ->
+            guest.calendarAddress?.let { guest.person.email.lowercase() to it.lowercase() }
+        }.toMap()
 
 /**
  * The meeting as the invite page shows it: with the people in "To", at the time picked. [asked] is
@@ -37,13 +47,19 @@ internal class Meeting(
 
     /** The user's other events in their column. Whole-day ones would fill it beside a timed meeting. */
     private val others =
-        occurrences.filter { it.identity != event.identity && (event.time.allDay || !it.time.allDay) }
+        occurrences
+            .filter { it.counted && !it.isSameDateAs(event) }
+            .filter { event.time.allDay || !it.time.allDay }
     private val own = ownBusyTimes(occurrences, event)
     private val known =
-        asked.orEmpty().without(
-            occurrences.filter { it.identity == event.identity }.map { it.time }.toSet() + event.time,
-            details.guests(),
-        )
+        asked
+            .orEmpty()
+            // A guest who was taken off the line again keeps their answer here, and no longer counts.
+            .filterKeys { it in state.people }
+            .without(
+                occurrences.filter { it.isSameDateAs(event) }.map { it.time }.toSet() + event.time,
+                details.guests(),
+            )
 
     val time: EventTime = state.moved ?: event.time
     val attendance = attendance(time, own, state.people, known)
@@ -71,29 +87,25 @@ internal class Meeting(
     /** Whether sending asks someone to come: someone new, or everyone to another time. */
     val invites: Boolean
         get() {
-            val there = invited.map { it.email.lowercase() }
+            val there = invited.map { it.email.lowercase() } + details.calendarAddresses().values
             val coming = (sending + state.typedNewcomers).map { it.email.lowercase() }
             return state.moved != null || !there.containsAll(coming)
         }
 
+    /** Whether sending tells anyone. A server says nothing about a single event that has ended. */
+    val delivers: Boolean get() = invites && (event.repeats || time.end > clock.now())
+
     /** Whether sending only takes people off the meeting. */
     val onlyRemoves: Boolean get() = changed && !invites
 
-    /** Text in "To" that is no address holds Send back, since sending would drop it without a word. */
-    val canSend: Boolean get() = answered && changed && typedPeople(state.typed).rest.isEmpty()
+    /**
+     * Text in "To" that is no address holds Send back, since sending would drop it without a word. So
+     * do the user's own addresses until they are read, which may take someone off the line.
+     */
+    val canSend: Boolean get() = state.own != null && answered && changed && typedPeople(state.typed).rest.isEmpty()
 
-    fun columns() = availabilityColumns(time.start.date, others, state.people, known, names)
+    fun columns(dates: DateFormatter) = availabilityColumns(time.start.date, others, state.people, known, names, dates)
 
     /** The event with the people and the time as they are now. */
-    fun draft(): EventDraft =
-        EventDraft(
-            key = event.key,
-            calendar = event.calendar,
-            title = event.title,
-            time = state.moved ?: event.time,
-            place = event.place.orEmpty(),
-            repeat = details.repeat,
-            reminders = details.reminders,
-            people = sending,
-        )
+    fun draft(): EventDraft = details.toDraft().copy(time = state.moved ?: event.time, people = sending)
 }

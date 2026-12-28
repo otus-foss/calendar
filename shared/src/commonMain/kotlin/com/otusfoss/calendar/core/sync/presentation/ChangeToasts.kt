@@ -3,6 +3,7 @@ package com.otusfoss.calendar.core.sync.presentation
 import com.otusfoss.calendar.core.people.domain.Answer
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.sync.domain.HeldChange
+import com.otusfoss.calendar.core.sync.domain.ImpossibleChange
 import com.otusfoss.calendar.core.sync.domain.RefusedChange
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
@@ -93,7 +94,11 @@ class ChangeToasts(
         kind: HeldKind,
         hold: suspend () -> HeldChange,
     ) {
-        work.launch { show(Held(kind, hold())) }
+        work.launch {
+            val change = hold()
+            // A change that could not be made has nothing to undo, so it is named right away.
+            if (change === ImpossibleChange) refuse(kind.refusal) else show(Held(kind, change))
+        }
     }
 
     private fun show(change: Held) {

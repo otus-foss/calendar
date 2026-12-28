@@ -1,13 +1,16 @@
 package com.otusfoss.calendar.core.sync.data
 
+import com.otusfoss.calendar.core.calendars.data.calendar
 import com.otusfoss.calendar.core.events.domain.EventKey
 import com.otusfoss.calendar.core.storage.StoreSpec
 import com.otusfoss.calendar.core.storage.TextCodec
 import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.CalendarOrder
 import com.otusfoss.core.jmap.calendars.bareAddress
 import com.otusfoss.core.jmap.calendars.isCancellation
 import com.otusfoss.core.jmap.calendars.isNewerThan
 import com.otusfoss.core.jmap.calendars.isRequest
+import com.otusfoss.core.jmap.calendars.isSameOccurrence
 import com.otusfoss.core.jmap.calendars.period
 import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
 import kotlinx.datetime.LocalDateTime
@@ -48,6 +51,15 @@ internal data class MailInvitations(
             .mapNotNull { (uid, versions) -> versions.current()?.let { uid to it } }
             .toMap()
 
+    /** Whether its organizer called off [event], an invitation a mail brought. */
+    fun calledOff(event: CalendarEvent): Boolean {
+        val others =
+            mails
+                .map { it.event }
+                .filter { it.uid == event.uid && it.organizerAddress == event.organizerAddress && !it.isRequest }
+        return event.isCancelledBy(others)
+    }
+
     /** Without the invitations whose [uids] a calendar has, which it remembers. */
     fun answering(uids: Set<String>): MailInvitations {
         val met = mails.mapNotNullTo(HashSet()) { mail -> mail.event.uid?.takeIf { it in uids || it in answered } }
@@ -62,12 +74,18 @@ internal data class MailInvitations(
         }
     }
 
-    /** Without what can no longer ask at [now] in [zone]: events that ended, and those with no mail left. */
+    /**
+     * Without what can no longer ask at [now] in [zone]: events that ended, and those with no mail left.
+     * While a version of an event can still ask, the other versions and cancellations stay, also
+     * those whose own time is over, since they may be the newer word.
+     */
     fun pruned(
         now: LocalDateTime,
         zone: TimeZone,
     ): MailInvitations {
-        val open = mails.filterNot { it.event.hasEnded(now, zone) }.sortedByDescending { it.receivedAt }.take(MAX_KEPT)
+        val (running, over) = mails.partition { !it.event.hasEnded(now, zone) }
+        val asked = running.filter { it.event.isRequest }.mapTo(HashSet()) { it.event.uid }
+        val open = (running + over.filter { it.event.uid in asked }).sortedByDescending { it.receivedAt }.take(MAX_KEPT)
         val left = open.filter { it.place != MailPlace.Gone }.mapTo(HashSet()) { it.event.uid }
         return copy(mails = open.filter { it.event.uid in left })
     }
@@ -96,7 +114,7 @@ private fun List<InvitationMail>.newest(): InvitationMail =
 
 private fun CalendarEvent.isCancelledBy(cancellations: List<CalendarEvent>): Boolean =
     isCancelled ||
-        cancellations.any { (it.recurrenceId ?: recurrenceId) == recurrenceId && !isNewerThan(it) }
+        cancellations.any { (it.recurrenceId == null || it.isSameOccurrence(this)) && !isNewerThan(it) }
 
 private fun CalendarEvent.hasEnded(
     now: LocalDateTime,
@@ -126,10 +144,16 @@ internal fun CopyState.mailedInvitations(): Map<EventKey, CalendarEvent> {
         }.toMap()
 }
 
-/** The id of the default calendar, else of the first one, that takes new events. */
+/**
+ * The id of the default calendar, else of the first one, that the user added, that takes new events,
+ * and in which they may answer. Any other would leave the invitation unlisted.
+ */
 private fun Collection<JsonObject>.forAnswers(): String? {
-    val writable = filter { it.allows("mayWriteAll") }
-    return (writable.firstOrNull { it.flag(IS_DEFAULT) } ?: writable.firstOrNull())?.text("id")
+    val open =
+        mapNotNull { it.calendar() }
+            .filter { it.isSubscribed && it.myRights.mayWriteAll && it.myRights.mayRSVP }
+            .sortedWith(CalendarOrder)
+    return (open.firstOrNull { it.isDefault } ?: open.firstOrNull())?.id
 }
 
 private fun CalendarEvent.placedIn(calendarId: String): CalendarEvent =

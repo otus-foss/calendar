@@ -65,7 +65,7 @@ class SeriesUnderFormTest {
     fun aDateThatWentWithItsSeriesComesBackAlone() {
         val nextWeek = EventTime(LocalDateTime(2026, 10, 21, 11, 0), LocalDateTime(2026, 10, 21, 12, 0))
         val second = series.occurrence.copy(key = first.copy(recurrenceId = "2026-10-21T11:00:00"), time = nextWeek)
-        val stays = single.copy(people = listOf(Attendee(SamplePeople.nina)))
+        val stays = single.copy(people = listOf(Attendee(SamplePeople.nina)), otherDate = true)
 
         val harness = retitled(series.copy(second), now = stays)
 

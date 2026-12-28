@@ -10,7 +10,6 @@ import com.otusfoss.calendar.testing.LockableCache
 import com.otusfoss.calendar.testing.TestDevice
 import com.otusfoss.calendar.testing.event
 import com.otusfoss.calendar.testing.start
-import com.otusfoss.core.storage.InMemoryStringMapStore
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -42,7 +41,7 @@ class UnreadRemindersTest {
     private fun reminders(calendars: DeviceCalendars): Reminders {
         val clock = DeviceClock(FixedClock(Instant.parse("2026-03-02T10:00:00Z"))) { TimeZone.UTC }
         val events = StoredEventRepository(calendars, clock, EmptyCoroutineContext)
-        val sources = ReminderSources(events, calendars.sync, calendars::isAllRead, calendars::sendWaiting)
+        val sources = reminderSources(calendars, events)
         val notifications = phone
         val alarms = ReminderAlarms { phone.alarms = it }
         val shown = ShownReminders(phone.store)
@@ -90,29 +89,6 @@ class UnreadRemindersTest {
             assertEquals(listOf("Lunch"), phone.titles())
             assertEquals(2, phone.alarms.size)
         }
-
-    private class FakePhone : ReminderNotifications {
-        val store = InMemoryStringMapStore()
-        private val showing = mutableMapOf<OccurrenceKey, String>()
-        var alarms = emptyList<Instant>()
-
-        override val allowed = true
-
-        override fun showing(): Set<OccurrenceKey> = showing.keys.toSet()
-
-        override fun show(
-            reminder: Reminder,
-            silent: Boolean,
-        ) {
-            showing[reminder.occurrence.key] = reminder.occurrence.title
-        }
-
-        override fun remove(key: OccurrenceKey) {
-            showing.remove(key)
-        }
-
-        fun titles(): List<String> = showing.values.toList()
-    }
 
     private class FixedClock(
         private val time: Instant,

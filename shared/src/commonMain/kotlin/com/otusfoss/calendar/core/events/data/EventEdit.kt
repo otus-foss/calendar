@@ -10,11 +10,13 @@ import com.otusfoss.calendar.core.sync.data.patched
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.edited
 import com.otusfoss.core.jmap.calendars.eventPatch
+import com.otusfoss.core.jmap.calendars.recurrence.EventOccurrence
 import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
 import com.otusfoss.core.jmap.calendars.recurrence.patchedOccurrence
 import com.otusfoss.core.jmap.calendars.recurrence.patchedSeries
 import com.otusfoss.core.jmap.calendars.recurrence.splitAt
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -65,7 +67,8 @@ internal class EventEdit(
     /** Changes the stored event by [patch], and moves it to the draft's calendar. */
     private fun EventChanges.whole(patch: JsonObject): MovedOccurrence? {
         val now = CalendarEvent(stored.json.patched(patch))
-        return placed(save(reissued(patch, now)), now)
+        val id = occurrence.recurrenceId?.takeUnless { alone }
+        return placed(save(reissued(patch, now)), now, id?.let { now.dateAlong(it, stored, reading.zone) })
     }
 
     private fun EventChanges.following(id: LocalDateTime): MovedOccurrence? {
@@ -103,10 +106,10 @@ internal class EventEdit(
     private fun placed(
         event: EventKey,
         now: CalendarEvent,
+        known: EventOccurrence? = null,
     ): MovedOccurrence? {
-        val there = now.occurrenceAt(draft.time.start, occurrence.recurrenceId, reading.zone) ?: return null
-        val to = OccurrenceKey(event, there.recurrenceId?.let(::recurrenceText))
-        return MovedOccurrence(to, now.json.localStart())
+        val there = known ?: now.occurrenceAt(draft.time.start, occurrence.recurrenceId, reading.zone) ?: return null
+        return MovedOccurrence(there.keyIn(event), now.json.localStart())
     }
 
     private fun CalendarEvent.changed(): CalendarEvent {
@@ -116,7 +119,9 @@ internal class EventEdit(
                 if (change.title) title(draft.title)
                 if (change.time) time(draft.time.start, draft.time.end, reading.zone, draft.time.allDay)
                 if (change.place) place(draft.place)
-                if (change.people && organizer != null) people(organizer, draft.people.invitees())
+                if (change.people && organizer != null) {
+                    people(organizer, (change.ownGuests + draft.people).invitees())
+                }
                 if (change.time || change.account) askAgain()
             }
         return if (alone) next else next.reminding(draft.reminders)
@@ -142,4 +147,18 @@ internal class EventEdit(
         val rule = draft.repeat.rule(draft.time.start.dayOfWeek, after.dayShift(reading.zone))
         return mapOf("recurrenceRule" to (rule ?: JsonNull))
     }
+}
+
+/**
+ * The date that [id] of the series as it [was] is now. A change of every date can move the series, and a
+ * date keeps its place in it, not a day it had been moved to by hand.
+ */
+private fun CalendarEvent.dateAlong(
+    id: LocalDateTime,
+    was: CalendarEvent,
+    zone: TimeZone,
+): EventOccurrence? {
+    val from = was.json.localStart()
+    val to = json.localStart()
+    return if (from == null || to == null) null else occurrence(recurrenceText(id.movedAlong(from, to)), zone)
 }

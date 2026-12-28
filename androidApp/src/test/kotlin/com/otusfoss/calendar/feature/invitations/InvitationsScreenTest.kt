@@ -6,13 +6,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -148,7 +151,8 @@ class InvitationsScreenTest {
     fun theBandBehindASwipedRowReachesTheSidesOfTheScreen() {
         show()
 
-        val swiped = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
+        // The swiping box comes first; the row inside it offers the swipes too.
+        val swiped = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).onFirst()
         val page = compose.onRoot().getUnclippedBoundsInRoot()
         assertEquals(page.left, swiped.getUnclippedBoundsInRoot().left)
         assertEquals(page.right, swiped.getUnclippedBoundsInRoot().right)
@@ -186,10 +190,23 @@ class InvitationsScreenTest {
     }
 
     @Test
+    fun anAccountThatNeverSyncedKeepsAnEmptyListFromReadingAsEmpty() {
+        val status = SyncStatus(loaded = true, complete = false, problem = SyncProblem.Server)
+        show(FakeInvitationRepository(emptyList()), FakeCalendarSync(status))
+
+        compose.onNodeWithText("Couldn't load invitations").assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
+    }
+
+    @Test
     fun aListFromBeforeAFailedSyncSaysSo() {
         show(sync = FakeCalendarSync(SyncStatus(loaded = true, problem = SyncProblem.Offline)))
 
         compose.onNodeWithText("Couldn't reach the server.").assertIsDisplayed()
+        compose
+            .onNodeWithText(
+                "Couldn't reach the server.",
+            ).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
         row().assertIsDisplayed()
     }
 }

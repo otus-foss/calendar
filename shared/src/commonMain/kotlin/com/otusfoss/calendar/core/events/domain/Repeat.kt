@@ -35,7 +35,7 @@ sealed interface Repeat {
     ) : Repeat
 }
 
-enum class RepeatUnit { Day, Week, Month, Year }
+enum class RepeatUnit { Second, Minute, Hour, Day, Week, Month, Year }
 
 /** Which occurrences of a series a change applies to. */
 enum class SeriesScope { This, Following, All }

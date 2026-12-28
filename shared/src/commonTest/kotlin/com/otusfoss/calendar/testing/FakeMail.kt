@@ -4,8 +4,10 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -60,7 +62,7 @@ class FakeMail(
         history.record(id, created = false)
     }
 
-    /** Answers `Email/query` for the mails that arrived after the filter's time, the newest first. */
+    /** Answers `Email/query` for the mails that arrived after the filter's time, in the order asked for. */
     fun query(arguments: JsonObject): JsonObject {
         val after =
             arguments
@@ -68,11 +70,13 @@ class FakeMail(
                 .jsonObject
                 .getValue("after")
                 .jsonPrimitive.content
+        val oldestFirst = compareBy<Map.Entry<String, JsonObject>> { it.received() }
         val ids =
             mails.entries
                 .filter { it.received() >= after }
-                .sortedByDescending { it.received() }
+                .sortedWith(if (arguments.ascending()) oldestFirst else oldestFirst.reversed())
                 .map { JsonPrimitive(it.key) }
+                .drop(arguments["position"]?.jsonPrimitive?.int ?: 0)
                 .take(arguments.getValue("limit").jsonPrimitive.int)
         return buildJsonObject {
             put("queryState", JsonPrimitive("s${history.state}"))
@@ -80,6 +84,16 @@ class FakeMail(
             put("position", JsonPrimitive(0))
         }
     }
+
+    /** JMAP sorts upwards unless the query says otherwise. */
+    private fun JsonObject.ascending() =
+        get("sort")
+            ?.jsonArray
+            ?.firstOrNull()
+            ?.jsonObject
+            ?.get("isAscending")
+            ?.jsonPrimitive
+            ?.boolean ?: true
 
     private fun Map.Entry<String, JsonObject>.received() = value.getValue("receivedAt").jsonPrimitive.content
 

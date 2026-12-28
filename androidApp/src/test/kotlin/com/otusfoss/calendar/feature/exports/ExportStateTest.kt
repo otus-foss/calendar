@@ -8,6 +8,7 @@ import com.otusfoss.calendar.feature.exports.domain.ExportedFileType
 import com.otusfoss.calendar.feature.exports.presentation.ExportState
 import com.otusfoss.calendar.sample.SampleCalendars
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -64,6 +65,27 @@ class ExportStateTest {
             offered.clear()
             assertEquals(listOf("Couldn't export your calendars"), saysAfter(events = null, saved = true))
             assertEquals(emptyList<ExportedFile>(), offered)
+        }
+
+    @Test
+    fun aSecondExportWaitsForTheFirstDialog() =
+        runTest {
+            val dialog = CompletableDeferred<Boolean?>()
+            val file = ExportedFile("Work.ics", ExportedFileType.Calendar, ByteArray(1))
+            val saver =
+                CalendarFileSaver {
+                    offered += it
+                    dialog.await()
+                }
+            val state = ExportState({ CalendarExport(file, 1) }, toasts, backgroundScope, saver)
+
+            repeat(2) { state.export?.invoke(listOf(SampleCalendars.work.key)) }
+            runCurrent()
+            assertEquals(1, offered.size)
+
+            dialog.complete(true)
+            runCurrent()
+            assertEquals(2, offered.size)
         }
 
     @Test

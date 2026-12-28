@@ -1,10 +1,14 @@
 package com.otusfoss.calendar.core.sync.data
 
+import com.otusfoss.core.json.types.patchPath
 import com.otusfoss.core.json.types.patchTokens
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+
+/** The links of an event to others, such as between the parts of a split series. */
+private const val RELATED = "relatedTo"
 
 /** The path length of an entry of a map: the map's name and the entry's. */
 private const val MAP_ENTRY = 2
@@ -67,9 +71,31 @@ private fun JsonObject.patchedAt(
 
 /** Whether this event already is as [patch] would leave it. */
 internal fun JsonObject.holds(patch: JsonObject): Boolean {
-    // Only the patch that split a series links it to the new one, whatever others changed since.
-    val link = patch.filterKeys { patchTokens(it).first() == "relatedTo" }.ifEmpty { patch }
-    return patched(JsonObject(link)).untyped() == untyped()
+    // Only the patch that split a series links it to the new one, so that link alone says it went
+    // through, whatever others changed or linked since.
+    val links = patch.links()
+    if (links.isEmpty()) return patched(patch).untyped() == untyped()
+    val now = this[RELATED] as? JsonObject
+    return links.all { (id, relation) -> now?.get(id)?.untyped() == relation.untyped() }
+}
+
+/** The links to other events that this patch writes, by their id. */
+private fun JsonObject.links(): Map<String, JsonElement> =
+    entries
+        .flatMap { (path, value) ->
+            val tokens = patchTokens(path)
+            when {
+                tokens.first() != RELATED -> emptyList()
+                tokens.size == 1 -> (value as? JsonObject).orEmpty().toList()
+                else -> listOf(tokens[1] to value)
+            }
+        }.toMap()
+
+/** This patch with each link to another event by its own path, so that those [now] has stay. */
+internal fun JsonObject.linkByLink(now: JsonObject): JsonObject {
+    val whole = this[RELATED] as? JsonObject
+    if (whole == null || RELATED !in now) return this
+    return JsonObject(this - RELATED + whole.mapKeys { patchPath(RELATED, it.key) })
 }
 
 /** Without any `@type`, since a server leaves out those that say nothing new. */

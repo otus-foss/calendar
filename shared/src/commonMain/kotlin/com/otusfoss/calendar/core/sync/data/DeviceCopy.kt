@@ -116,7 +116,7 @@ internal class DeviceCopy(
             } catch (expected: LoginStoreException) {
                 null
             }
-        val waiting = withContext(io) { waitingStore.read() }.values.flatten()
+        val waiting = withContext(io) { waitingStore.read() }.values.flatten().sortedBy { it.position }
         val names = withContext(io) { nameStore.read() }.byAccount()
         val mail = withContext(io) { mailStore.read() }.byAccount()
         val unheard = withContext(io) { unheardStore.read() }
@@ -127,7 +127,29 @@ internal class DeviceCopy(
         var state =
             empty.copy(names = names, mail = mail, waiting = released, unheard = unheard, refusedForms = forms)
         saved.orEmpty().forEach { state = state.withKept(it, cache.kept(it.id, work)) }
-        return state
+        return saved?.let { dropRemoved(state, it) } ?: state
+    }
+
+    /**
+     * Without what waits for a login a removal left behind when it ended early. The removal erased its
+     * cache first, which tells it apart from a list of logins that no longer reads.
+     */
+    private suspend fun dropRemoved(
+        state: CopyState,
+        saved: List<JmapLogin>,
+    ): CopyState {
+        val listed = saved.mapTo(HashSet()) { it.id }
+        val left = (state.waiting.map { it.loginId } + state.refusedForms.map { it.loginId }).toSet() - listed
+        val removed =
+            left.filter { loginId ->
+                val kept = cache.kept(loginId, work)
+                !kept.unread && kept.accounts.isEmpty()
+            }
+        if (removed.isEmpty()) return state
+        // As the device has it, so that what is dropped is written.
+        stored = state
+        storedMail = state.mail
+        return removed.fold(state) { left, loginId -> left.withoutLogin(loginId) }
     }
 
     /** Saving and showing happen together, even when the caller leaves in between. */
@@ -160,7 +182,7 @@ internal class DeviceCopy(
                     // Before the queue, so a refused change is never gone without a word about it.
                     unheardStore.follow(stored.unheard, next.unheard) { it } &&
                     formStore.follow(stored.refusedForms, next.refusedForms) { all -> all.associateBy { it.id } } &&
-                    waitingStore.follow(stored.waiting, next.waiting) { all -> all.groupBy { it.loginId } }
+                    waitingStore.follow(stored.waiting, next.waiting) { all -> all.byLoginInOrder() }
             if (all) stored = next
             if (mailStore.follow(storedMail, next.mail) { it.byLogin() }) storedMail = next.mail
             all
@@ -176,6 +198,9 @@ private fun <T, K, V> DeviceStore<K, V>.follow(
     next: T,
     values: (T) -> Map<K, V>,
 ): Boolean = before == next || commit(values(next))
+
+private fun List<WaitingChange>.byLoginInOrder(): Map<String, List<WaitingChange>> =
+    mapIndexed { at, change -> change.copy(position = at) }.groupBy { it.loginId }
 
 private fun <V> Map<String, Map<String, V>>.byAccount(): Map<AccountKey, V> =
     flatMap { (loginId, accounts) -> accounts.map { (id, mine) -> AccountKey(loginId, id) to mine } }.toMap()

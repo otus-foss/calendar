@@ -8,6 +8,7 @@ import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarAccount
 import com.otusfoss.calendar.core.calendars.domain.calendars
+import com.otusfoss.calendar.core.calendars.domain.follow
 import com.otusfoss.calendar.core.calendars.domain.withCalendars
 import com.otusfoss.calendar.core.events.domain.EventQuery
 import com.otusfoss.calendar.core.events.domain.EventSearch
@@ -191,4 +192,5 @@ private fun offeredOf(
 
 /** Without picks of calendars that are not [offered] any more, which would filter without showing it. */
 private fun EventQuery.pickedFrom(offered: List<CalendarAccount>): EventQuery =
-    copy(calendars = calendars intersect offered.calendars.map { it.key }.toSet())
+    // A calendar made on this device keeps its pick when the server gives it its own key.
+    copy(calendars = calendars.mapNotNullTo(mutableSetOf()) { offered.follow(it)?.key })

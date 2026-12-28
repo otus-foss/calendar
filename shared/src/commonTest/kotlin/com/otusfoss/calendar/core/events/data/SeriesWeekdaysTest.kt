@@ -2,6 +2,7 @@ package com.otusfoss.calendar.core.events.data
 
 import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.Repeat
+import com.otusfoss.calendar.core.events.domain.RepeatUnit
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -63,5 +64,30 @@ class SeriesWeekdaysTest {
                     .toSet(),
             )
             assertEquals(listOf(3, 6, 10), repository.listed(JULY).map { it.time.start.day })
+        }
+
+    @Test
+    fun theEndOfARuleIsTheDayOfItsLastDateHere() =
+        runTest {
+            val until = "until" to text("2026-10-20T23:30:00")
+            val late = stored("Late", "2026-10-13T23:30:00", zone = "Etc/UTC", extra = arrayOf(rule("weekly", until)))
+            server.putEvent(late, "s")
+            val repository = with(events) { synced() }
+
+            val read = repository.first(LocalDate(2026, 10, 14)..LocalDate(2026, 10, 31)).repeat
+
+            assertEquals(LocalDate(2026, 10, 21), (read as Repeat.Custom).until)
+        }
+
+    @Test
+    fun anHourlyRuleKeepsItsUnit() =
+        runTest {
+            val parts = arrayOf("interval" to number(2), "count" to number(4))
+            server.putEvent(stored("Pills", extra = arrayOf(rule("hourly", *parts))), "s")
+            val repository = with(events) { synced() }
+
+            val read = repository.first(OCTOBER).repeat
+
+            assertEquals(Repeat.Custom(2, RepeatUnit.Hour, times = 4), read)
         }
 }

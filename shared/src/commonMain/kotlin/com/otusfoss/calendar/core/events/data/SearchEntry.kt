@@ -11,6 +11,8 @@ internal data class Searchable(
     val words: Set<String>,
     /** Lowercase. */
     val addresses: Set<String>,
+    /** Everything the words come from, for a query that has none. */
+    val text: String,
 )
 
 /** What a query asks of the words and people. */
@@ -20,8 +22,17 @@ internal class SearchTerms(
     private val words = query.text.words()
     private val people = query.people.map { it.email.lowercase() }
 
+    // Text without a letter or digit, such as an emoji, is looked for as it is.
+    private val symbols =
+        query.text
+            .trim()
+            .takeIf { words.isEmpty() }
+            .orEmpty()
+
     fun matches(event: Searchable): Boolean =
-        words.all { word -> event.words.any { it.startsWith(word) } } && event.addresses.containsAll(people)
+        words.all { word -> event.words.any { it.startsWith(word) } } &&
+            symbols in event.text &&
+            event.addresses.containsAll(people)
 }
 
 /** What the index keeps of one stored event. */
@@ -38,7 +49,9 @@ internal fun CalendarEvent.searchEntry(): SearchEntry {
             .values
             .filter { patch -> patch.keys.any(::isReading) }
             .map { CalendarEvent(json.patched(it)) }
-    return SearchEntry(span(), (listOf(this) + reworded).map { it.searchable() }, everyone())
+    val read = listOf(this) + reworded
+    val people = read.flatMap { it.everyone() }.distinctBy { it.email.lowercase() }
+    return SearchEntry(span(), read.map { it.searchable() }, people)
 }
 
 internal fun CalendarEvent.searchable(): Searchable {
@@ -47,6 +60,7 @@ internal fun CalendarEvent.searchable(): Searchable {
     return Searchable(
         words = texts.flatMap { it.words() }.toSet(),
         addresses = people.map { it.email.lowercase() }.toSet(),
+        text = texts.joinToString("\n"),
     )
 }
 

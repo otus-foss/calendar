@@ -32,6 +32,22 @@ val EventTime.spansDays: Boolean
 fun formatTimes(time: EventTime): String =
     if (time.allDay) "All day" else "${paddedClockTime(time.start.time)} to ${paddedClockTime(time.end.time)}"
 
+/**
+ * The times as a screen reader hears them at a block. An event over several days names both, since
+ * each day's block shows only its part: "Wed 14 Oct 09:00 to Fri 16 Oct 10:00".
+ */
+fun DateFormatter.formatSpokenTimes(time: EventTime): String {
+    if (!time.spansDays) return formatTimes(time)
+    val otherYear = time.start.year != time.lastDay.year
+    val first = formatShortDay(time.start.date, withYear = otherYear)
+    val last = formatShortDay(time.lastDay, withYear = otherYear)
+    return if (time.allDay) {
+        "All day, $first to $last"
+    } else {
+        "$first ${paddedClockTime(time.start.time)} to $last ${paddedClockTime(time.end.time)}"
+    }
+}
+
 /** What a list row says about an event's time: "11:00" and "12:00", or only "All day". */
 data class RowTimes(
     val start: String,

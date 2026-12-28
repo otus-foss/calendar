@@ -91,7 +91,11 @@ internal suspend fun CalendarAccountCalls.allIds(first: EventIdPage): EventIds {
     val ids = LinkedHashSet(first.ids)
     var page = first
     var position = 0L
+    var pages = 1
     while (page.ids.isNotEmpty()) {
+        if (++pages > MAX_PAGES || ids.size > MAX_EVENT_IDS) {
+            throw JmapException.MethodError("serverFail", "The list of events does not end")
+        }
         position += page.ids.size
         page = eventIds(position)
         // Events that changed between pages may have moved past the position asked for.
@@ -103,8 +107,21 @@ internal suspend fun CalendarAccountCalls.allIds(first: EventIdPage): EventIds {
     return EventIds(ids, first.state, stable = true)
 }
 
+/** The events [ids], asked for in halves while one answer would be too large. */
+internal suspend fun CalendarAccountCalls.eventsInParts(ids: List<String>): List<CalendarEvent> =
+    try {
+        events(ids)
+    } catch (error: JmapException.ResponseTooLarge) {
+        if (ids.size == 1) throw error
+        ids.chunked((ids.size + 1) / 2).flatMap { eventsInParts(it) }
+    }
+
 /** How often a reading of every event starts over when events change while it pages. */
 internal const val FULL_READ_TRIES = 3
+
+/** The most pages of changes or ids, and the most ids, so that a server cannot keep a sync running. */
+internal const val MAX_PAGES = 1_000
+private const val MAX_EVENT_IDS = 100_000
 
 /** Ids asked for in one query; the server answers with fewer when its own limit is lower. */
 private const val QUERY_PAGE = 5000

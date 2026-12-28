@@ -2,6 +2,7 @@ package com.otusfoss.calendar.core.events.domain
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -36,16 +37,23 @@ class EventTimeTest {
 
     @Test
     fun wholeDaysJoinTheirDays() {
-        assertTrue(EventTime.wholeDays(day, next).joinsDays)
-        assertFalse(EventTime.wholeDays(day).joinsDays)
+        assertTrue(EventTime.wholeDays(day, next).joinsDays(TimeZone.UTC))
+        assertFalse(EventTime.wholeDays(day).joinsDays(TimeZone.UTC))
     }
 
     @Test
     fun anEventWithHoursJoinsItsDaysFromADayOn() {
-        assertTrue(EventTime(at(14, 18), at(15, 18)).joinsDays)
-        assertFalse(EventTime(at(14, 18), at(15, 17)).joinsDays)
+        assertTrue(EventTime(at(14, 18), at(15, 18)).joinsDays(TimeZone.UTC))
+        assertFalse(EventTime(at(14, 18), at(15, 17)).joinsDays(TimeZone.UTC))
         // A full day from midnight to midnight touches one date only.
-        assertFalse(EventTime(at(14, 0), at(15, 0)).joinsDays)
+        assertFalse(EventTime(at(14, 0), at(15, 0)).joinsDays(TimeZone.UTC))
+    }
+
+    @Test
+    fun aDayOfHoursJoinsAlsoWhenTheClocksGoBack() {
+        // Zurich has 25 hours on 25 October 2026, so 24 hours from noon end at 11:00.
+        assertTrue(EventTime(at(24, 12), at(25, 11)).joinsDays(TimeZone.of("Europe/Zurich")))
+        assertFalse(EventTime(at(24, 12), at(25, 10)).joinsDays(TimeZone.of("Europe/Zurich")))
     }
 
     @Test

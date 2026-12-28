@@ -6,9 +6,11 @@ import com.otusfoss.calendar.core.sync.data.EventChanges
 import com.otusfoss.calendar.core.sync.data.identityOf
 import com.otusfoss.core.jmap.calendars.ParticipantIdentity
 import com.otusfoss.core.jmap.calendars.newEvent
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 /** Creates the event [draft] describes in [calendar]; false when it cannot invite the people. */
 internal fun EventChanges.add(
@@ -24,7 +26,7 @@ internal fun EventChanges.add(
             title(draft.title)
             time(draft.time.start, draft.time.end, snapshot.zone, draft.time.allDay)
             place(draft.place)
-            repeat(draft.repeat.rule(draft.time.start.dayOfWeek))
+            repeat(draft.writtenRule() ?: draft.repeat.rule(draft.time.start.dayOfWeek))
             reminders(draft.reminders)
             if (invites && organizer != null) people(organizer, draft.people.invitees())
         }
@@ -34,6 +36,8 @@ internal fun EventChanges.add(
     create(draft.calendar, JsonObject(event.json + own + led), notify = invites)
     return true
 }
+
+private fun EventDraft.writtenRule(): JsonObject? = rule?.let { Json.parseToJsonElement(it).jsonObject }
 
 /** Who the calendar's account invites as: its default address; null when it has none. */
 internal fun EventCalendar.organizer(): ParticipantIdentity? = addresses.firstOrNull()?.let { identityOf(it, userName) }

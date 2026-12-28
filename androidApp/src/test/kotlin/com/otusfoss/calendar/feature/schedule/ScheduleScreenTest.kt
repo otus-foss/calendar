@@ -1,6 +1,9 @@
 package com.otusfoss.calendar.feature.schedule
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
@@ -17,6 +20,8 @@ import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipe
 import com.otusfoss.calendar.MainActivity
 import com.otusfoss.calendar.core.settings.domain.ScheduleView
+import com.otusfoss.calendar.core.sync.domain.SyncProblem
+import com.otusfoss.calendar.core.sync.domain.SyncStatus
 import com.otusfoss.calendar.pickFromHeld
 import com.otusfoss.calendar.pressBack
 import com.otusfoss.calendar.sample.FakeEventRepository
@@ -196,6 +201,14 @@ class ScheduleScreenTest {
 
         compose.onNodeWithText("People").assertDoesNotExist()
         compose.onNodeWithContentDescription("Open navigation").assertExists()
+    }
+
+    @Test
+    fun aWarningThatTheEventsMayBeBehindIsReadOutWhenItAppears() {
+        show(ScheduleScene(status = SyncStatus(loaded = true, problem = SyncProblem.Offline)))
+
+        val region = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
+        compose.onNodeWithText("Couldn't reach the server.").assert(region)
     }
 
     private fun show(scene: ScheduleScene): ScheduleScene {

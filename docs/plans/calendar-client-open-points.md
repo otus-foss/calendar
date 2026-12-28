@@ -209,8 +209,6 @@ features. These are smaller:
   to the new date. With Undo after that, the server can refuse the edit.
 - When the server refuses a change made offline, a later one can bring part of it back: a second event
   after a refused move of the whole series, or a date's old value with that date's next change.
-- If one date of a series in a hidden calendar is deleted elsewhere while its form is open, Save can
-  make the series a second time.
 - A change to one date is refused when another device has just taken back that date's last change.
 - Some calendar apps ask again about a date when only its place changes. Once the user accepts such a date,
   nothing tells it from the others, so a swipe on the Invitations list then declines the whole series.
@@ -234,6 +232,9 @@ features. These are smaller:
   deleted while its mail stayed. Declining takes it off for good.
 - An event that this device made, and that is deleted elsewhere before the next sync, stays on the device.
   Stalwart leaves out of its changes what was both created and deleted since the state the device has.
+- When the answer to a new event is lost and another device deletes the event before the retry, the
+  retry makes it again, and its guests are told again. The search by `uid` finds nothing either way, so
+  the app can't tell a deleted event from a request that never arrived.
 - The app stops asking the server every 30 seconds when one activity takes the place of another, as when
   `am start` clears the task. The old one's `onStop` comes after the new one's `onStart` and marks the app
   as hidden, until it leaves the screen and comes back.
@@ -301,7 +302,6 @@ For reference. None of these holds anything up.
 - The messages the approved list did not name: "No events in …" for an empty calendar, "Everything is already
   here", "This server can't read calendar files", and "Connect an account to import calendars".
 - A calendar with nothing new in it starts as "Don't import".
-- New calendars get the colors that are used least. The color in a file is not read.
 - Import and Export are words in the bar of the Calendars page, and the page without calendars offers the
   import in its middle. The frames draw neither.
 - Servers are told not to write to the guests of an exported event. After an import, a server may then not send

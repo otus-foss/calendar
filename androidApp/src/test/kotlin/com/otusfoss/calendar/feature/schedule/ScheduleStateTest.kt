@@ -95,6 +95,22 @@ class ScheduleStateTest {
         }
 
     @Test
+    fun aDayPickedAheadThatPassedWhileTheAppWasAwayGivesWayToToday() =
+        runTest {
+            val schedule = ScheduleFixture(this)
+            schedule.state.select(october(15))
+            val visible = MutableStateFlow(false)
+            schedule.scope.launch { schedule.state.keepTime(visible) }
+            schedule.clock.set(LocalDateTime(2026, 10, 16, 8, 0))
+
+            visible.value = true
+
+            assertEquals(october(16), schedule.ui.selected)
+            val restored = ScheduleSelection(october(10), ahead = true)
+            assertEquals(october(14), ScheduleFixture(this, start = restored).ui.selected)
+        }
+
+    @Test
     fun aZoneChangeMovesTodayWhenTheEventsEmitAgain() =
         runTest {
             val schedule = ScheduleFixture(this)

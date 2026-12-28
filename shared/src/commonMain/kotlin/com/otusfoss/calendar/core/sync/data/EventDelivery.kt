@@ -3,6 +3,7 @@ package com.otusfoss.calendar.core.sync.data
 import com.otusfoss.calendar.core.cache.CacheKind
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -25,7 +26,9 @@ private suspend fun CalendarAccountCalls.send(
         is ChangeAction.Create -> {
             unmade(change, copy)
                 ?: action.split?.let { createSplit(change, action, it, copy, reach) }
+                ?: action.moved?.let { createMoved(change, action, it, copy, reach) }
                 ?: answerStored(change, copy)
+                ?: calledOff(change, copy)
                 ?: create(change, action.properties, copy)
         }
 
@@ -33,8 +36,8 @@ private suspend fun CalendarAccountCalls.send(
             update(change, serverId, action, copy)
         }
 
-        ChangeAction.Destroy -> {
-            destroy(change, serverId, copy)
+        is ChangeAction.Destroy -> {
+            destroy(change, action, serverId, copy)
         }
 
         ChangeAction.MakeDefault -> {
@@ -62,7 +65,7 @@ internal suspend fun CalendarAccountCalls.create(
     copy: DeviceCopy,
     state: String? = null,
 ): Delivery {
-    copy.update { it.markingSent(change.id) }
+    if (!copy.noted { it.markingSent(change.id) }) return Delivery.Later(problem = null)
     val (set, _) = setEvents(create = properties, notify = change.notify, ifInState = state)
     val error = set.notCreated[CREATION]
     val id = set.createdId(CREATION)
@@ -85,20 +88,22 @@ internal suspend fun CalendarAccountCalls.create(
     }
 }
 
-/** Sends a patch. One that concerns the dates of a series is first compared with what they are now. */
+/** Sends a patch. One that concerns a series' dates or a guest is first compared with what they are now. */
 private suspend fun CalendarAccountCalls.update(
     change: WaitingChange,
     serverId: String,
     action: ChangeAction.Update,
     copy: DeviceCopy,
 ): Delivery {
-    if (action.datesBefore == null && action.endsBefore == null) return patch(change, serverId, action.patch, copy)
+    val compared = action.datesBefore != null || action.endsBefore != null || action.people.isNotEmpty()
+    if (!compared) return patch(change, serverId, action.patch, copy)
     val answer = eventNow(serverId)
     val now = answer.list.firstOrNull()
     val patch = now?.let { action.comparedWith(it) }
     return when {
         now == null -> change.gone(serverId, accepted = false)
         patch == null -> change.shows(now, accepted = false)
+        action.leavesNothingOf(now) -> remove(change, serverId, copy, answer.state)
         now.json.holds(patch) -> change.shows(now)
         else -> patch(change, serverId, patch, copy, answer.state)
     }
@@ -126,11 +131,32 @@ private suspend fun CalendarAccountCalls.patch(
 
 private suspend fun CalendarAccountCalls.destroy(
     change: WaitingChange,
+    action: ChangeAction.Destroy,
     serverId: String,
     copy: DeviceCopy,
 ): Delivery {
+    val answer = if (action.single || action.copied != null) eventNow(serverId) else null
+    val now = answer?.list?.firstOrNull()
+    // A change that nobody was asked about never goes to a whole series, and an original that
+    // others changed since its copy was made stays, so the move is taken back.
+    val spared =
+        now?.takeIf { (action.single && it.isRecurring) || (action.copied != null && it.json != action.copied) }
+    return if (spared != null) {
+        change.shows(spared, accepted = false)
+    } else {
+        remove(change, serverId, copy, answer?.state)
+    }
+}
+
+/** With [state], only while no event of the account changed since then. */
+private suspend fun CalendarAccountCalls.remove(
+    change: WaitingChange,
+    serverId: String,
+    copy: DeviceCopy,
+    state: String?,
+): Delivery {
     copy.update { it.markingSent(change.id) }
-    val (set, _) = setEvents(destroy = serverId, notify = change.notify)
+    val (set, _) = setEvents(destroy = serverId, notify = change.notify, ifInState = state)
     val error = set.notDestroyed[serverId]
     // Already gone is what the change asked for.
     return if (error == null || error.type == NOT_FOUND) change.gone(serverId, accepted = true) else refused(error)
