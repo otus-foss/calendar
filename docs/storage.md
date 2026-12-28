@@ -30,8 +30,9 @@ transaction.
 | `cached_value` | login, name | One named text value |
 
 The named values of a login are `accounts` (its accounts with their names, access, and addresses),
-`synced` (set once a sync of the login has finished), and `eventState:<accountId>` (the
-`CalendarEvent` state the events were read at). Calendars have no saved state: every sync reads
+`synced` (set once a sync of the login has finished), `eventState:<accountId>` (the
+`CalendarEvent` state the events were read at), and `firstRead:<accountId>` in its place while the
+[first reading](#the-first-reading) of the account goes on. Calendars have no saved state: every sync reads
 them all, since there are few.
 
 A login reaches its own account and those other users share with it. Ids repeat between accounts,
@@ -136,10 +137,42 @@ An account is read in full when:
 - a kept event row no longer opens or reads;
 - the device's copy of the login could not be read.
 
+An account the device has no event of is read in parts instead, see [the first reading](#the-first-reading).
+
 A full read asks for all ids in pages of `CalendarEvent/query` until a page is empty, then fetches
 them in groups of at most 256 and replaces the account's events in one write. If events change
 between two pages, or the server ignores `position`, it starts over, three times at most. After
 that it keeps what it saw, removes nothing, and saves no state.
+
+### The first reading
+
+`FirstReading` saves and shows events as they come, so a new login does not wait for all of them, and a
+lost connection or a stopped app costs only the request it interrupts.
+
+1. One request asks for the event state, for the ids of the events from two weeks ago to 37 days ahead
+   (`CalendarEvent/query` with `after` and `before`), and for the first page of all ids.
+2. The near events are fetched and saved in one write, together with the state as `firstRead`. The open
+   page then has all its events at once. A reminder check finds every event it needs too: it takes a
+   reminder from before the last check for past, so it would miss one whose event came later.
+3. The other ids are listed, and what is missing is fetched and saved in groups of at most 256. They
+   show once they are as many as the events already there, and at the end or when the reading stops.
+   Whoever follows the events, such as the search for invitations, goes through all of them each time,
+   so showing every group would cost far more than the reading.
+4. At the end what the server no longer lists goes, and the state is saved as `eventState`. That is also
+   what tells a whole copy from a part of one: an export, for example, waits for it.
+
+The state is older than every event that was read after it. So whatever changes meanwhile, also while the
+app is stopped, is in `CalendarEvent/changes` since that state. A sync that finds `firstRead` applies those
+changes first, then lists the ids again and fetches the ones it lacks. An event that has not come yet is
+never taken for deleted, because only step 4 compares the events with the ids. It does so only when nothing
+changed between the pages and the ids were read at the very state the events are up to date with. The
+changes alone would not do: RFC 8620 lets a server leave out an event that was made and deleted since the
+state. If the account changed meanwhile, the changes are applied and the ids listed again, three times at
+most. The next sync goes on from there.
+
+The account is read in full at once when the server cannot filter by date or names only some of the near
+events, or when it forgot the `firstRead` state. A local change waits in the queue until the login's sync
+is over, as in every sync.
 
 An account shared or unshared since the last run shows in the same run: the server's answer says
 that the session changed, and the login is read once more.
