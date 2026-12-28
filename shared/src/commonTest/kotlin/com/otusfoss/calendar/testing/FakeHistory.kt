@@ -37,7 +37,8 @@ class FakeHistory(
             hasMore = !complete,
             created = present.filterValues { it.first().created }.keys.toList(),
             updated = present.filterValues { !it.first().created }.keys.toList(),
-            destroyed = window.keys.filterNot(holds),
+            // As RFC 8620 (section 5.2) asks, one that was made and deleted meanwhile is not named at all.
+            destroyed = window.filterValues { !it.first().created }.keys.filterNot(holds),
         )
     }
 

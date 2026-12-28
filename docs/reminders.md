@@ -85,11 +85,13 @@ device keeps was read, as `ReminderSources`. Its `events` are an `AskingEventRep
 permission. The Reminder row in Settings reads "Notifications are off" while
 `services.notifications.off` is true.
 
-Reminders rely on three promises of `EventRepository`:
+Reminders rely on four promises of `EventRepository`:
 
 - `occurrences` and `remindedOccurrences` emit nothing before the device's copy is read. An early
   empty list would cancel the alarms and remove the notifications on screen.
 - Both emit again when only an event's reminders change.
+- During a first sync, the events of the days it looks at come together. See
+  [the first reading](storage.md#the-first-reading).
 - `remindedOccurrences` gives the reminders of all listed occurrences from one reading. A check covers five
   weeks, so it never asks for each occurrence on its own.
 
