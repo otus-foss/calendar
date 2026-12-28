@@ -19,6 +19,7 @@ import com.otusfoss.calendar.core.settings.data.StoredSettingsRepository
 import com.otusfoss.calendar.core.settings.domain.DefaultCalendarPick
 import com.otusfoss.calendar.core.settings.domain.SettingsRepository
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
+import com.otusfoss.calendar.core.sync.data.unreadAccounts
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
 import com.otusfoss.calendar.core.sync.presentation.ChangeToasts
 import com.otusfoss.calendar.feature.event.presentation.EventSaving
@@ -162,7 +163,8 @@ class CalendarServices(
 
     /** What background work keeps fresh and reminders read. */
     val reminderSources: ReminderSources by lazy {
-        sources ?: ReminderSources(events, sync, deviceCalendars::isAllRead, deviceCalendars::sendWaiting)
+        val device = deviceCalendars
+        sources ?: ReminderSources(events, sync, device::isAllRead, device::unreadAccounts, device::sendWaiting)
     }
 
     /** Reminders on this device; null without a device for them. */

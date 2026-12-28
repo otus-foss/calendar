@@ -33,8 +33,8 @@ notification and alarm stay. It runs:
 - after a restart, an app update, a change of the time or zone, or of the exact alarm permission;
 - after each background sync, and when the app comes to the front.
 
-Only a reminder the device knew before it came due sounds. One that was past before the device knew
-its event, as when a 14:00 event is saved at 13:50 with a reminder 15 minutes before, or right after
+Only a reminder the device knew before it came due sounds, and one that came due while an account's
+first sync still brought its events. One that was past before the device knew its event, as when a 14:00 event is saved at 13:50 with a reminder 15 minutes before, or right after
 signing in, is noted as shown without a notification. With no check before, nothing in the past
 sounds. A phone that was off at the time still shows the reminder once it starts, while the event
 runs. Each check notes the reminders still to come, also while notifications are off, so one that

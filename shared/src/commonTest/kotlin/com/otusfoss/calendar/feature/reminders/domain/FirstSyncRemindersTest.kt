@@ -66,7 +66,7 @@ class FirstSyncRemindersTest {
                 ) { TimeZone.UTC }
             val calendars = start(device, clock)
             val events = StoredEventRepository(calendars, clock, EmptyCoroutineContext)
-            val sources = ReminderSources(events, calendars.sync, calendars::isAllRead, calendars::sendWaiting)
+            val sources = reminderSources(calendars, events)
             val phone = ReminderDevice(notifications, alarms = {}, clock)
             val reminders = Reminders(sources, phone, ShownReminders(InMemoryStringMapStore()), EmptyCoroutineContext)
             var checksOfAPart = 0

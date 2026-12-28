@@ -65,7 +65,7 @@ class ReminderCheckTest {
         calendars: DeviceCalendars,
         events: EventRepository = events(calendars),
     ) = Reminders(
-        ReminderSources(events, calendars.sync, calendars::isAllRead, calendars::sendWaiting),
+        reminderSources(calendars, events),
         ReminderDevice(phone, { phone.alarms = it }, clock),
         ShownReminders(phone.store),
         EmptyCoroutineContext,

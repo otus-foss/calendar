@@ -1,5 +1,6 @@
 package com.otusfoss.calendar.feature.reminders.domain
 
+import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.events.domain.EventRepository
 import com.otusfoss.calendar.core.sync.domain.CalendarSync
 import com.otusfoss.core.jmap.login.LoginLifecycle
@@ -24,6 +25,8 @@ class ReminderSources(
     val sync: CalendarSync,
     /** False while the device could not read all it keeps, so a missing event may only be unread. */
     val allRead: suspend () -> Boolean,
+    /** The accounts whose events are still on their way, as during a first sync. */
+    val unreadAccounts: suspend () -> Set<AccountKey>,
     /** Sends the changes that wait for the server; true while some still do. */
     val sendWaiting: suspend () -> Boolean,
 )
@@ -44,6 +47,7 @@ class Reminders(
     private val context: CoroutineContext,
 ) : LoginLifecycle {
     private val running = Mutex()
+    private var last: LastCheck? = null
 
     /** The days [follow] watches. Each check moves them on, as a change of the zone can set the date back. */
     private val days = MutableStateFlow(reminderDays(device.clock.clock.now(), device.clock.zone()))
@@ -52,6 +56,8 @@ class Reminders(
         withContext(context) {
             running.withLock {
                 if (!sources.allRead()) return@withLock
+                // Asked before the events, so an account read in between still counts as unread.
+                val unread = sources.unreadAccounts()
                 val reminders = sources.events.reminders(device.clock)
                 val now = device.clock.clock.now()
                 val due = if (device.notifications.allowed) reminders.filter { it.at <= now } else emptyList()
@@ -64,6 +70,7 @@ class Reminders(
                 )
                 device.alarms.set(wakeTimes(reminders, now))
                 days.value = reminderDays(now, device.clock.zone())
+                last = LastCheck(now, unread)
             }
         }
     }
@@ -81,11 +88,12 @@ class Reminders(
 
     /**
      * One notification per event, from its latest due reminder. One that the device knew before it
-     * came due sounds; one that was past before, as of an event saved just now or right after
-     * signing in, is only noted as shown. One on screen is brought up to date without a sound, one
-     * the user cleared stays away, and one whose event no longer holds it goes, as when the event
-     * moved to later. At most [NOTIFICATION_LIMIT] show, the latest due first. Returns the events
-     * that had no room, which are not noted as shown, so they show once there is room.
+     * came due sounds, and so does one that came due while the first sync still brought its event;
+     * one that was past before, as of an event saved just now or right after signing in, is only
+     * noted as shown. One on screen is brought up to date without a sound, one the user cleared
+     * stays away, and one whose event no longer holds it goes, as when the event moved to later.
+     * At most [NOTIFICATION_LIMIT] show, the latest due first. Returns the events that had no room,
+     * which are not noted as shown, so they show once there is room.
      */
     private suspend fun post(
         due: List<Reminder>,
@@ -99,7 +107,7 @@ class Reminders(
             }
         val wanted =
             events
-                .map { it to ((it.at >= now || shown.knew(it)) && it !in shown) }
+                .map { it to ((it.at >= now || shown.knew(it) || cameDueUnread(it)) && it !in shown) }
                 .filter { (reminder, sounds) -> sounds || reminder.keys.any { it in showing } }
                 .sortedByDescending { (reminder, _) -> reminder.at }
         val fitting = wanted.take(NOTIFICATION_LIMIT)
@@ -109,6 +117,10 @@ class Reminders(
         fitting.forEach { (reminder, sounds) -> device.notifications.show(reminder, silent = !sounds) }
         return wanted.drop(NOTIFICATION_LIMIT).map { (reminder, _) -> reminder.subject }.toSet()
     }
+
+    /** Whether [reminder] came due since the last check, while its account's events were still on their way. */
+    private fun cameDueUnread(reminder: Reminder): Boolean =
+        last?.let { check -> reminder.at >= check.at && reminder.keys.any { it.event.account in check.unread } } == true
 
     /**
      * Forgets the login and takes its notifications down. A check that runs meanwhile may still
@@ -134,3 +146,9 @@ class Reminders(
             .sorted()
             .take(ALARM_LIMIT - 1) + (now + PLANNED_AHEAD)
 }
+
+/** When a check ran, and the accounts whose events were still on their way. */
+private class LastCheck(
+    val at: Instant,
+    val unread: Set<AccountKey>,
+)

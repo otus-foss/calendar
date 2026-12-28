@@ -1,6 +1,9 @@
 package com.otusfoss.calendar.feature.reminders.domain
 
+import com.otusfoss.calendar.core.events.domain.EventRepository
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
+import com.otusfoss.calendar.core.sync.data.DeviceCalendars
+import com.otusfoss.calendar.core.sync.data.unreadAccounts
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import kotlin.time.Instant
 
@@ -30,3 +33,15 @@ internal class FakePhone : ReminderNotifications {
     /** The user clears the shade. */
     fun clearShade() = showing.clear()
 }
+
+/** What reminders follow of [calendars], which show their events through [events]. */
+internal fun reminderSources(
+    calendars: DeviceCalendars,
+    events: EventRepository,
+) = ReminderSources(
+    events,
+    calendars.sync,
+    calendars::isAllRead,
+    calendars::unreadAccounts,
+    calendars::sendWaiting,
+)

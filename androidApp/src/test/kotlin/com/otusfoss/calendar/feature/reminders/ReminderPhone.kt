@@ -83,7 +83,7 @@ open class ReminderTestApplication : OtusCalendarApplication() {
                     clock.device,
                 ),
             sources =
-                ReminderSources(events, sync, allRead = { true }) {
+                ReminderSources(events, sync, allRead = { true }, unreadAccounts = { emptySet() }) {
                     sends++
                     waiting
                 },

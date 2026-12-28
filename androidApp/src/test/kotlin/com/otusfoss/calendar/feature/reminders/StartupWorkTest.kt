@@ -44,7 +44,8 @@ class SlowRemindersApplication : TestOtusCalendarApplication() {
     override fun createServices(): CalendarServices =
         CalendarServices(
             reminderDevice = ReminderDevice(reminderNotifications, AndroidReminderAlarms(this)),
-            sources = ReminderSources(FakeEventRepository(), FakeCalendarSync(), ::readSlowly) { false },
+            sources =
+                ReminderSources(FakeEventRepository(), FakeCalendarSync(), ::readSlowly, { emptySet() }) { false },
         )
 
     private fun readSlowly(): Boolean {

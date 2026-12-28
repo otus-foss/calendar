@@ -137,6 +137,13 @@ class DeviceCalendars(
     }
 }
 
+/** The accounts whose events the device has yet to read in full, such as during a first sync. */
+suspend fun DeviceCalendars.unreadAccounts(): Set<AccountKey> =
+    copy
+        .read()
+        .accounts.keys
+        .filterTo(mutableSetOf()) { mayBeUnread(it) }
+
 /** Whether the events of [account] were read in full and show: only then does it have a saved state. */
 private suspend fun LoginGuard.hasEventState(
     cache: CalendarCache,

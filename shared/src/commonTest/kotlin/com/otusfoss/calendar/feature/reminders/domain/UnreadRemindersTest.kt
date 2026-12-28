@@ -41,7 +41,7 @@ class UnreadRemindersTest {
     private fun reminders(calendars: DeviceCalendars): Reminders {
         val clock = DeviceClock(FixedClock(Instant.parse("2026-03-02T10:00:00Z"))) { TimeZone.UTC }
         val events = StoredEventRepository(calendars, clock, EmptyCoroutineContext)
-        val sources = ReminderSources(events, calendars.sync, calendars::isAllRead, calendars::sendWaiting)
+        val sources = reminderSources(calendars, events)
         val notifications = phone
         val alarms = ReminderAlarms { phone.alarms = it }
         val shown = ShownReminders(phone.store)
