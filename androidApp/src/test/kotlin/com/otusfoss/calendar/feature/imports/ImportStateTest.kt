@@ -134,6 +134,17 @@ class ImportStateTest {
         }
 
     @Test
+    fun aLongImportSyncsEachTimeItsEventsDoubled() =
+        runTest {
+            importer.saves = (100..1900 step 100).toList()
+            state().import(SampleCalendars.home, listOf(planned(calendarFile("F", 2000), ImportTarget.NewCalendar)))
+            runCurrent()
+
+            // After 100, 200, 400, 800, and 1,600 events, and at the end.
+            assertEquals(6, sync.refreshes)
+        }
+
+    @Test
     fun aNewCalendarKeepsTheColorOfItsFile() =
         runTest {
             val colors = listOf("#3d6fe3", "#3D6FE3FF", "Teal", "nonsense")

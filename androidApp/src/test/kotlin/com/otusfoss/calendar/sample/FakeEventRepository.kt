@@ -8,6 +8,7 @@ import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.OccurrenceOrder
+import com.otusfoss.calendar.core.events.domain.RemindedOccurrence
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.sync.domain.HeldChange
@@ -38,14 +39,22 @@ class FakeEventRepository(
                 .sortedWith(OccurrenceOrder)
         }
 
+    override fun remindedOccurrences(days: LocalDateRange): Flow<List<RemindedOccurrence>> =
+        combine(occurrences(days), details) { listed, own ->
+            listed.map { own.of(it) }.map { RemindedOccurrence(it.occurrence, it.reminders, it.timing) }
+        }
+
     /** A [key] without a date finds any date of its series, as the stored events do. */
     override fun event(key: OccurrenceKey): Flow<EventDetails?> =
         combine(events, details) { all, own ->
             val found =
                 all.firstOrNull { it.key == key }
                     ?: all.firstOrNull { key.recurrenceId == null && it.key.event == key.event }
-            found?.let { own[key] ?: own[it.key] ?: EventDetails(it, reminders = listOf(15.minutes)) }
+            found?.let { own[key] ?: own.of(it) }
         }
+
+    private fun Map<OccurrenceKey, EventDetails>.of(occurrence: Occurrence): EventDetails =
+        this[occurrence.key] ?: EventDetails(occurrence, reminders = listOf(15.minutes))
 
     override fun picked(key: OccurrenceKey) = Unit
 

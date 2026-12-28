@@ -57,8 +57,8 @@ class SearchState(
     var query by mutableStateOf(saved.query)
         private set
 
-    /** Everyone the user has events with, for the People sheet; listed while the search is [open]. */
-    var everyone by mutableStateOf(emptyList<Person>())
+    /** Everyone the user has events with, for the People sheet; null until read. Followed only while [open]. */
+    var everyone by mutableStateOf<List<Person>?>(null)
         private set
 
     /** Every account's calendars, hidden ones too, so a picked one can always be named. */
@@ -111,9 +111,9 @@ class SearchState(
                 if (read != null) narrow { pickedFrom(offeredOf(read, chosen)) }
             }
         }
-        // Listing them reads every event, so a closed search does without.
+        // Reading people makes the search index of every event, so a closed search does not read them.
         scope.launch {
-            snapshotFlow { open }.collectLatest { if (it) search.people.collect { people -> everyone = people } }
+            snapshotFlow { open }.collectLatest { open -> if (open) search.people.collect { everyone = it } }
         }
     }
 

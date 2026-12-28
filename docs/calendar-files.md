@@ -48,6 +48,9 @@ otherwise mail them at the next change, although the file alone says who they ar
 
 An event the server refuses for its `uid` counts as "already here" only when a sync then shows it.
 
+Events show while the import runs. It syncs after the first part and each time the number of saved events
+has doubled, beside the import, and once more at the end. A sync that fails changes nothing about the import.
+
 A part the server fails on is passed over, and the toast says how many events could not be imported. If
 the connection ends, what was saved stays. Importing the file again adds only the rest.
 

@@ -42,6 +42,7 @@ class JmapCalendarImporter(
     override suspend fun import(
         account: AccountKey,
         files: List<FileImport>,
+        onSaved: (Int) -> Unit,
     ): ImportResult =
         withContext(work) {
             // The sheet may have counted before the account's events arrived.
@@ -54,7 +55,7 @@ class JmapCalendarImporter(
                     .orEmpty()
             val tally = ImportTally(files.sumOf { it.events.size }, knownUids(account))
             try {
-                devices.withAccount(account) { calls -> files.forEach { calls.import(it, user, tally) } }
+                devices.withAccount(account) { calls -> files.forEach { calls.import(it, user, tally, onSaved) } }
             } catch (expected: JmapException.Unsupported) {
                 tally.unsupported = true
             } catch (expected: JmapException) {
@@ -84,12 +85,14 @@ class JmapCalendarImporter(
         import: FileImport,
         user: List<String>,
         tally: ImportTally,
+        onSaved: (Int) -> Unit,
     ) {
         var calendarId = (import.into as? ImportCalendar.Existing)?.id
         // Without those the account has by now, or an earlier file of this import put there.
         val fresh = import.events.filterNot { it.uid in tally.known }
         tally.there += import.events.size - fresh.size
         fresh.chunked(minOf(setBatch, PART)).forEach { part ->
+            if (tally.imported > 0) onSaved(tally.imported)
             val read = parsedOrNone(import.file, part).filter { it.isWhole }
             if (read.isEmpty()) return@forEach
             val id = calendarId ?: createdCalendar(import.into) ?: return

@@ -106,10 +106,24 @@ class ImportState(
         work.launch {
             importing.withLock {
                 toasts.show(ToastMessage("Importing…", group = Toast.Import, sticky = true))
-                val result = importer.import(account, files.imports())
+                val result = importer.import(account, files.imports(), fetchingAsItGrows())
                 say(result.text, Toast.Import)
             }
             sync.refresh()
+        }
+    }
+
+    /**
+     * Fetches what an import saved each time that has doubled, so its events show long before the last
+     * one is saved, with few more requests. The import never waits for it.
+     */
+    private fun fetchingAsItGrows(): (Int) -> Unit {
+        var fetched = 0
+        return { saved ->
+            if (saved >= 2 * fetched) {
+                fetched = saved
+                work.launch { sync.refresh() }
+            }
         }
     }
 

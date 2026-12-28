@@ -1,9 +1,9 @@
 package com.otusfoss.calendar.feature.reminders.domain
 
-import com.otusfoss.calendar.core.events.domain.EventDetails
 import com.otusfoss.calendar.core.events.domain.EventRepository
 import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
+import com.otusfoss.calendar.core.events.domain.RemindedOccurrence
 import com.otusfoss.calendar.core.time.DeviceClock
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.DateTimeUnit
@@ -37,10 +37,8 @@ private val SHORTEST_STAY = 15.minutes
 suspend fun EventRepository.reminders(clock: DeviceClock): List<Reminder> {
     val now = clock.clock.now()
     val zone = clock.zone()
-    return occurrences(reminderDays(now, zone))
+    return remindedOccurrences(reminderDays(now, zone))
         .first()
-        // A sync may move or answer an event before its details are read, so they alone say when.
-        .mapNotNull { event(it.key).first() }
         .filter { it.occurrence.reminds(now, zone) }
         .flatMap { it.reminders(zone) }
         .filter { it.at <= now + PLANNED_AHEAD }
@@ -64,7 +62,7 @@ private fun Occurrence.reminds(
 ): Boolean = !awaitsAnswer && !declined && ends(zone) > now
 
 /** Its reminders that nobody has dismissed. */
-private fun EventDetails.reminders(zone: TimeZone): List<Reminder> =
+private fun RemindedOccurrence.reminders(zone: TimeZone): List<Reminder> =
     reminders.mapNotNull { before ->
         val at = reminderTime(occurrence.time, before, zone, inHours = before in timing.inHours)
         val dismissed = timing.dismissed[before]

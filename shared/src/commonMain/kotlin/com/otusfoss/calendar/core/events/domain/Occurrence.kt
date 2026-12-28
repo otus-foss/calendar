@@ -2,6 +2,7 @@ package com.otusfoss.calendar.core.events.domain
 
 import com.otusfoss.calendar.core.calendars.domain.AccountKey
 import com.otusfoss.calendar.core.calendars.domain.CalendarKey
+import kotlin.time.Duration
 
 /**
  * An event as its account stores it: a single one, or a whole series. A key made on the device for
@@ -60,6 +61,13 @@ data class Occurrence(
     /** The same for every copy of its event, so two accounts' copies are known as one. */
     val identity: Any get() = eventIdentity(uid, key.event)
 }
+
+/** An [occurrence] with how long before its start the device reminds of it, as in [EventDetails.reminders]. */
+data class RemindedOccurrence(
+    val occurrence: Occurrence,
+    val reminders: List<Duration>,
+    val timing: ReminderTiming = ReminderTiming(),
+)
 
 /** What tells one event from another: its [uid], or its [key] where a server gives none. */
 fun eventIdentity(
