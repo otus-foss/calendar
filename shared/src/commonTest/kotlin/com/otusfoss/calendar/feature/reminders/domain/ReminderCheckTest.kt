@@ -4,7 +4,6 @@ import com.otusfoss.calendar.core.events.data.StoredEventRepository
 import com.otusfoss.calendar.core.events.data.alert
 import com.otusfoss.calendar.core.events.data.alerts
 import com.otusfoss.calendar.core.events.domain.EventRepository
-import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.sync.data.DeviceCalendars
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.calendar.testing.ALEX
@@ -15,13 +14,12 @@ import com.otusfoss.calendar.testing.start
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -120,30 +118,6 @@ class ReminderCheckTest {
         }
 
     @Test
-    fun aMeetingMovedBetweenTheReadsRemindsAtItsNewTime() =
-        runTest {
-            val lunch = put("Lunch")
-            val calendars = synced()
-            val stored = events(calendars)
-            val moving =
-                object : EventRepository by stored {
-                    override fun event(key: OccurrenceKey) =
-                        flow {
-                            val later = "start" to JsonPrimitive("2026-03-02T11:00:00")
-                            server.putEvent(JsonObject(event("Lunch") + alerts(alert("PT0S")) + later), lunch)
-                            calendars.sync.refresh()
-                            emitAll(stored.event(key))
-                        }
-                }
-            now = at("2026-03-02T10:00:00Z")
-
-            reminders(calendars, moving).check()
-
-            assertEquals(emptyList(), phone.titles())
-            assertContains(phone.alarms, at("2026-03-02T11:00:00Z"))
-        }
-
-    @Test
     fun aShortMeetingThatIsOverNoLongerReminds() =
         runTest {
             put("Lunch", more = arrayOf("duration" to JsonPrimitive("PT5M")))
@@ -219,8 +193,8 @@ class ReminderCheckTest {
             val goOn = CompletableDeferred<Unit>()
             val slow =
                 object : EventRepository by stored {
-                    override fun event(key: OccurrenceKey) =
-                        stored.event(key).onEach {
+                    override fun remindedOccurrences(days: LocalDateRange) =
+                        stored.remindedOccurrences(days).onEach {
                             holding.complete(Unit)
                             goOn.await()
                         }
