@@ -7,7 +7,6 @@ import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.bareAddress
-import com.otusfoss.core.jmap.isTemporary
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -22,14 +21,36 @@ internal class AccountReading(
     private val copy: DeviceCopy,
     private val clock: DeviceClock,
 ) {
+    private val changes = EventChangeReading(account, calls, session, cache, copy)
+    private val firstReading = FirstReading(account, calls, changes, session, cache, copy, clock)
+
     /** With [full], the events are read in full, whatever state is saved. */
     suspend fun read(full: Boolean) {
-        val saved = if (full) null else cache.readValue(account.loginId, eventStateName(account.accountId))
-        val answer = calls.read(saved, copy.read().mail[account]?.state, clock.clock.now())
+        val saved = if (full) null else saved(eventStateName(account.accountId))
+        val begun = if (full || saved != null) null else saved(firstReadName(account.accountId))
+        val answer = calls.read(saved ?: begun, copy.read().mail[account]?.state, clock.clock.now())
         val reread = keep(answer)
-        if (saved == null || reread || !apply(saved, pageOrNull { answer.changes() })) readAll()
+        val isRead =
+            when {
+                full -> false
+                saved != null && !reread -> changes.apply(eventStateName(account.accountId), saved, answer) != null
+                begun != null && !reread -> readOn(begun, answer)
+                else -> copy.read().serverIds(account).isEmpty() && firstReading.read(begun = null)
+            }
+        if (!isRead) readAll()
         answer.mailPage?.let { MailReading(account, calls, session, copy, clock).read(it) }
     }
+
+    /** Goes on with a first reading that stopped after [begun]. False when the server forgot that state. */
+    private suspend fun readOn(
+        begun: String,
+        answer: AccountAnswer,
+    ): Boolean {
+        val state = changes.apply(firstReadName(account.accountId), begun, answer) ?: return false
+        return firstReading.read(state)
+    }
+
+    private suspend fun saved(name: String): String? = cache.readValue(account.loginId, name)
 
     /**
      * Keeps the calendars and addresses. True when the events must be read in full, since the
@@ -64,43 +85,6 @@ internal class AccountReading(
             this
         }
 
-    /** Applies [page], the changes since [state], and those after it. False when the server cannot say. */
-    private suspend fun apply(
-        state: String,
-        page: EventChangesPage?,
-    ): Boolean {
-        if (page == null) return false
-        keep(page)
-        return when {
-            !page.hasMore -> true
-
-            // A server that does not move on would be asked forever.
-            page.newState == state -> false
-
-            else -> apply(page.newState, pageOrNull { calls.changes(page.newState) })
-        }
-    }
-
-    private inline fun pageOrNull(read: () -> EventChangesPage?): EventChangesPage? =
-        try {
-            read()
-        } catch (error: JmapException.MethodError) {
-            // Stalwart answers a state it does not know with `invalidArguments`, so any lasting error
-            // means reading in full; `serverPartialFail` asks for that itself.
-            if (error.isTemporary && error.type != "serverPartialFail") throw error
-            null
-        }
-
-    private suspend fun keep(page: EventChangesPage) =
-        session.commit {
-            cache.save(account.loginId) {
-                remove(CacheKind.Event, account.accountId, page.gone)
-                putEvents(account.accountId, page.changed)
-                putValue(eventStateName(account.accountId), page.newState)
-            }
-            copy.update { it.withEvents(account, page.changed, page.gone) }
-        }
-
     private suspend fun readAll() {
         var found = ids()
         var tries = 1
@@ -112,23 +96,7 @@ internal class AccountReading(
         replace(events, found.state.takeIf { found.stable }, found.stable)
     }
 
-    /** Every event id, page by page until a page is empty. */
-    private suspend fun ids(): EventIds {
-        val first = calls.eventIds(position = 0, withState = true)
-        val ids = LinkedHashSet(first.ids)
-        var page = first
-        var position = 0L
-        while (page.ids.isNotEmpty()) {
-            position += page.ids.size
-            page = calls.eventIds(position, withState = false)
-            // Events that changed between pages may have moved past the position asked for.
-            val moved = page.queryState != first.queryState
-            // A page with nothing new means the server does not page, so ids may be missing.
-            val stuck = !ids.addAll(page.ids) && page.ids.isNotEmpty()
-            if (moved || stuck) return EventIds(ids.toList(), first.state, stable = false)
-        }
-        return EventIds(ids.toList(), first.state, stable = true)
-    }
+    private suspend fun ids(): EventIds = calls.allIds(calls.firstEventIds())
 
     /** Shows [events]. Only a [complete] reading takes others out and saves where it was read. */
     private suspend fun replace(
@@ -139,17 +107,8 @@ internal class AccountReading(
         cache.save(account.loginId) {
             if (complete) clear(CacheKind.Event, account.accountId)
             putEvents(account.accountId, events)
-            putValue(eventStateName(account.accountId), state)
+            putEventState(account.accountId, state)
         }
         copy.update { it.replacingEvents(account, events, complete) }
     }
-
-    private class EventIds(
-        val ids: List<String>,
-        val state: String?,
-        val stable: Boolean,
-    )
 }
-
-/** How often a full read starts over when events change while it pages. */
-private const val FULL_READ_TRIES = 3

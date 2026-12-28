@@ -72,13 +72,7 @@ internal fun CopyState.replacingEvents(
 ): CopyState {
     if (!complete) return withEvents(account, now, emptyList())
     val present = now.mapNotNullTo(HashSet()) { it.id }
-    val serverIds = names[account].orEmpty().entries.associate { it.value to it.key }
-    val gone =
-        events.keys
-            .filter { it.account == account }
-            .map { serverIds[it.id] ?: it.id }
-            .filterNot { it in present }
-    return withEvents(account, now, gone)
+    return withEvents(account, now, gone = serverIds(account) - present)
 }
 
 /**

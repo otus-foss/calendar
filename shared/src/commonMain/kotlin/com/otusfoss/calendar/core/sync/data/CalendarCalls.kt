@@ -97,13 +97,6 @@ internal class EventChangesPage(
     val gone: List<String>,
 )
 
-/** One page of every event id, with the data state when it was asked for. */
-internal class EventIdPage(
-    val ids: List<String>,
-    val queryState: String,
-    val state: String?,
-)
-
 /** The calls for one account. */
 internal class CalendarAccountCalls(
     val connection: JmapConnection,
@@ -156,27 +149,6 @@ internal class CalendarAccountCalls(
 
     /** Every calendar of the account. */
     suspend fun calendars(): List<JsonObject> = connection.call(GetMethod(RawCalendarType, accountId)).list
-
-    /** Event ids from [position]; [withState] also asks for the state the ids are read at. */
-    suspend fun eventIds(
-        position: Long,
-        withState: Boolean,
-    ): EventIdPage {
-        lateinit var query: JmapCall<QueryResult>
-        var state: JmapCall<GetResult<CalendarEvent>>? = null
-        val response =
-            connection.send {
-                if (withState) state = call(GetMethod(CalendarEventType, accountId, JmapIds.Of(emptyList())))
-                val from = mapOf("position" to JsonPrimitive(position))
-                query = call(QueryMethod(CalendarEventType, accountId, limit = QUERY_PAGE, extra = from))
-            }
-        val result = response[query]
-        return EventIdPage(
-            ids = result.ids,
-            queryState = result.queryState,
-            state = state?.let { response[it].state },
-        )
-    }
 
     /** The events [ids] that the account still has; at most [getBatch] at once. */
     suspend fun events(ids: List<String>): List<CalendarEvent> =
@@ -285,6 +257,3 @@ private class ChangeCalls(
 
 /** The creation id of the one object a set call creates. */
 internal const val CREATION = "new"
-
-/** Ids asked for in one query; the server answers with fewer when its own limit is lower. */
-private const val QUERY_PAGE = 5000
