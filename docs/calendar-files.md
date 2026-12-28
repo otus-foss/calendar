@@ -36,6 +36,9 @@ server read it with `CalendarEvent/parse`, and save the answer with `CalendarEve
 made once the first part was read. Nobody in the events gets a message, and the calendar's default
 reminders are not added.
 
+Events show while the import runs. It syncs after the first part and each time the number of saved events
+has doubled, beside the import, and once more at the end. A sync that fails changes nothing about the import.
+
 A part the server fails on is passed over, and the toast says how many events could not be imported. If
 the connection ends, what was saved stays. Importing the file again adds only the rest.
 

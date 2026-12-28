@@ -38,11 +38,12 @@ class JmapCalendarImporter(
     override suspend fun import(
         account: AccountKey,
         files: List<FileImport>,
+        onSaved: (Int) -> Unit,
     ): ImportResult =
         withContext(work) {
             val tally = ImportTally(files.sumOf { it.events.size })
             try {
-                devices.withAccount(account) { calls -> files.forEach { calls.import(it, tally) } }
+                devices.withAccount(account) { calls -> files.forEach { calls.import(it, tally, onSaved) } }
             } catch (expected: JmapException.Unsupported) {
                 tally.unsupported = true
             } catch (expected: JmapException) {
@@ -56,9 +57,11 @@ class JmapCalendarImporter(
     private suspend fun CalendarAccountCalls.import(
         import: FileImport,
         tally: ImportTally,
+        onSaved: (Int) -> Unit,
     ) {
         var calendarId = (import.into as? ImportCalendar.Existing)?.id
         import.events.chunked(minOf(setBatch, PART)).forEach { part ->
+            if (tally.imported > 0) onSaved(tally.imported)
             val read = parsedOrNone(import.file.with(part)).filter { it.isWhole }
             if (read.isEmpty()) return@forEach
             val id = calendarId ?: createdCalendar(import.into) ?: return
