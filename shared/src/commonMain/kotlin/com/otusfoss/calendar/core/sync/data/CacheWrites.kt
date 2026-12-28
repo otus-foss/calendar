@@ -29,7 +29,7 @@ internal fun CacheWrite.replaceCalendars(
         val id = calendar.text("id") ?: return@forEach
         put(CacheKind.Calendar, CachedObject(account.accountId, id, calendar.toString()))
     }
-    if (before.changesAccess(account, now)) putValue(eventStateName(account.accountId), null)
+    if (before.changesAccess(account, now)) putEventState(account.accountId, null)
 }
 
 internal fun CacheWrite.putEvents(
@@ -40,15 +40,33 @@ internal fun CacheWrite.putEvents(
     put(CacheKind.Event, CachedObject(accountId, id, event.json.toString()))
 }
 
+/**
+ * Saves that every event of the account was read as it was at [state]. With null, the next sync reads the
+ * account in full.
+ */
+internal fun CacheWrite.putEventState(
+    accountId: String,
+    state: String?,
+) {
+    putValue(eventStateName(accountId), state)
+    putValue(firstReadName(accountId), null)
+}
+
 /** Takes out everything of an account that is gone. */
 internal fun CacheWrite.dropAccount(accountId: String) {
     clear(CacheKind.Calendar, accountId)
     clear(CacheKind.Event, accountId)
-    putValue(eventStateName(accountId), null)
+    putEventState(accountId, null)
 }
 
 /** The name of the value that holds [accountId]'s `CalendarEvent` state. */
 internal fun eventStateName(accountId: String) = "eventState:$accountId"
+
+/**
+ * The name of the value that holds the state [accountId]'s events are read from while the first
+ * reading of them goes on. It is only there while some may be missing.
+ */
+internal fun firstReadName(accountId: String) = "firstRead:$accountId"
 
 /** The value saved under [key]; null when there is none or the cache cannot be read. */
 internal suspend fun CalendarCache.readValue(
@@ -61,10 +79,7 @@ internal suspend fun CalendarCache.readValue(
         null
     }
 
-/**
- * Saves [changes]; a disk that cannot keeps its old copy, and the next sync tries again. False when
- * it did not, since what came from the server shows without the copy.
- */
+/** Saves [changes]. False when the disk cannot: it keeps its old copy, and the next sync tries again. */
 internal suspend fun CalendarCache.save(
     loginId: String,
     changes: CacheWrite.() -> Unit,
@@ -73,6 +88,7 @@ internal suspend fun CalendarCache.save(
         write(loginId, changes)
         true
     } catch (expected: CacheStorageException) {
+        // What came from the server shows without the copy.
         false
     }
 

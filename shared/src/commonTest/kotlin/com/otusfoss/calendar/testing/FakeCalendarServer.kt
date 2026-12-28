@@ -3,8 +3,6 @@ package com.otusfoss.calendar.testing
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -273,10 +271,10 @@ class FakeCalendarServer(
         account: FakeAccount,
         arguments: JsonObject,
     ): JsonObject {
-        val uid: JsonElement = arguments["filter"]?.jsonObject?.get("uid") ?: JsonNull
+        val filter = arguments["filter"]?.jsonObject.orEmpty()
         val matching =
             account.events
-                .filterValues { uid == JsonNull || it["uid"] == uid }
+                .filterValues { it.matches(filter) }
                 .keys
                 .toList()
         val position = arguments["position"]?.jsonPrimitive?.intOrNull?.takeIf { pages } ?: 0
@@ -286,6 +284,7 @@ class FakeCalendarServer(
             put("queryState", JsonPrimitive("s${account.state}"))
             put("ids", strings(matching.drop(position).take(limit)))
             put("position", JsonPrimitive(if (position < matching.size) position else 0))
+            if (arguments["calculateTotal"] != null) put("total", JsonPrimitive(matching.size))
             if (asked == null || limit < asked) put("limit", JsonPrimitive(limit))
         }
     }

@@ -52,6 +52,7 @@ class CalendarSyncTest {
             val dinner = server.putEvent(event("Dinner"))
             val calendars = start(device)
             calendars.sync.refresh()
+            val queries = device.alex.calls("CalendarEvent/query")
 
             server.putEvent(event("Brunch", uid = "uid-Lunch"), lunch)
             server.removeEvent(dinner)
@@ -59,7 +60,7 @@ class CalendarSyncTest {
             calendars.sync.refresh()
 
             assertEquals(mapOf(alexEvent(lunch) to "Brunch", alexEvent(walk) to "Walk"), calendars.titles())
-            assertEquals(2, device.alex.calls("CalendarEvent/query"), "only the first sync reads all ids")
+            assertEquals(queries, device.alex.calls("CalendarEvent/query"), "only the first sync reads all ids")
         }
 
     @Test

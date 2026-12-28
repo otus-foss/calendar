@@ -107,6 +107,15 @@ internal data class CopyState(
         serverId: String,
     ): EventKey = EventKey(account, names[account]?.get(serverId) ?: serverId)
 
+    /** The ids [account]'s server knows its events by. */
+    fun serverIds(account: AccountKey): Set<String> {
+        val serverIds = names[account].orEmpty().entries.associate { it.value to it.key }
+        return events.keys.filter { it.account == account }.mapTo(HashSet()) { serverIds[it.id] ?: it.id }
+    }
+
+    /** [account]'s events as its server said last. */
+    fun eventsOf(account: AccountKey): List<CalendarEvent> = events.filterKeys { it.account == account }.values.toList()
+
     /** What became of the changes [ids]. */
     fun resultOf(ids: Collection<String>): ChangeResult =
         when {
