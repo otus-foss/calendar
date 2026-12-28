@@ -37,15 +37,11 @@ private val SHORTEST_STAY = 15.minutes
 suspend fun EventRepository.reminders(clock: DeviceClock): List<Reminder> {
     val now = clock.clock.now()
     val zone = clock.zone()
-    return occurrences(reminderDays(now.toLocalDateTime(zone).date))
+    return remindedOccurrences(reminderDays(now.toLocalDateTime(zone).date))
         .first()
-        .filter { !it.awaitsAnswer && !it.declined && it.ends(zone) > now }
-        .flatMap { occurrence ->
-            event(occurrence.key)
-                .first()
-                ?.reminders
-                .orEmpty()
-                .map { Reminder(occurrence, it, reminderTime(occurrence.time, it, zone), occurrence.ends(zone)) }
+        .filter { (occurrence) -> !occurrence.awaitsAnswer && !occurrence.declined && occurrence.ends(zone) > now }
+        .flatMap { (occurrence, reminders) ->
+            reminders.map { Reminder(occurrence, it, reminderTime(occurrence.time, it, zone), occurrence.ends(zone)) }
         }.filter { it.at <= now + PLANNED_AHEAD }
         .merged()
         .sortedBy { it.at }

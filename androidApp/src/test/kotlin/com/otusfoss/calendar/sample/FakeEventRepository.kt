@@ -8,6 +8,7 @@ import com.otusfoss.calendar.core.events.domain.EventTime
 import com.otusfoss.calendar.core.events.domain.Occurrence
 import com.otusfoss.calendar.core.events.domain.OccurrenceKey
 import com.otusfoss.calendar.core.events.domain.OccurrenceOrder
+import com.otusfoss.calendar.core.events.domain.RemindedOccurrence
 import com.otusfoss.calendar.core.events.domain.SeriesScope
 import com.otusfoss.calendar.core.sync.domain.ChangeResult
 import com.otusfoss.calendar.core.sync.domain.HeldChange
@@ -38,10 +39,16 @@ class FakeEventRepository(
                 .sortedWith(OccurrenceOrder)
         }
 
-    override fun event(key: OccurrenceKey): Flow<EventDetails?> =
-        combine(events, details) { all, own ->
-            all.firstOrNull { it.key == key }?.let { own[key] ?: EventDetails(it, reminders = listOf(15.minutes)) }
+    override fun remindedOccurrences(days: LocalDateRange): Flow<List<RemindedOccurrence>> =
+        combine(occurrences(days), details) { listed, own ->
+            listed.map { RemindedOccurrence(it, own.of(it).reminders) }
         }
+
+    override fun event(key: OccurrenceKey): Flow<EventDetails?> =
+        combine(events, details) { all, own -> all.firstOrNull { it.key == key }?.let { own.of(it) } }
+
+    private fun Map<OccurrenceKey, EventDetails>.of(occurrence: Occurrence): EventDetails =
+        this[occurrence.key] ?: EventDetails(occurrence, reminders = listOf(15.minutes))
 
     override fun picked(key: OccurrenceKey) = Unit
 
