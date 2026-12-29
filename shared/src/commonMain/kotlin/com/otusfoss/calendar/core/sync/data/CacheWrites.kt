@@ -57,6 +57,7 @@ internal fun CacheWrite.dropAccount(accountId: String) {
     clear(CacheKind.Calendar, accountId)
     clear(CacheKind.Event, accountId)
     putEventState(accountId, null)
+    putValue(madeReadName(accountId), null)
 }
 
 /** The name of the value that holds [accountId]'s `CalendarEvent` state. */
@@ -67,6 +68,9 @@ internal fun eventStateName(accountId: String) = "eventState:$accountId"
  * reading of them goes on. It is only there while some may be missing.
  */
 internal fun firstReadName(accountId: String) = "firstRead:$accountId"
+
+/** The name of the value that holds the ids of the events made here that a full read of [accountId] had. */
+internal fun madeReadName(accountId: String) = "madeRead:$accountId"
 
 /** The value saved under [key]; null when there is none or the cache cannot be read. */
 internal suspend fun CalendarCache.readValue(

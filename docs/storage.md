@@ -32,7 +32,8 @@ transaction.
 The named values of a login are `accounts` (its accounts with their names, access, and addresses),
 `synced` (set once a sync of the login has finished), `eventState:<accountId>` (the
 `CalendarEvent` state the events were read at), and `firstRead:<accountId>` in its place while the
-[first reading](#the-first-reading) of the account goes on. Calendars have no saved state: every sync reads
+[first reading](#the-first-reading) of the account goes on. `madeRead:<accountId>` lists the events made
+here that a full read had. Calendars have no saved state: every sync reads
 them all, since there are few.
 
 A login reaches its own account and those other users share with it. Ids repeat between accounts,
@@ -135,6 +136,7 @@ An account is read in full when:
   change, clears the saved state in the same write. Until the full read succeeds, the app hides the
   account's events that are in no readable calendar;
 - a kept event row no longer opens or reads;
+- an event made here that `/changes` does not list is not found by its id, unless a full read had it;
 - the device's copy of the login could not be read.
 
 An account the device has no event of is read in parts instead, see [the first reading](#the-first-reading).

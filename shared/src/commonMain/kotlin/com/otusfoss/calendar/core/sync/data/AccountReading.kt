@@ -104,8 +104,10 @@ internal class AccountReading(
         state: String?,
         complete: Boolean,
     ) = session.commit {
+        val names = copy.read().names
         cache.save(account.loginId) {
             if (complete) clear(CacheKind.Event, account.accountId)
+            if (complete) putValue(madeReadName(account.accountId), names[account].orEmpty().keys.joinToString(" "))
             putEvents(account.accountId, events)
             putEventState(account.accountId, state)
         }

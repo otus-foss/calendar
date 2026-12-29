@@ -26,13 +26,33 @@ internal class EventChangeReading(
         name: String,
         state: String,
         answer: AccountAnswer,
-    ): String? = apply(name, state, pageOrNull { answer.changes() })
+    ): String? = apply(name, state, pageOrNull { answer.changes() }?.let { unlessLost(state, it) })
 
     /** Asks for the changes since [state] and applies them in the same way. */
     suspend fun apply(
         name: String,
         state: String,
     ): String? = apply(name, state, pageOrNull { calls.changes(state) })
+
+    /**
+     * [page], or null when it may miss a deletion, so the account is read in full: `/changes` may leave out an
+     * event made and deleted since [state] (RFC 8620, section 5.2). So the events made here are asked for by id,
+     * except those a full read had, whose deletion the server must list, and those with a waiting change.
+     */
+    private suspend fun unlessLost(
+        state: String,
+        page: EventChangesPage,
+    ): EventChangesPage? {
+        if (page.newState == state) return page
+        val now = copy.read()
+        val skip = page.changed.mapNotNullTo(HashSet(page.gone)) { it.id }
+        cache.readValue(account.loginId, madeReadName(account.accountId))?.let { skip += it.split(' ') }
+        val here = now.serverIds(account)
+        val waiting = now.waiting.mapTo(HashSet()) { it.target }
+        val asked = now.names[account].orEmpty().filter { (id, own) -> id in here && id !in skip && own !in waiting }
+        val lost = asked.keys.chunked(calls.getBatch).any { calls.missing(it).isNotEmpty() }
+        return page.takeUnless { lost }
+    }
 
     private suspend fun apply(
         name: String,

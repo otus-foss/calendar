@@ -202,7 +202,7 @@ class FakeCalendarServer(
     ): Pair<String, JsonObject> {
         val asked = (arguments["ids"] as? JsonArray)?.size ?: account.events.size
         if (asked > objectLimit) return failure("requestTooLarge")
-        return "CalendarEvent/get" to get(account.events, "s${account.state}", arguments)
+        return "CalendarEvent/get" to get(account.found(arguments["properties"]), "s${account.state}", arguments)
     }
 
     private fun get(
