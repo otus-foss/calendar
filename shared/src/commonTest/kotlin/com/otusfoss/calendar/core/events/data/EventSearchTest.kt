@@ -119,6 +119,45 @@ class EventSearchTest {
         }
 
     @Test
+    fun anEndedSeriesShowsItsLastDateAlsoWhenThatOneMovedPastTheEnd() =
+        runTest {
+            val later = "2020-03-18T09:30:00" to JsonObject(mapOf("start" to text("2020-06-10T09:30:00")))
+            server.putEvent(ended("Standup", later))
+            with(events) { synced() }
+
+            assertEquals(listOf(later.first), events.searching().shownDates("stand"))
+        }
+
+    @Test
+    fun aLongerDateOfAnEndedSeriesDoesNotTakeTheLastOnesPlace() =
+        runTest {
+            val long = "2020-03-11T09:30:00" to JsonObject(mapOf("duration" to text("P60D")))
+            server.putEvent(ended("Standup", long))
+            with(events) { synced() }
+
+            assertEquals(listOf("2020-03-18T09:30:00"), events.searching().shownDates("stand"))
+        }
+
+    /** Three weekly dates from 4 March 2020, with [change] to one of them. */
+    private fun ended(
+        title: String,
+        change: Pair<String, JsonObject>,
+    ) = stored(
+        title,
+        start = "2020-03-04T09:30:00",
+        extra =
+            arrayOf(
+                rule("weekly", "until" to text("2020-03-18T09:30:00")),
+                "recurrenceOverrides" to JsonObject(mapOf(change)),
+            ),
+    )
+
+    private suspend fun StoredEventSearch.shownDates(text: String) =
+        find(EventQuery(text)).first().map {
+            it.key.recurrenceId
+        }
+
+    @Test
     fun anOccurrenceWithWordsOfItsOwnIsFoundByThem() =
         runTest {
             val renamed = "2026-10-21T09:30:00" to JsonObject(mapOf("title" to text("Offsite")))
