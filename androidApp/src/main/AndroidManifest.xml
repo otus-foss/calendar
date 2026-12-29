@@ -28,9 +28,11 @@
     android:supportsRtl="true"
     android:theme="@style/OtusTheme"
   >
+    <!-- configChanges: a turn or a new window size reaches the running activity, so the screen and cursor stay. -->
     <activity
       android:name=".MainActivity"
       android:exported="true"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
       android:windowSoftInputMode="adjustResize"
     >
       <intent-filter>

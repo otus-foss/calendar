@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,8 +62,12 @@ internal fun MonthView(
     val card = isShortWindow()
     // Rows sliding after a card that changes height would lag behind it, over their own heading.
     val slide = motionTween<IntOffset>().takeIf { !card || cardStands(ui.month) }
+    val list = rememberLazyListState()
+    // A list keeps its first row in place, so at its top a card joining it would be out of sight above.
+    remember(card) { list.apply { if (!canScrollBackward && layoutInfo.totalItemsCount > 0) requestScrollToItem(0) } }
     LazyColumn(
         Modifier.fillMaxSize().monthSwipe(controls::page),
+        state = list,
         contentPadding = PaddingValues(bottom = padding.calculateBottomPadding()),
     ) {
         if (card) {
