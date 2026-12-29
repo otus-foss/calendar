@@ -78,7 +78,7 @@ class StoredEventSearch(
         val days = query.days
         return when {
             days != null -> if (span.canTouch(days)) read(days.start, days.endInclusive) else emptyList()
-            candidate.event.isRecurring -> listOfNotNull(nextOrLast(span, now, read))
+            candidate.event.isRecurring -> listOfNotNull(nextOrLast(candidate.event, span, now, read))
             else -> read(span.first.plusDays(-ZONE_DAYS), span.first.plusDays(ZONE_DAYS))
         }
     }
@@ -110,6 +110,7 @@ class StoredEventSearch(
  * series of many years is not expanded whole.
  */
 private fun nextOrLast(
+    event: CalendarEvent,
     span: EventSpan,
     now: LocalDateTime,
     read: (LocalDate, LocalDate) -> List<Occurrence>,
@@ -120,8 +121,13 @@ private fun nextOrLast(
     fun upcoming(days: Int) = read(from, today.plusDays(days)).find { it.time.end > now }
     val over = span.last?.let { it < from } == true
     val next = if (over) null else REACH.firstNotNullOfOrNull(::upcoming)
+    // An ended series is read back from its end. Not one where a date has its own length and can outlast later dates.
+    val latest by lazy {
+        val ownLength = event.overrides().values.any { "duration" in it }
+        if (ownLength) today else minOf(today, span.last ?: today)
+    }
     return next
-        ?: REACH.firstNotNullOfOrNull { read(today.plusDays(-it), today.plusDays(ZONE_DAYS)).lastOrNull() }
+        ?: REACH.firstNotNullOfOrNull { read(latest.plusDays(-it), latest.plusDays(ZONE_DAYS)).lastOrNull() }
         ?: read(span.first.plusDays(-ZONE_DAYS), maxOf(today, span.first.plusDays(REACH.last()))).lastOrNull()
 }
 
