@@ -295,8 +295,8 @@ the removal of one.
 | Wrong or unreadable password | Stays until a later run | `SignIn` |
 | HTTP 403 | Stays until a later run | `Server` |
 | `serverUnavailable`, HTTP 408, 429, 502 to 504, `rateLimit` | Stays; retried | `Server` |
-| `serverFail`, `serverPartialFail`, HTTP 500, too large an answer | Passed over; dropped after three tries, unless the server took it after all. A try counts only while the login's own server takes other requests. Two in a row end the login's run | `Server` |
-| Any other method error, `SetError`, HTTP 4xx, or `accountReadOnly` | Dropped; `Refused` | `Server` for a read |
+| `serverFail`, `serverPartialFail`, a method error the JMAP standards do not name, HTTP 500, too large an answer | Passed over; dropped after three tries, unless the server took it after all. A try counts only while the login's own server takes other requests. Two in a row end the login's run | `Server` |
+| Any other known method error, `SetError`, HTTP 4xx, or `accountReadOnly` | Dropped; `Refused` | `Server` for a read |
 | `notFound` for a destroy | Counts as saved | |
 | `notFound` for an update | Dropped; the event is removed | |
 | The login or its account is gone | Dropped; `Refused` | |

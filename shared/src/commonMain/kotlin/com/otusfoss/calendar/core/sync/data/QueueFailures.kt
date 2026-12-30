@@ -1,6 +1,7 @@
 package com.otusfoss.calendar.core.sync.data
 
 import com.otusfoss.core.jmap.JmapException
+import com.otusfoss.core.jmap.isTemporary
 
 /**
  * How the change queue treats a [JmapException]. It is Mail's reading, except that a read-only
@@ -16,12 +17,12 @@ internal enum class QueueFailure { RetryLater, WaitForUser, Refused, Unclear }
 
 /**
  * Classifies [this] for the change queue. Only a missing connection, a sign-in or account block, or
- * a server that asks to be tried later keeps the queue waiting. A method error or client request
- * error refuses the call. Anything else is unclear.
+ * a server that asks to be tried later keeps the queue waiting. A known method error or client
+ * request error refuses the call. Anything else, such as an unknown method error, is unclear.
  */
 internal fun JmapException.queueFailure(): QueueFailure =
     when (this) {
-        is JmapException.MethodError -> methodQueueFailure(type)
+        is JmapException.MethodError -> methodQueueFailure()
 
         is JmapException.RequestFailed -> requestQueueFailure()
 
@@ -38,12 +39,12 @@ internal fun JmapException.queueFailure(): QueueFailure =
 /** Whether a `SetError` of this type asks for the change again later instead of refusing it. */
 internal fun isTemporarySetError(type: String): Boolean = type == "rateLimit"
 
-private fun methodQueueFailure(type: String): QueueFailure =
-    when (type) {
+private fun JmapException.MethodError.methodQueueFailure(): QueueFailure =
+    when {
         // With `stateMismatch`, others changed the account since the change was compared with it.
-        "serverUnavailable", "stateMismatch" -> QueueFailure.RetryLater
+        type == "serverUnavailable" || type == "stateMismatch" -> QueueFailure.RetryLater
 
-        "serverFail", "serverPartialFail" -> QueueFailure.Unclear
+        isTemporary -> QueueFailure.Unclear
 
         else -> QueueFailure.Refused
     }
