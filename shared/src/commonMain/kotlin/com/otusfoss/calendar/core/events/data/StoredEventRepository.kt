@@ -18,7 +18,8 @@ import com.otusfoss.calendar.core.sync.domain.ImpossibleChange
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.recurrence.occurrences
-import kotlinx.coroutines.Dispatchers
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -36,7 +37,7 @@ import kotlin.coroutines.CoroutineContext
 class StoredEventRepository(
     private val devices: DeviceCalendars,
     private val clock: DeviceClock = DeviceClock(),
-    private val work: CoroutineContext = Dispatchers.Default,
+    private val work: CoroutineContext = CpuScheduler.shared.on(WorkPriority.High),
     private val moves: EventMoves = EventMoves(),
 ) : EventRepository {
     private val spans = PerEvent { it.span() }

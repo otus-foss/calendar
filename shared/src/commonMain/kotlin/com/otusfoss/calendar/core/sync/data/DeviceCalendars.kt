@@ -9,6 +9,8 @@ import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.LoginLifecycle
 import com.otusfoss.core.jmap.login.LoginLifecycleException
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.core.storage.StringMapStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +26,8 @@ import kotlin.coroutines.CoroutineContext
  * [stores] gives the sealed store of a name; with `commit`, a write is on disk when it returns. The
  * device's copy is read in [scope] at once, so it shows before the first sync. A login that was just
  * saved syncs there too, so its events show without waiting for the next sync. [wake] is called
- * once a send leaves changes waiting, so the platform can try again in the background.
+ * once a send leaves changes waiting, so the platform can try again in the background. A sync runs in
+ * [syncing], so what the user sees and changes, in [work], goes first.
  */
 class DeviceCalendars(
     private val connections: JmapConnections,
@@ -32,7 +35,8 @@ class DeviceCalendars(
     stores: (name: String, commit: Boolean) -> StringMapStore,
     private val scope: CoroutineScope,
     io: CoroutineContext = Dispatchers.IO,
-    work: CoroutineContext = Dispatchers.Default,
+    work: CoroutineContext = CpuScheduler.shared.on(WorkPriority.High),
+    syncing: CoroutineContext = CpuScheduler.shared.on(WorkPriority.Normal),
     wake: () -> Unit = {},
     clock: DeviceClock = DeviceClock(),
 ) : LoginLifecycle {
@@ -44,7 +48,7 @@ class DeviceCalendars(
 
     val events = StoredEvents(copy, queue)
     internal val refusedForms = StoredRefusedForms(copy)
-    val sync: CalendarSync = JmapCalendarSync(connections, cache, copy, guard, orders, sender, work, clock)
+    val sync: CalendarSync = JmapCalendarSync(connections, cache, copy, guard, orders, sender, syncing, clock)
 
     /**
      * What a server refused with no caller waiting for the result, such as during a sync. Each is

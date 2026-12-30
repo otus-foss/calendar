@@ -14,7 +14,8 @@ import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.calendarPatch
 import com.otusfoss.core.jmap.calendars.storableProperties
 import com.otusfoss.core.jmap.login.LoginStoreException
-import kotlinx.coroutines.Dispatchers
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -26,7 +27,7 @@ import kotlin.coroutines.CoroutineContext
  */
 class JmapCalendarImporter(
     private val devices: DeviceCalendars,
-    private val work: CoroutineContext = Dispatchers.Default,
+    private val work: CoroutineContext = CpuScheduler.shared.on(WorkPriority.High),
 ) : CalendarImporter {
     override fun knownUids(account: AccountKey): Set<String> =
         devices.events.events.value

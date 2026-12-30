@@ -53,6 +53,8 @@ import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.LoginOffers
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.core.jmap.login.LoginStoreException
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.core.settings.data.GitHubContributors
 import com.otusfoss.core.settings.domain.ContributorSource
 import com.otusfoss.core.settings.presentation.ContributorsState
@@ -86,8 +88,10 @@ class CalendarServices(
     private val avatarStore: AvatarStore = EmptyAvatarStore,
     private val stores: CalendarDeviceStores = CalendarDeviceStores(),
     private val io: CoroutineContext = Dispatchers.IO,
-    /** Where sync and the change queue do their heavy work; tests keep it on their own thread. */
-    private val computing: CoroutineContext = Dispatchers.Default,
+    /** Where the heavy work the user waits for runs; tests keep it on their own thread. */
+    private val computing: CoroutineContext = CpuScheduler.shared.on(WorkPriority.High),
+    /** Where a sync does its heavy work, after what the user waits for. */
+    private val syncing: CoroutineContext = CpuScheduler.shared.on(WorkPriority.Normal),
     /** The device's notifications and alarms; null where reminders are not built, such as on iOS. */
     private val reminderDevice: ReminderDevice? = null,
     /** What reminders and background work follow in place of the device's calendars, for tests. */
@@ -100,7 +104,7 @@ class CalendarServices(
     private val wakeSend: () -> Unit = {},
     /** Makes the source of the people on the Contributors page, once that page opens. */
     private val createContributors: () -> ContributorSource = { GitHubContributors() },
-    createClient: () -> JmapClient = { JmapClient() },
+    createClient: () -> JmapClient = { JmapClient(cpu = CpuScheduler.shared) },
 ) {
     private val client by lazy(createClient)
     internal val connections by lazy { JmapConnections(client, logins, io) }
@@ -120,7 +124,7 @@ class CalendarServices(
 
     /** The device's copy of the calendars, its sync, and the queue of changes; see docs/storage.md. */
     private val deviceCalendars by lazy {
-        DeviceCalendars(connections, stores.cache, stores.sealed, work, io, computing, wakeSend)
+        DeviceCalendars(connections, stores.cache, stores.sealed, work, io, computing, syncing, wakeSend)
     }
 
     /** Whether a change waits to reach its server, for the app that leaves the screen. */

@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The heavy work runs off the thread that asks for it, which in the app is the main one. */
@@ -42,6 +43,29 @@ class WorkContextTest {
             }
             assertTrue(builtInWork, "the change")
             assertEquals(setOf(true), cache.writesInWork.toSet(), "the send")
+        }
+
+    @Test
+    fun aSyncRunsApartFromWhatTheUserWaitsFor() =
+        runTest {
+            val syncing = MarkingDispatcher(StandardTestDispatcher(testScheduler))
+            val cache = RecordingCache(syncing)
+            val device = TestDevice(cache = cache)
+            val lunch =
+                device.alex.accounts
+                    .getValue("a")
+                    .putEvent(event("Lunch"))
+            val calendars = device.start(backgroundScope, syncing = syncing)
+
+            calendars.sync.refresh()
+            assertEquals(setOf(true), cache.writesInWork.toSet(), "the sync")
+
+            var builtInSync = false
+            calendars.events.save {
+                builtInSync = syncing.running
+                patch(alexEvent(lunch), titled("Dinner"))
+            }
+            assertFalse(builtInSync, "the change")
         }
 
     /** Says whether the code now running was dispatched by it. */

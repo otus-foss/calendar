@@ -22,6 +22,7 @@ kotlin {
             api(libs.otus.avatar.ui)
             api(libs.otus.dateformat)
             api(libs.otus.designsystem)
+            api(libs.otus.scheduling)
             api(libs.otus.jmap)
             api(libs.otus.jmap.calendars)
             api(libs.otus.settings)

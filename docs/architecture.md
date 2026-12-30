@@ -54,9 +54,8 @@ boundaries, and selected forbidden APIs. It is a source-level guard, not a Kotli
 transitive behavior, aliases hidden behind third-party APIs, and semantic design quality still
 require review. Promote important boundaries to Gradle modules as the system grows.
 
-The Android host currently uses the system placeholder icon. Production launcher artwork is a
-separate design task. Application backup is disabled until account-data backup requirements are
-defined.
+The Android launcher and reminder notifications use Core’s Otus Calendar artwork.
+Application backup is disabled until account-data backup requirements are defined.
 
 ## App shell
 
