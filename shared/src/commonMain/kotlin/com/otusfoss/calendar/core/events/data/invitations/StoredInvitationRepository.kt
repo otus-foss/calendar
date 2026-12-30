@@ -21,7 +21,8 @@ import com.otusfoss.calendar.core.sync.domain.ImpossibleChange
 import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.ParticipationStatus
-import kotlinx.coroutines.Dispatchers
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -53,7 +54,7 @@ class StoredInvitationRepository(
     private val calendars: CalendarRepository,
     private val details: (OccurrenceKey) -> Flow<EventDetails?>,
     private val clock: DeviceClock = DeviceClock(),
-    private val work: CoroutineContext = Dispatchers.Default,
+    private val work: CoroutineContext = CpuScheduler.shared.on(WorkPriority.High),
 ) : InvitationRepository {
     @OptIn(ExperimentalCoroutinesApi::class)
     override val pending: Flow<List<Invitation>> =

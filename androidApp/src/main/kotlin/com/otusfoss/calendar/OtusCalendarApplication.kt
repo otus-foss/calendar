@@ -11,6 +11,8 @@ import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.jmap.login.AndroidLoginStore
 import com.otusfoss.core.jmap.login.AppLoginOffers
 import com.otusfoss.core.jmap.login.OtusApp
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.deviceStrain
 import com.otusfoss.core.settings.presentation.DateFormatSettingsState
 import com.otusfoss.core.storage.KeystoreTextCipher
 import com.otusfoss.core.storage.PreferenceMap
@@ -76,5 +78,6 @@ open class OtusCalendarApplication :
         CalendarSyncWorker.schedule(this)
         // While the process lives, reminders follow every change. Alarms and workers cover the rest.
         services.reminders?.let { services.work.launch { it.follow() } }
+        services.work.launch { CpuScheduler.shared.easedWhile(deviceStrain(this@OtusCalendarApplication)) }
     }
 }

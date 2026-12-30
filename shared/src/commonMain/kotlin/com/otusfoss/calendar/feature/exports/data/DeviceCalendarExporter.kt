@@ -14,7 +14,8 @@ import com.otusfoss.calendar.feature.exports.domain.ExportedFile
 import com.otusfoss.calendar.feature.exports.domain.ExportedFileType
 import com.otusfoss.core.jmap.calendars.Calendar
 import com.otusfoss.core.jmap.calendars.CalendarEvent
-import kotlinx.coroutines.Dispatchers
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
@@ -22,7 +23,7 @@ import kotlin.coroutines.CoroutineContext
 class DeviceCalendarExporter(
     private val devices: DeviceCalendars,
     private val clock: DeviceClock = DeviceClock(),
-    private val work: CoroutineContext = Dispatchers.Default,
+    private val work: CoroutineContext = CpuScheduler.shared.on(WorkPriority.High),
 ) : CalendarExporter {
     override suspend fun export(calendars: List<CalendarKey>): CalendarExport? =
         withContext(work) {

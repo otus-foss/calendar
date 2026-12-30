@@ -104,8 +104,9 @@ does not follow changes.
 
 ## Sync
 
-A sync, a send, and each change to the state run on `Dispatchers.Default`, not on the caller's
-thread: they parse the server's answers and build maps of every event.
+A sync, a send, and each change to the state run on Core's `CpuScheduler`, not on the caller's thread:
+they parse the server's answers and build maps of every event. A sync is `Normal` work. Changes, sends,
+and what the pages show are `High`, so they go first.
 
 The app syncs each time it comes on screen, every 30 seconds while it stays there, and once a login
 has been saved. The problem of a sync stays in `CalendarSync.status` until the next one ends, so its

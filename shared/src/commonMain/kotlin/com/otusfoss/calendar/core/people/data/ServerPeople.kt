@@ -9,10 +9,11 @@ import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginLifecycle
 import com.otusfoss.core.jmap.login.LoginStoreException
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.core.storage.StringMapStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -36,7 +37,7 @@ internal class ServerPeople(
     private val connections: JmapConnections,
     store: StringMapStore,
     private val scope: CoroutineScope,
-    private val work: CoroutineContext = Dispatchers.Default,
+    private val work: CoroutineContext = CpuScheduler.shared.on(WorkPriority.High),
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : LoginLifecycle {
     private val kept = DeviceStore(store, ServerPeopleStore)

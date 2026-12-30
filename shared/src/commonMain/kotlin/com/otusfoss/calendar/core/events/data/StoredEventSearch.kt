@@ -10,7 +10,8 @@ import com.otusfoss.calendar.core.time.DeviceClock
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.recurrence.isRecurring
 import com.otusfoss.core.jmap.calendars.recurrence.occurrences
-import kotlinx.coroutines.Dispatchers
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -28,7 +29,7 @@ import kotlin.coroutines.CoroutineContext
 class StoredEventSearch(
     private val devices: DeviceCalendars,
     private val clock: DeviceClock = DeviceClock(),
-    private val work: CoroutineContext = Dispatchers.Default,
+    private val work: CoroutineContext = CpuScheduler.shared.on(WorkPriority.High),
 ) : EventSearch {
     private val index = PerEvent { it.searchEntry() }
     private val snapshots = devices.snapshots(clock.zones())

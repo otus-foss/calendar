@@ -86,6 +86,7 @@ class TestDevice(
     fun start(
         scope: CoroutineScope,
         work: CoroutineContext = EmptyCoroutineContext,
+        syncing: CoroutineContext = work,
         clock: DeviceClock = DeviceClock(),
         wake: () -> Unit = {},
     ): DeviceCalendars =
@@ -96,6 +97,7 @@ class TestDevice(
             scope = scope,
             io = EmptyCoroutineContext,
             work = work,
+            syncing = syncing,
             wake = wake,
             clock = clock,
         )

@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.theme.motion.MotionCurve
 import com.otusfoss.core.designsystem.theme.motion.MotionSpeed
 import com.otusfoss.core.designsystem.theme.motion.motionTween
+import com.otusfoss.core.scheduling.CpuScheduler
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.datetime.LocalDate
@@ -52,6 +53,8 @@ internal fun DayPager(
                     if (first != latest) turned(first)
                 }
         }
+        // Work in the background leaves the processor to the frames of a swipe.
+        LaunchedEffect(pager) { CpuScheduler.shared.easedWhile(snapshotFlow { pager.isScrollInProgress }) }
         HorizontalPager(pager, modifier.fillMaxSize()) { index ->
             val first = pages.firstOf(index)
             // A page that shows another day starts anew, such as a list at its top.
