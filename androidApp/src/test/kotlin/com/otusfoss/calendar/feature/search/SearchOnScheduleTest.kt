@@ -41,7 +41,7 @@ class SearchOnScheduleTest {
     @Test
     fun searchOpensFromTheOpenDateRoom() {
         val scene = show(searchScene())
-        compose.press("October 2026")
+        compose.press("Oct 2026")
 
         compose.tap("Search events")
 

@@ -136,7 +136,7 @@ class ScheduleScreenshotTest {
     }
 
     private fun tapPill() {
-        compose.onNodeWithText("October 2026").performClick()
+        compose.onNodeWithText("Oct 2026").performClick()
         compose.waitForIdle()
     }
 

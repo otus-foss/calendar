@@ -173,7 +173,7 @@ class ScheduleMonthTest {
     @Test
     fun theOpenMonthIsStillOpenWhenThePageComesBack() {
         val scene = show(ScheduleScene())
-        compose.onNodeWithText("October 2026").performClick()
+        compose.onNodeWithText("Oct 2026").performClick()
         compose.waitForIdle()
         compose.runOnUiThread { scene.state.show(YearMonth(2026, 11)) }
         compose.waitForIdle()
@@ -183,7 +183,7 @@ class ScheduleMonthTest {
         compose.runOnUiThread { scene.away = false }
         compose.waitForIdle()
 
-        compose.onNodeWithText("November 2026").assertIsDisplayed()
+        compose.onNodeWithText("Nov 2026").assertIsDisplayed()
         assertEquals(YearMonth(2026, 11), scene.state.ui.month)
     }
 
