@@ -1,0 +1,62 @@
+package com.otusfoss.calendar.core.events.data
+
+import com.otusfoss.calendar.core.events.domain.SeriesScope
+import com.otusfoss.calendar.core.sync.domain.ChangeResult
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** Another device makes an event a series, or ends one, after a change of it was started here. */
+class StaleScopeTest {
+    private val events = EventsDevice()
+    private val single = stored("Standup")
+    private val series = stored("Standup", extra = arrayOf(rule("weekly")))
+
+    private suspend fun changeElsewhere(event: JsonObject) {
+        events.server.putEvent(event, "s")
+        events.calendars.sync.refresh()
+    }
+
+    private suspend fun StoredEventRepository.titles() = listed().map { it.title }
+
+    @Test
+    fun aChangeOfASingleEventNeverGoesToASeries() =
+        runTest {
+            events.server.putEvent(single, "s")
+            val repository = with(events) { synced() }
+            val draft = repository.details(repository.listed().single().key).draft()
+            changeElsewhere(series)
+
+            assertEquals(ChangeResult.Refused, repository.save(draft.copy(title = "Retro")))
+
+            assertEquals(listOf("Standup", "Standup", "Standup"), repository.titles())
+        }
+
+    @Test
+    fun deletingASingleEventNeverDeletesASeries() =
+        runTest {
+            events.server.putEvent(single, "s")
+            val repository = with(events) { synced() }
+            val key = repository.listed().single().key
+            changeElsewhere(series)
+
+            assertEquals(ChangeResult.Refused, repository.delete(key).send())
+
+            assertEquals(listOf("Standup", "Standup", "Standup"), repository.titles())
+        }
+
+    @Test
+    fun aChangeOfADateThatWentWithItsSeriesLeavesTheMeetingThatStays() =
+        runTest {
+            events.server.putEvent(series, "s")
+            val repository = with(events) { synced() }
+            val draft = repository.details(repository.listed()[1].key).draft().copy(title = "Retro")
+            changeElsewhere(single)
+
+            assertEquals(ChangeResult.Refused, repository.save(draft, SeriesScope.This))
+            assertEquals(ChangeResult.Refused, repository.save(draft, SeriesScope.Following))
+
+            assertEquals(listOf("Standup"), repository.titles())
+        }
+}

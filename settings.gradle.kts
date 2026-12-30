@@ -27,5 +27,11 @@ plugins {
     id("otus.settings")
 }
 
+dependencyResolutionManagement {
+    versionCatalogs {
+        create("appLibs") { from(files("gradle/app.versions.toml")) }
+    }
+}
+
 include(":shared")
 include(":androidApp")

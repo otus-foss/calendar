@@ -1,0 +1,85 @@
+package com.otusfoss.calendar.core.sync.data
+
+import com.otusfoss.calendar.core.calendars.domain.AccountKey
+import com.otusfoss.calendar.core.events.domain.EventKey
+import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.edited
+import com.otusfoss.core.jmap.calendars.recurrence.endedBefore
+import com.otusfoss.core.jmap.calendars.recurrence.splitAt
+import com.otusfoss.core.json.types.patchTokens
+import kotlinx.datetime.LocalDateTime
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * Where a new series was split from another one, and how. Other devices may change the old series
+ * before the new one is made, so it is split again then.
+ */
+@Serializable
+internal data class SplitSource(
+    val loginId: String,
+    val accountId: String,
+    /** The old series' id on this device. */
+    val target: String,
+    /** The first occurrence of the new series, by its id in the old one. */
+    val at: String,
+    /** What the user changed, written for that occurrence. */
+    val changes: JsonObject,
+    /** What the new series says of its organizer in another account. */
+    val own: JsonObject,
+) {
+    constructor(series: EventKey, at: String, changes: JsonObject, own: JsonObject) :
+        this(series.account.loginId, series.account.accountId, series.id, at, changes, own)
+
+    val account: AccountKey get() = AccountKey(loginId, accountId)
+
+    val ref: ObjectRef get() = ObjectRef(account, ObjectKind.Event, target)
+}
+
+/** This later part of a series as an event of its own, where [asksAgain] takes the answers back. */
+internal fun CalendarEvent.asNewSeries(
+    asksAgain: Boolean,
+    own: JsonObject,
+): CalendarEvent = CalendarEvent((if (asksAgain) edited { askAgain() } else this).json.patched(own))
+
+/**
+ * What this creates, split anew from [series], the old one as its server has it. Null when it cannot
+ * be split there any more, or when all that would be made was cancelled.
+ */
+internal fun ChangeAction.Create.splitFrom(
+    series: CalendarEvent,
+    asksAgain: Boolean,
+): JsonObject? {
+    val source = split ?: return properties
+    val alone = source.changes["recurrenceRule"] is JsonNull
+    val rest =
+        try {
+            series.splitAt(LocalDateTime.parse(source.at), source.changes, properties.text("uid").orEmpty()).following
+        } catch (expected: IllegalArgumentException) {
+            null
+        }
+    val placed = properties.filterKeys { it in PLACED }
+    return rest
+        ?.takeUnless { alone && isCancelled(series.json.dates()[source.at]) }
+        ?.let { JsonObject(it.asNewSeries(asksAgain, source.own).json + placed) }
+}
+
+/**
+ * [onto], for a patch that may end the series: the dates it takes out are those that [now] has, also
+ * the ones that others changed since. Null as well when the series has no such date any more.
+ */
+internal fun ChangeAction.Update.comparedWith(now: CalendarEvent): JsonObject? {
+    val before = endsBefore ?: return onto(now.json)
+    val links = patch.filterKeys { patchTokens(it).first() == "relatedTo" }
+    return try {
+        val ending = now.endedBefore(LocalDateTime.parse(before))
+        ending?.let { JsonObject(it + links).fittedTo(now.json) } ?: onto(now.json)
+    } catch (expected: IllegalArgumentException) {
+        // A linked series is there already, so the old one ends all the same.
+        if (links.isEmpty()) null else onto(now.json)
+    }
+}
+
+/** What an event gets when it is put into a calendar. */
+private val PLACED = setOf("@type", "calendarIds")

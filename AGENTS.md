@@ -57,11 +57,11 @@ sets. No catch-all `utils`, `helpers`, or `manager` packages.
 
 ## Theme
 
-Calendar shows the default theme until it offers the Theme page, where the user will pick the theme
-and accent; the device's light or dark setting does not change it, and there are no dynamic device
-colors. Use colors only through `OtusColors` and
-`OtusTheme`, which follow the picked theme, and read them when drawing; never copy a token into a
-stored value. Default text is `text1` at full opacity. `text2`/`text3` require an explicit semantic
+The user picks the theme, accent included, on the Theme page under Settings > Appearance. The
+device's light or dark setting does not change a picked theme. Only the System theme, offered on
+Android 12 and newer, follows the device's colors and light or dark mode. Use colors only through
+`OtusColors` and `OtusTheme`, which follow the picked theme, and read them when drawing; never copy a
+token into a stored value. Default text is `text1` at full opacity. `text2`/`text3` require an explicit semantic
 choice. Check new UI in the Light and Black themes too. See Core's
 [decision 0014](https://github.com/otus-foss/core/blob/main/docs/decisions/0014-user-themes.md).
 
