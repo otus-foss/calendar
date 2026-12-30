@@ -69,7 +69,7 @@ class ScheduleScreenTest {
 
         swipePageLeft()
 
-        compose.onNodeWithText("November 2026").assertExists()
+        compose.onNodeWithText("Nov 2026").assertExists()
         assertEquals(october(14), scene.state.ui.selected)
     }
 
@@ -77,10 +77,10 @@ class ScheduleScreenTest {
     fun thePillStepsFromTheWeekToTheMonthAndTheYear() {
         show(ScheduleScene())
 
-        compose.onNodeWithText("October 2026").performClick()
+        compose.onNodeWithText("Oct 2026").performClick()
         compose.onNode(hasContentDescription("Saturday, 31 October", substring = true)).assertExists()
 
-        compose.onNodeWithText("October 2026").performClick()
+        compose.onNodeWithText("Oct 2026").performClick()
         compose.onNodeWithText("2026").assertExists()
     }
 
@@ -89,7 +89,7 @@ class ScheduleScreenTest {
         show(ScheduleScene())
         compose.onNodeWithText("Wednesday, 14 October").assertIsDisplayed()
 
-        repeat(2) { compose.onNodeWithText("October 2026").performClick() }
+        repeat(2) { compose.onNodeWithText("Oct 2026").performClick() }
         compose.onNodeWithText("Wednesday, 14 October").assertIsNotDisplayed()
 
         compose.pressBack()
